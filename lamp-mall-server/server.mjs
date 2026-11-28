@@ -153,6 +153,17 @@ server.post('/api/collect', async (req, res) => {
         // 忽略坏地址
       }
     }
+    if (!images.length) {
+      const fallbackRe = /<img[^>]+(?:src|data-src)=["']([^"']+)["']/gi
+      while ((match = fallbackRe.exec(html)) && images.length < 6) {
+        try {
+          const url = new URL(match[1], target).toString()
+          if (!url.startsWith('data:') && !images.includes(url)) images.push(url)
+        } catch {
+          // 忽略坏地址
+        }
+      }
+    }
     const priceMatch = html.match(/(?:["']price["']\s*:\s*["']?|¥\s*)(\d{1,7}(?:\.\d{1,2})?)/i)
     const price = priceMatch ? Number(priceMatch[1]) : 0
     const cloudImages = []
