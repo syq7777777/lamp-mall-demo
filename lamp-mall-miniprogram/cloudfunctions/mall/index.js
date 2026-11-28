@@ -104,8 +104,12 @@ function decorateOrder(order) {
   })
 }
 
-async function allDocs(name, where) {
-  const out = []
+function unwrapDoc(value) {
+  if (value && value.data && typeof value.data === 'object' && !value.id && !value.merchantId) return value.data
+  return value
+}
+
+async function allDocs(name, where) {  const out = []
   let skip = 0
   while (true) {
     const query = where ? db.collection(name).where(where) : db.collection(name)
@@ -1097,7 +1101,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const id = input.id ? String(input.id) : 'spu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
       let existing = null
       try {
-        existing = (await db.collection('spus').doc(id).get()).data
+        existing = unwrapDoc((await db.collection('spus').doc(id).get()).data)
       } catch (e) {
         existing = null
       }
@@ -1154,7 +1158,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const merchant = await requireMerchant(token)
       const offer = (await db.collection('offers').doc(String(payload.id)).get()).data
       if (!offer || offer.merchantId !== merchant.id) throw new Error('无权查看该报价')
-      const spu = (await db.collection('spus').doc(offer.spuId).get()).data
+      const spu = unwrapDoc((await db.collection('spus').doc(offer.spuId).get()).data)
       const sku = spu && (spu.skus || []).find((x) => x.id === offer.skuId)
       return { offer, spu, sku }
     }
@@ -1163,7 +1167,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const input = payload || {}
       const spuId = String(input.spuId || '')
       const skuId = String(input.skuId || '')
-      const spu = (await db.collection('spus').doc(spuId).get()).data
+      const spu = unwrapDoc((await db.collection('spus').doc(spuId).get()).data)
       if (!spu || spu.merchantId !== merchant.id) throw new Error('无权操作该商品')
       const sku = (spu.skus || []).find((x) => x.id === skuId)
       if (!sku) throw new Error('SKU 不存在')
@@ -1174,16 +1178,19 @@ async function handle(action, payload, openid, customerPhone, token) {
       const id = input.id ? String(input.id) : 'offer-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
       let existing = null
       try {
-        existing = (await db.collection('offers').doc(id).get()).data
+        existing = unwrapDoc((await db.collection('offers').doc(id).get()).data)
       } catch (e) {
         existing = null
       }
       if (existing && existing.merchantId !== merchant.id) throw new Error('无权编辑该报价')
-      const status = ['active', 'pending_review', 'paused'].indexOf(input.status) >= 0
+      const requested = ['active', 'pending_review', 'paused'].indexOf(input.status) >= 0
         ? input.status
         : existing
           ? existing.status
-          : 'active'
+          : 'pending_review'
+      const status = requested === 'active' && (!existing || existing.status !== 'active')
+        ? 'pending_review'
+        : requested
       const data = {
         id,
         spuId,

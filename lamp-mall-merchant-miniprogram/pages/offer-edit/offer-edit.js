@@ -20,14 +20,14 @@ Page({
     skuLabel: '',
     saving: false,
     statuses: STATUSES,
-    statusIndex: 0,
+    statusIndex: 1,
     imagePreview: '',
     form: {
       price: '',
       stock: '',
       validFrom: today(0),
       validTo: today(30),
-      status: 'active',
+      status: 'pending_review',
       note: '',
       image: '',
     },
@@ -54,7 +54,10 @@ Page({
       .offerDetail(id)
       .then((data) => {
         const offer = data.offer
-        const statusIndex = Math.max(0, STATUSES.findIndex((x) => x.value === offer.status))
+        const targetStatus = ['active', 'pending_review', 'paused'].indexOf(offer.status) >= 0
+          ? offer.status
+          : 'pending_review'
+        const statusIndex = Math.max(0, STATUSES.findIndex((x) => x.value === targetStatus))
         this.setData({
           spuId: offer.spuId,
           skuId: offer.skuId,
@@ -67,7 +70,7 @@ Page({
             stock: String(offer.stock || 0),
             validFrom: offer.validFrom || today(0),
             validTo: offer.validTo || today(30),
-            status: offer.status || 'active',
+            status: targetStatus,
             note: offer.note || '',
             image: offer.image || '',
           },
