@@ -281,7 +281,9 @@ function mergeDoc(baseDoc, currentDoc, localDoc) {
 async function getDoc(name, id) {
   try {
     const res = await db.collection(name).doc(id).get()
-    return res.data && res.data[0] ? res.data[0].data : null
+    const raw = res.data && res.data[0]
+    if (!raw) return null
+    return raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) ? raw.data : raw
   } catch {
     return null
   }
