@@ -41,23 +41,23 @@ Page({
   async load() {
     try {
       const [rawCategories, products, settings] = await Promise.all([api.getCategories(), api.search({}), api.getSettings()])
-      const categories = rawCategories.map((c) => Object.assign({}, c, {
+      const categories = (rawCategories || []).map((c) => Object.assign({}, c, {
         name: this.data.lang === 'en' ? (c.en || c.name) : c.name,
       }))
       const brands = []
-      products.forEach((p) => {
+      (products || []).forEach((p) => {
         if (brands.indexOf(p.brand) < 0) brands.push(p.brand)
       })
       const configured = (settings && settings.customerBanners) || []
       const banners = configured.filter((b) => b.image).length
         ? configured.filter((b) => b.image).map((b) => ({ id: b.id, image: b.image, title: b.link || '活动' }))
-        : products.slice(0, 3).map((p) => ({ id: p.id, image: p.image, title: p.title }))
+        : (products || []).slice(0, 3).map((p) => ({ id: p.id, image: p.image, title: p.title }))
       this.setData({
         categories,
-        products,
+        products: products || [],
         banners,
-        shown: products,
-        stats: { products: products.length, categories: categories.length, brands: brands.length },
+        shown: products || [],
+        stats: { products: (products || []).length, categories: categories.length, brands: brands.length },
         loading: false,
       })
       this.applyTab()
