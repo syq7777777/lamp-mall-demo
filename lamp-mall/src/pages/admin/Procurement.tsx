@@ -65,7 +65,7 @@ export const AdminProcurement = () => {
               <td>{order.items[0]?.title}<div className="tiny muted">{order.items[0]?.skuLabel}</div></td>
               <td className="num">{order.items[0]?.qty}</td>
               <td className="num">¥{money(order.amount)}</td>
-              <td>{order.customerName}<div className="tiny muted">{order.customerPhone}</div><div className="tiny muted">{[order.address.region, order.address.detail].filter(Boolean).join(' ') || '未填写'}</div></td>
+              <td>{order.customerName}<div className="tiny muted">{order.customerPhone} {order.customerPhone ? <a className="link tiny" href={`tel:${order.customerPhone}`}>拨打</a> : null}</div><div className="tiny muted">{[order.address.region, order.address.detail].filter(Boolean).join(' ') || '未填写'}</div></td>
               <td><span className={`badge ${order.procurementStatus === 'purchased' ? 'badge-green' : 'badge-amber'}`}>{order.procurementStatus === 'purchased' ? '已采购' : '未采购'}</span></td>
               <td className="tiny muted">{order.procurementReceipt ? (
                 order.procurementReceipt.startsWith('data:image') || order.procurementReceipt.startsWith('/api/media') ? (
