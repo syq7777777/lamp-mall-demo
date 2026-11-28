@@ -28,6 +28,9 @@ export const AdminOrderCreate = () => {
   const spu = catalog.find((r) => r.spu.id === form.spuId)?.spu
   const knownCustomer = customers.find((c) => c.user.phone === form.customerPhone.trim())
   const submit = async () => {
+    if (/^1[3-9]\d{9}$/.test(form.customerPhone.trim()) && !knownCustomer) {
+      if (!window.confirm('该手机号尚未注册，客户注册并登录后才能看到订单。仍要创建吗？')) return
+    }
     setBusy(true)
     try {
       const order = await api.adminCreateOrder({
