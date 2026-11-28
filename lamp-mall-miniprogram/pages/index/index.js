@@ -28,7 +28,10 @@ Page({
   },
 
   onShow() {
-    this.setData({ user: api.currentUser() })
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    const changed = lang !== this.data.lang
+    this.setData({ user: api.currentUser(), lang })
+    if (changed) this.load()
   },
 
   onPullDownRefresh() {
@@ -116,7 +119,9 @@ Page({
   onLang() {
     const lang = this.data.lang === 'en' ? 'zh' : 'en'
     wx.setStorageSync('lumina.lang', lang)
-    this.setData({ lang })
-    if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
+    this.setData({ lang }, () => {
+      if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
+      this.load()
+    })
   },
 })
