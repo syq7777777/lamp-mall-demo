@@ -20,7 +20,7 @@ function call(action, payload) {
       success(res) {
         const result = res.result
         if (!result || !result.ok) {
-          const err = new Error((result && result.message) || '云端服务暂不可用')
+          const err = new Error(localizeCloudError((result && result.message) || 'Cloud service unavailable'))
           err.code = (result && result.code) || 'CLOUD_ERROR'
           reject(err)
           return
@@ -28,7 +28,7 @@ function call(action, payload) {
         resolve(result.data)
       },
       fail(err) {
-        const e = new Error((err && err.errMsg) || '云函数调用失败')
+        const e = new Error((err && err.errMsg) || 'Cloud function call failed')
         e.code = 'CLOUD_FAIL'
         reject(e)
       },
