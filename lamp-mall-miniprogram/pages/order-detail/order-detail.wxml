@@ -69,11 +69,11 @@
         <button class="media-btn" bindtap="chooseVideos">{{lang === 'en' ? 'Add video' : '添加视频'}}</button>
       </view>
       <view class="media-list" wx:if="{{images.length || videos.length}}">
-        <view class="media-item" wx:for="{{images}}" wx:key="*this">
+        <view class="media-item" wx:for="{{imagePreviews}}" wx:key="*this">
           <image class="media-thumb" src="{{item}}" mode="aspectFill" />
           <text class="media-del" data-type="image" data-index="{{index}}" bindtap="removeMedia">×</text>
         </view>
-        <view class="media-item" wx:for="{{videos}}" wx:key="*this">
+        <view class="media-item" wx:for="{{videoPreviews}}" wx:key="*this">
           <video class="media-thumb" src="{{item}}" />
           <text class="media-del" data-type="video" data-index="{{index}}" bindtap="removeMedia">×</text>
         </view>

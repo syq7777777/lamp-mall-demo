@@ -12,6 +12,8 @@ Page({
     content: '',
     images: [],
     videos: [],
+    imagePreviews: [],
+    videoPreviews: [],
     submitting: false,
     lang: 'zh',
   },
@@ -98,7 +100,7 @@ Page({
         videos: this.data.videos,
       })
       wx.showToast({ title: '评价已发布', icon: 'success' })
-      this.setData({ content: '', rating: 5, images: [], videos: [], submitting: false })
+      this.setData({ content: '', rating: 5, images: [], videos: [], imagePreviews: [], videoPreviews: [], submitting: false })
       this.load()
     } catch (e) {
       this.setData({ submitting: false })
@@ -122,7 +124,10 @@ Page({
       mediaType: ['image'],
       success: async (res) => {
         const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'image')
-        this.setData({ images: this.data.images.concat(files).slice(0, 3) })
+        this.setData({
+          images: this.data.images.concat(files).slice(0, 3),
+          imagePreviews: this.data.imagePreviews.concat(res.tempFiles.map((f) => f.tempFilePath)).slice(0, 3),
+        })
       },
     })
   },
@@ -134,7 +139,10 @@ Page({
       maxDuration: 30,
       success: async (res) => {
         const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'video')
-        this.setData({ videos: this.data.videos.concat(files).slice(0, 1) })
+        this.setData({
+          videos: this.data.videos.concat(files).slice(0, 1),
+          videoPreviews: this.data.videoPreviews.concat(res.tempFiles.map((f) => f.tempFilePath)).slice(0, 1),
+        })
       },
     })
   },
@@ -164,7 +172,11 @@ Page({
   removeMedia(e) {
     const { type, index } = e.currentTarget.dataset
     const key = type === 'video' ? 'videos' : 'images'
-    this.setData({ [key]: this.data[key].filter((_, i) => i !== Number(index)) })
+    const previewKey = type === 'video' ? 'videoPreviews' : 'imagePreviews'
+    this.setData({
+      [key]: this.data[key].filter((_, i) => i !== Number(index)),
+      [previewKey]: this.data[previewKey].filter((_, i) => i !== Number(index)),
+    })
   },
 
   goOrders() {
