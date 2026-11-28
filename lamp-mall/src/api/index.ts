@@ -1610,7 +1610,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   requireAdmin()
   const db = readDB()
   expireUnpaidOrders(db)
-  const paidOrders = db.orders.filter((o) => o.payment && o.status !== 'cancelled')
+  const validOrders = db.orders.filter((o) => o.status !== 'cancelled')
   const ordersByStatus: Record<string, number> = {}
   db.orders.forEach((o) => {
     ordersByStatus[o.status] = (ordersByStatus[o.status] ?? 0) + 1
@@ -1623,7 +1623,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     pendingExceptions: db.orders.filter((o) =>
       ['pending_payment', 'pending_confirm', 'pending_ship'].includes(o.status),
     ).length,
-    gmv: paidOrders.reduce((sum, o) => sum + o.amount, 0),
+    gmv: validOrders.reduce((sum, o) => sum + o.amount, 0),
     customers: db.users.filter((u) => u.role === 'customer').length,
     merchants: db.merchants.length,
     merchantsPending: db.merchants.filter((m) => m.status === 'pending').length,
