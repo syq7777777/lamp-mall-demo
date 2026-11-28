@@ -2,7 +2,7 @@
   <view class="hero">
     <view class="hero-top">
       <view class="brand">
-        <view class="brand-mark">灯</view>
+        <view class="brand-mark">{{lang === 'en' ? 'L' : '灯'}}</view>
         <view class="brand-text">
           <text class="brand-name">LUMINA</text>
           <text class="brand-sub">{{lang === 'en' ? 'Lighting mall' : '灯具商城'}}</text>
