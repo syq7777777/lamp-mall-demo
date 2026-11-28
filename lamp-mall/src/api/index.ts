@@ -1844,6 +1844,11 @@ export async function saveAdminPermissions(id: string, permissions: string[], ti
   user.permissions = permissions
   if (title !== undefined) user.title = title
   writeDB(db)
+  await fetch('/api/sync/push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
+  }).catch(() => {})
   return user
 }
 
