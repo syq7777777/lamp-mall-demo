@@ -15,7 +15,10 @@ Page({
 
   onLoad(options) {
     this.setData({ id: options.id || '' })
-    this.load()
+  },
+
+  onShow() {
+    if (this.data.id) this.load()
   },
 
   load() {
