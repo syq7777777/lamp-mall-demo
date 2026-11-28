@@ -31,7 +31,7 @@ export interface AuditLog {
   operatorId: string
   operatorName: string
   action: string
-  targetType: 'merchant' | 'product' | 'offer' | 'order' | 'user' | 'review'
+  targetType: 'merchant' | 'product' | 'offer' | 'order' | 'user' | 'review' | 'settings'
   targetId: string
   targetLabel: string
   before: string

@@ -1758,11 +1758,21 @@ export async function listCustomers(): Promise<CustomerRow[]> {
 
 export async function setCustomerDisabled(id: string, disabled: boolean): Promise<User> {
   await latency()
-  requireAdmin()
+  const admin = requireAdmin()
   const db = readDB()
   const user = db.users.find((u) => u.id === id && u.role === 'customer')
   if (!user) throw new ApiError('NOT_FOUND', '客户不存在')
+  const before = user.status
   user.status = disabled ? 'disabled' : 'active'
+  audit(db, admin, {
+    action: disabled ? '禁用客户' : '恢复客户',
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: `${user.name}（${user.phone}）`,
+    before: before || 'active',
+    after: user.status,
+    note: '',
+  })
   writeDB(db)
   return user
 }
@@ -1841,8 +1851,18 @@ export async function saveAdminPermissions(id: string, permissions: string[], ti
   const db = readDB()
   const user = db.users.find((u) => u.id === id && u.role === 'admin')
   if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
+  const before = (user.permissions || []).slice()
   user.permissions = permissions
   if (title !== undefined) user.title = title
+  audit(db, me, {
+    action: '调整管理权限',
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: `${user.name}（${user.phone}）`,
+    before: before.join(',') || '全部',
+    after: permissions.join(','),
+    note: title !== undefined ? `职务：${title}` : '',
+  })
   writeDB(db)
   await fetch('/api/sync/push', {
     method: 'POST',
@@ -1860,6 +1880,15 @@ export async function removeAdminAccount(id: string): Promise<void> {
   const user = db.users.find((u) => u.id === id && u.role === 'admin')
   if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
   user.deleted = true
+  audit(db, me, {
+    action: '删除管理账号',
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: `${user.name}（${user.phone}）`,
+    before: '启用',
+    after: '已删除',
+    note: '',
+  })
   writeDB(db)
 }
 
@@ -1898,7 +1927,7 @@ export function getPlatformSettings(): PlatformSettings {
 
 export async function savePlatformSettings(settings: PlatformSettings): Promise<PlatformSettings> {
   await latency()
-  requireAdmin()
+  const admin = requireAdmin()
   if (settings.customerBanners.length > 6 || settings.merchantBanners.length > 6) {
     throw new ApiError('VALIDATION_ERROR', '轮播图最多 6 张')
   }
@@ -1909,6 +1938,16 @@ export async function savePlatformSettings(settings: PlatformSettings): Promise<
     throw new ApiError('VALIDATION_ERROR', '二维码和客服名称必须同时填写')
   }
   if (!(settings.profitRate > 0)) throw new ApiError('VALIDATION_ERROR', '利润率必须大于 0')
+  const db = readDB()
+  audit(db, admin, {
+    action: '更新平台设置',
+    targetType: 'settings',
+    targetId: 'platform',
+    targetLabel: '轮播图/客服二维码/利润率',
+    before: '旧设置',
+    after: `利润率 ${settings.profitRate}，轮播图 ${settings.customerBanners.length} 张，二维码 ${settings.qrCodes.length} 个`,
+    note: '',
+  })
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   void fetch('/api/sync/push', {
     method: 'POST',
@@ -2082,7 +2121,7 @@ export async function markProcurementPurchased(id: string, receipt: string): Pro
 
 export async function blacklistMerchant(id: string, blacklisted: boolean): Promise<Merchant> {
   await latency()
-  requireAdmin()
+  const admin = requireAdmin()
   const db = readDB()
   const merchant = db.merchants.find((m) => m.id === id)
   if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
@@ -2093,6 +2132,15 @@ export async function blacklistMerchant(id: string, blacklisted: boolean): Promi
     for (const offer of db.offers.filter((o) => o.merchantId === id)) offer.status = 'expired'
     for (const user of db.users.filter((u) => u.merchantId === id)) user.status = 'disabled'
   }
+  audit(db, admin, {
+    action: blacklisted ? '拉黑商家' : '解除商家拉黑',
+    targetType: 'merchant',
+    targetId: merchant.id,
+    targetLabel: merchant.brand,
+    before: blacklisted ? '正常' : '已拉黑',
+    after: blacklisted ? '已拉黑' : '正常',
+    note: '',
+  })
   writeDB(db)
   return merchant
 }

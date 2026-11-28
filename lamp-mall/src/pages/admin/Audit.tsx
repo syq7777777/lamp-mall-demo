@@ -12,6 +12,7 @@ const typeLabel: Record<AuditLog['targetType'], string> = {
   order: '订单',
   user: '账号',
   review: '评价',
+  settings: '平台设置',
 }
 
 const filters: { key: AuditLog['targetType'] | 'all'; label: string }[] = [
@@ -22,6 +23,7 @@ const filters: { key: AuditLog['targetType'] | 'all'; label: string }[] = [
   { key: 'order', label: '订单' },
   { key: 'user', label: '账号' },
   { key: 'review', label: '评价' },
+  { key: 'settings', label: '平台设置' },
 ]
 
 export const AdminAudit = () => {
