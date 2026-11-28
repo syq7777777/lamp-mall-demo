@@ -180,7 +180,7 @@ export const AdminOrders = () => {
               <div>
                 <h4 className="review-subtitle">商品明细（成交快照）</h4>
                 <div className="snapshot-list">
-                  {active.items.map((item) => (
+                  {(active.items || []).map((item) => (
                     <div key={item.id} className="snapshot-item">
                       <img src={item.image} alt={item.title} />
                       <div className="snapshot-main">
@@ -215,12 +215,12 @@ export const AdminOrders = () => {
                   <div>
                     <dt>收货人</dt>
                     <dd>
-                      {active.address.receiver} {active.address.phone} {active.address.phone ? <a className="link tiny" href={`tel:${active.address.phone}`}>拨打</a> : null}
+                      {active.address?.receiver || '—'} {active.address?.phone || ''} {active.address?.phone ? <a className="link tiny" href={`tel:${active.address.phone}`}>拨打</a> : null}
                     </dd>
                   </div>
                   <div>
                     <dt>收货地址</dt>
-                    <dd>{[active.address.region, active.address.detail].filter(Boolean).join(' ') || '未填写'}</dd>
+                    <dd>{active.address ? ([active.address.region, active.address.detail].filter(Boolean).join(' ') || '未填写') : '未填写'}</dd>
                   </div>
                 </div>
                 {active.ship ? (
@@ -241,8 +241,8 @@ export const AdminOrders = () => {
               <div>
                 <h4 className="review-subtitle">订单时间线</h4>
                 <ol className="timeline">
-                  {active.timeline.map((node, index) => (
-                    <li key={`${node.at}-${index}`} className={index === active.timeline.length - 1 ? 'current' : ''}>
+                  {(active.timeline || []).map((node, index) => (
+                    <li key={`${node.at}-${index}`} className={index === (active.timeline || []).length - 1 ? 'current' : ''}>
                       <span className="timeline-dot" />
                       <div>
                         <strong>{node.text}</strong>
