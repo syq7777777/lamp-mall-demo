@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const navTitle = require('../../utils/nav-title')
 const { featureFromPixels, compare } = require('../../utils/image-features')
 const { localizeTitle } = require('../../utils/content-i18n')
 
@@ -79,6 +80,7 @@ Page({
   },
 
   onShow() {
+    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     if (lang === this.data.lang) return
     this.setData({ lang }, () => {

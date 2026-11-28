@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const navTitle = require('../../utils/nav-title')
 const { localizeOrder } = require('../../utils/order-i18n')
 
 const tabs = [
@@ -30,6 +31,7 @@ Page({
   },
 
   onShow() {
+    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const user = api.currentUser()
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     this.setData({ logged: !!user, lang, tabs: lang === 'en' ? tabsEn : tabs }, () => {

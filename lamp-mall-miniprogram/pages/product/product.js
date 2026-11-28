@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const navTitle = require('../../utils/nav-title')
 const fmt = require('../../utils/format')
 const { localizeSpu, localizeSkuLabel, localizeMaterial } = require('../../utils/content-i18n')
 
@@ -25,6 +26,7 @@ Page({
   },
 
   onShow() {
+    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     const changed = lang !== this.data.lang
     this.setData({ logged: !!api.currentUser(), lang }, () => {

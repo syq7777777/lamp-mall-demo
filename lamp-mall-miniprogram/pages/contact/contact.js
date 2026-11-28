@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const navTitle = require('../../utils/nav-title')
 
 Page({
   data: {
@@ -8,6 +9,7 @@ Page({
   },
 
   onLoad() {
+    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     this.setData({ lang, name: lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服' })
     api

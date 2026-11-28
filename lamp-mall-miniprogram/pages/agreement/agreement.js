@@ -7,6 +7,7 @@ Page({
   onLoad(options) {
     const type = options.type || 'user'
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    wx.setNavigationBarTitle({ title: lang === 'en' ? (type === 'privacy' ? 'Privacy Policy' : 'User Agreement') : (type === 'privacy' ? '隐私政策' : '用户协议') })
     if (type === 'privacy') {
       this.setData({
         title: lang === 'en' ? 'Privacy Policy' : '隐私政策',

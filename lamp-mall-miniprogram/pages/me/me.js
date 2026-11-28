@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const navTitle = require('../../utils/nav-title')
 
 Page({
   data: {
@@ -16,6 +17,7 @@ Page({
   },
 
   onShow() {
+    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const user = api.currentUser()
     this.setData({ user, avatar: user ? user.name.charAt(0) : '·', lang: wx.getStorageSync('lumina.lang') || 'zh' })
     if (user) this.load()
