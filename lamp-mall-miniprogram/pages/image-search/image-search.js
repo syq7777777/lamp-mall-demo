@@ -41,8 +41,9 @@ Page({
     this.extract(path)
       .then((query) => this.search(query))
       .catch((err) => {
-        this.setData({ stage: 'idle', error: err.message || '图片分析失败，请换一张试试' })
-        wx.showToast({ title: err.message || '图片分析失败', icon: 'none' })
+        const fallback = this.data.lang === 'en' ? 'Image analysis failed. Try another photo.' : '图片分析失败，请换一张试试'
+        this.setData({ stage: 'idle', error: err.message || fallback })
+        wx.showToast({ title: err.message || fallback, icon: 'none' })
       })
   },
 
@@ -53,7 +54,7 @@ Page({
         .fields({ node: true, size: true })
         .exec((res) => {
           if (!res || !res[0] || !res[0].node) {
-            reject(new Error('当前环境不支持本地图片分析'))
+            reject(new Error(this.data.lang === 'en' ? 'Local image analysis is not supported here.' : '当前环境不支持本地图片分析'))
             return
           }
           const canvas = res[0].node
@@ -67,10 +68,10 @@ Page({
               const data = ctx.getImageData(0, 0, 48, 48).data
               resolve(featureFromPixels(data))
             } catch (e) {
-              reject(new Error('图片读取失败，请换一张'))
+              reject(new Error(this.data.lang === 'en' ? 'Could not read the image. Try another one.' : '图片读取失败，请换一张'))
             }
           }
-          img.onerror = () => reject(new Error('图片解码失败，请换一张'))
+          img.onerror = () => reject(new Error(this.data.lang === 'en' ? 'Could not decode the image. Try another one.' : '图片解码失败，请换一张'))
           img.src = path
         })
     })
@@ -96,8 +97,9 @@ Page({
       })
       this.setData({ hits, stage: 'done' })
     } catch (e) {
-      this.setData({ stage: 'idle', error: e.message || '检索失败' })
-      wx.showToast({ title: e.message || '检索失败', icon: 'none' })
+      const fallback = this.data.lang === 'en' ? 'Search failed. Please try again.' : '检索失败'
+      this.setData({ stage: 'idle', error: e.message || fallback })
+      wx.showToast({ title: e.message || fallback, icon: 'none' })
     }
   },
 
