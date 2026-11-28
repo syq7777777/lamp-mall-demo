@@ -124,6 +124,10 @@ Page({
       mediaType: ['image'],
       success: async (res) => {
         const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'image')
+        if (wx.cloud && wx.cloud.uploadFile && files.some((f) => f.indexOf('cloud://') !== 0)) {
+          wx.showToast({ title: this.data.lang === 'en' ? 'Image upload failed, please retry' : '图片上传失败，请重试', icon: 'none' })
+          return
+        }
         this.setData({
           images: this.data.images.concat(files).slice(0, 3),
           imagePreviews: this.data.imagePreviews.concat(res.tempFiles.map((f) => f.tempFilePath)).slice(0, 3),
@@ -139,6 +143,10 @@ Page({
       maxDuration: 30,
       success: async (res) => {
         const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'video')
+        if (wx.cloud && wx.cloud.uploadFile && files.some((f) => f.indexOf('cloud://') !== 0)) {
+          wx.showToast({ title: this.data.lang === 'en' ? 'Video upload failed, please retry' : '视频上传失败，请重试', icon: 'none' })
+          return
+        }
         this.setData({
           videos: this.data.videos.concat(files).slice(0, 1),
           videoPreviews: this.data.videoPreviews.concat(res.tempFiles.map((f) => f.tempFilePath)).slice(0, 1),
