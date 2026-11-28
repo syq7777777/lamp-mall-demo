@@ -22,6 +22,9 @@ Page({
     api
       .orderDetail(this.data.id)
       .then(async (order) => {
+        order.address = order.address || { receiver: '—', phone: '', region: '', detail: '' }
+        order.items = order.items || []
+        order.timeline = order.timeline || []
         if (order.ship && order.ship.voucher && order.ship.voucher.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
           try {
             const res = await wx.cloud.getTempFileURL({ fileList: [order.ship.voucher] })
