@@ -13,6 +13,7 @@ Page({
       const rows = await api.reviews()
       const list = rows.map((r) => Object.assign({}, r, {
         stars: '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating),
+        images: r.images || [],
         dateText: (r.createdAt || '').slice(0, 10),
       }))
       this.setData({ list, loading: false })
