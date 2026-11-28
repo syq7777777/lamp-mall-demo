@@ -44,6 +44,8 @@ function localizeOrder(order, lang) {
   return Object.assign({}, order, {
     statusLabel: meta ? meta.label : order.statusLabel,
     statusHint: meta ? meta.hint : order.statusHint,
+    paymentLabel: order.paymentLabel ? (/微信|支付/.test(order.paymentLabel) ? 'WeChat Pay' : 'Platform payment') : '',
+    cancelReason: order.cancelReason ? 'Order cancelled' : order.cancelReason,
     timelineView,
   })
 }
