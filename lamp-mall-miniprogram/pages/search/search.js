@@ -57,6 +57,19 @@ Page({
     this.search()
   },
 
+  onShow() {
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    if (lang === this.data.lang) return
+    this.setData({ lang, sorts: lang === 'en' ? sortsEn : sorts }, () => {
+      api.getCategories().then((raw) => this.setData({
+        categories: (raw || []).map((c) => Object.assign({}, c, {
+          name: lang === 'en' ? (c.en || c.name) : c.name,
+        })),
+      }))
+      this.search()
+    })
+  },
+
   async search() {
     this.setData({ loading: true })
     try {
