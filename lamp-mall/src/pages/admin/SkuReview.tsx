@@ -4,6 +4,8 @@ import { Empty, Loading, StatusBadge } from '../../components/ui'
 import { money } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
+const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
+
 export const AdminSkuReview = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<api.AdminOfferRow[]>([])
@@ -63,6 +65,7 @@ export const AdminSkuReview = () => {
               <tr>
                 <th>商品</th>
                 <th>SKU</th>
+                <th>报价图</th>
                 <th>商家</th>
                 <th className="num">报价</th>
                 <th className="num">库存</th>
@@ -76,6 +79,7 @@ export const AdminSkuReview = () => {
                   <tr key={row.offer.id}>
                     <td>{index === 0 ? row.spu.title : ''}</td>
                     <td className="tiny">{row.skuLabel}</td>
+                    <td>{row.offer.image ? <a href={mediaSrc(row.offer.image)} target="_blank" rel="noreferrer"><img src={mediaSrc(row.offer.image)} alt="报价图" style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 4 }} /></a> : '—'}</td>
                     <td className="tiny">{row.merchantName}</td>
                     <td className="num">{money(row.offer.price)}</td>
                     <td className="num">{row.offer.stock}</td>
