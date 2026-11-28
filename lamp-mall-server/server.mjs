@@ -317,7 +317,7 @@ server.post('/api/sync/push', async (req, res) => {
       delete merged._id
       merged.id = merged.id || id
       if (Object.keys(merged).filter((key) => key !== 'id').length === 0) continue
-      await db.collection(collection).doc(id).set({ data: merged })
+      await db.collection(collection).doc(id).set(merged)
       count += 1
       results.push({ id, conflicts })
     }
