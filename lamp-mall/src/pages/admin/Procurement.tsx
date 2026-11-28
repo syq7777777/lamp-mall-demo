@@ -53,7 +53,15 @@ export const AdminProcurement = () => {
               <td className="num">¥{money(order.amount)}</td>
               <td>{order.customerName}<div className="tiny muted">{order.customerPhone}</div></td>
               <td><span className={`badge ${order.procurementStatus === 'purchased' ? 'badge-green' : 'badge-amber'}`}>{order.procurementStatus === 'purchased' ? '已采购' : '未采购'}</span></td>
-              <td className="tiny muted">{order.procurementReceipt || '—'}</td>
+              <td className="tiny muted">{order.procurementReceipt ? (
+                order.procurementReceipt.startsWith('data:image') ? (
+                  <a href={order.procurementReceipt} target="_blank" rel="noreferrer">
+                    <img src={order.procurementReceipt} alt="采购收据" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                  </a>
+                ) : (
+                  order.procurementReceipt
+                )
+              ) : '—'}</td>
               <td>{order.procurementStatus !== 'purchased' ? (
                 <div className="row-actions">
                   <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
