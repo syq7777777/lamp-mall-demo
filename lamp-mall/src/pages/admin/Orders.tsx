@@ -215,7 +215,7 @@ export const AdminOrders = () => {
                   <div>
                     <dt>收货人</dt>
                     <dd>
-                      {active.address.receiver} {active.address.phone}
+                      {active.address.receiver} {active.address.phone} {active.address.phone ? <a className="link tiny" href={`tel:${active.address.phone}`}>拨打</a> : null}
                     </dd>
                   </div>
                 </div>
