@@ -48,6 +48,7 @@ export const AdminDashboard = () => {
         </div>
       </header>
 
+      {['merchants', 'products', 'offers', 'orders'].every(can) ? (
       <section className="stat-grid">
         <div className="stat-card">
           <span className="stat-label">待审商家资质</span>
@@ -73,6 +74,7 @@ export const AdminDashboard = () => {
           <span className="stat-foot">共 {stats.totalOrders} 笔订单 · {stats.customers} 位顾客</span>
         </div>
       </section>
+      ) : null}
 
       <div className="admin-two-col">
         <section className="panel">
