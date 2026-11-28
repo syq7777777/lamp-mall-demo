@@ -1,0 +1,97 @@
+<view class="detail-page" wx:if="{{!loading && order}}">
+  <view class="status-card">
+    <view class="status-top">
+      <text class="status-label">{{order.statusLabel}}</text>
+      <text class="badge badge-dark">{{order.count}} {{lang === 'en' ? 'items' : '件商品'}}</text>
+    </view>
+    <view class="status-hint">{{order.statusHint}}</view>
+    <view class="status-no" bindtap="copyNo">{{order.no}} · {{lang === 'en' ? 'Tap to copy' : '点击复制'}}</view>
+  </view>
+
+  <view class="container">
+    <view class="card timeline-card">
+      <view class="card-title">{{lang === 'en' ? 'Order progress' : '订单进度'}}</view>
+      <view class="timeline">
+        <view class="node" wx:for="{{order.timelineView}}" wx:key="key">
+          <view class="dot-wrap">
+            <view class="dot {{index === order.timelineView.length - 1 ? 'on' : ''}}"></view>
+            <view class="line" wx:if="{{index !== order.timelineView.length - 1}}"></view>
+          </view>
+          <view class="node-main">
+            <view class="node-text">{{item.text}}</view>
+            <view class="node-meta">{{item.atText}} · {{item.operator}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">{{lang === 'en' ? 'Items' : '商品明细'}}</view>
+      <view class="goods" wx:for="{{order.items}}" wx:key="id">
+        <image class="goods-img" src="{{item.image}}" mode="aspectFill" />
+        <view class="goods-main">
+          <view class="goods-title">{{item.title}}</view>
+          <view class="goods-sku">{{item.skuLabel}}</view>
+          <view class="goods-merchant">{{item.merchantName}}</view>
+        </view>
+        <view class="goods-price">¥{{item.unitPriceText}}<text class="qty">× {{item.qty}}</text></view>
+      </view>
+      <view class="amount-row"><text>{{lang === 'en' ? 'Total' : '合计'}}</text><text class="amount">¥{{order.amountText}}</text></view>
+    </view>
+
+    <view class="card info-card">
+      <view class="card-title">{{lang === 'en' ? 'Delivery & payment' : '收货与支付'}}</view>
+      <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Receiver' : '收货人'}}</text><text class="info-val">{{order.address.receiver}} {{order.address.phone}}</text></view>
+      <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Address' : '收货地址'}}</text><text class="info-val">{{order.address.region}} {{order.address.detail}}</text></view>
+      <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Payment' : '支付方式'}}</text><text class="info-val">{{order.paymentLabel || (lang === 'en' ? 'Platform order' : '平台订单')}}</text></view>
+      <view class="info-row" wx:if="{{order.paymentTime}}"><text class="info-key">{{lang === 'en' ? 'Paid at' : '支付时间'}}</text><text class="info-val">{{order.paymentTime}}</text></view>
+      <view class="info-row" wx:if="{{order.ship}}"><text class="info-key">{{lang === 'en' ? 'Logistics' : '物流'}}</text><text class="info-val">{{order.ship.carrier}} {{order.ship.trackingNo}}</text></view>
+      <view class="voucher" wx:if="{{order.ship.voucher}}">
+        <text class="info-key">{{lang === 'en' ? 'Shipping proof' : '发货凭证'}}</text>
+        <image class="voucher-img" src="{{order.ship.voucher}}" mode="aspectFill" bindtap="previewVoucher" />
+      </view>
+      <view class="info-row" wx:if="{{order.cancelReason}}"><text class="info-key">取消原因</text><text class="info-val">{{order.cancelReason}}</text></view>
+    </view>
+
+    <view class="card review-card" wx:if="{{order.status === 'completed' && reviewItem}}">
+      <view class="card-title">{{lang === 'en' ? 'Review this lamp' : '评价这盏灯'}}</view>
+      <view class="review-goods">
+        <image class="review-img" src="{{reviewItem.image}}" mode="aspectFill" />
+        <text class="review-title">{{reviewItem.title}}</text>
+      </view>
+      <view class="stars">
+        <text class="star {{rating >= item ? 'on' : ''}}" wx:for="{{stars}}" wx:key="*this" data-value="{{item}}" bindtap="pickStar">★</text>
+        <text class="star-note">{{rating}} {{lang === 'en' ? 'stars' : '星'}}</text>
+      </view>
+      <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share the light effect, installation and build quality (at least 5 characters)' : '说说实际的光效、安装与做工（至少 5 个字）'}}" placeholder-class="placeholder" value="{{content}}" bindinput="onContent" maxlength="300" />
+      <view class="media-actions">
+        <button class="media-btn" bindtap="chooseImages">{{lang === 'en' ? 'Add images' : '添加图片'}}</button>
+        <button class="media-btn" bindtap="chooseVideos">{{lang === 'en' ? 'Add video' : '添加视频'}}</button>
+      </view>
+      <view class="media-list" wx:if="{{images.length || videos.length}}">
+        <view class="media-item" wx:for="{{images}}" wx:key="*this">
+          <image class="media-thumb" src="{{item}}" mode="aspectFill" />
+          <text class="media-del" data-type="image" data-index="{{index}}" bindtap="removeMedia">×</text>
+        </view>
+        <view class="media-item" wx:for="{{videos}}" wx:key="*this">
+          <video class="media-thumb" src="{{item}}" />
+          <text class="media-del" data-type="video" data-index="{{index}}" bindtap="removeMedia">×</text>
+        </view>
+      </view>
+      <button class="btn btn-primary btn-block" loading="{{submitting}}" bindtap="submitReview">{{lang === 'en' ? 'Publish review' : '发布评价'}}</button>
+    </view>
+
+    <view class="card review-card" wx:if="{{order.status === 'completed' && !reviewItem}}">
+      <text class="muted tiny">{{lang === 'en' ? 'Review published. Thank you for your feedback.' : '这件商品的评价已发布，感谢你的反馈。'}}</text>
+    </view>
+
+    <view class="footer-space"></view>
+  </view>
+
+  <view class="action-bar" wx:if="{{order.status === 'pending_payment' || order.status === 'pending_confirm' || order.status === 'shipped'}}">
+    <button class="btn btn-ghost" wx:if="{{order.status === 'pending_payment' || order.status === 'pending_confirm'}}" bindtap="cancel">{{lang === 'en' ? 'Cancel order' : '取消订单'}}</button>
+    <button class="btn btn-primary" wx:if="{{order.status === 'shipped'}}" bindtap="confirm">{{lang === 'en' ? 'Confirm receipt' : '确认收货'}}</button>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Loading order…' : '正在读取订单…'}}</view>

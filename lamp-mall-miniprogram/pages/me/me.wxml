@@ -1,0 +1,102 @@
+<view class="me-page">
+  <view class="profile">
+    <view class="profile-glow"></view>
+    <view class="profile-row">
+      <view class="avatar">{{avatar}}</view>
+      <view class="profile-main">
+        <view class="name">{{user ? user.name : (lang === 'en' ? 'Not signed in' : '未登录')}}</view>
+        <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
+        <view class="username" wx:if="{{user}}" bindtap="editName">{{lang === 'en' ? 'Username' : '用户名'}}：{{user.username || (lang === 'en' ? 'Not set' : '未设置')}} <text class="edit-name">{{lang === 'en' ? 'Edit' : '编辑'}}</text></view>
+      </view>
+      <button class="login-btn" wx:if="{{!user}}" bindtap="goLogin">{{lang === 'en' ? 'Sign in' : '登录'}}</button>
+    </view>
+
+    <view class="quick-grid" wx:if="{{user}}">
+      <view class="quick" data-tab="all" bindtap="goOrders"><text class="quick-num">{{orderStats.total}}</text><text class="quick-label">{{lang === 'en' ? 'All orders' : '全部订单'}}</text></view>
+      <view class="quick" data-tab="pending_ship" bindtap="goOrders"><text class="quick-num">{{orderStats.pending}}</text><text class="quick-label">{{lang === 'en' ? 'To ship' : '待发货'}}</text></view>
+      <view class="quick" data-tab="shipped" bindtap="goOrders"><text class="quick-num">{{orderStats.shipped}}</text><text class="quick-label">{{lang === 'en' ? 'To receive' : '待收货'}}</text></view>
+    </view>
+  </view>
+
+  <view class="container">
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">{{lang === 'en' ? 'Delivery addresses' : '收货地址'}}</text>
+        <text class="link" bindtap="openForm">{{lang === 'en' ? '+ Add' : '+ 新增'}}</text>
+      </view>
+
+      <view class="address" wx:for="{{addresses}}" wx:key="id" wx:for-index="addrIndex">
+        <view class="address-main">
+          <view class="receiver">
+            {{item.receiver}}
+            <text class="phone">{{item.phone}}</text>
+            <text class="badge badge-amber" wx:if="{{item.isDefault}}">{{lang === 'en' ? 'Default' : '默认'}}</text>
+          </view>
+          <view class="address-text">{{item.region}} {{item.detail}}</view>
+          <view class="address-actions">
+            <text class="act" data-index="{{addrIndex}}" bindtap="editAddress">{{lang === 'en' ? 'Edit' : '编辑'}}</text>
+            <text class="act" wx:if="{{!item.isDefault}}" data-index="{{addrIndex}}" bindtap="setDefault">{{lang === 'en' ? 'Set default' : '设为默认'}}</text>
+            <text class="act danger" data-id="{{item.id}}" bindtap="removeAddress">{{lang === 'en' ? 'Delete' : '删除'}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="empty-address" wx:if="{{user && addresses.length === 0}}">
+        <text class="muted tiny">{{lang === 'en' ? 'No address yet. Add one so the platform can create your order.' : '还没有地址，新增后平台建单时使用。'}}</text>
+      </view>
+    </view>
+
+    <view class="card form-card" wx:if="{{showForm}}">
+      <view class="card-head">
+        <text class="card-title">{{editingId ? (lang === 'en' ? 'Edit address' : '编辑地址') : (lang === 'en' ? 'Add address' : '新增地址')}}</text>
+        <text class="link" bindtap="closeForm">{{lang === 'en' ? 'Close' : '收起'}}</text>
+      </view>
+      <view class="field">
+        <text class="field-label">{{lang === 'en' ? 'Receiver' : '收货人'}}</text>
+        <input class="input" value="{{form.receiver}}" data-key="receiver" bindinput="onField" placeholder="{{lang === 'en' ? 'Name' : '姓名'}}" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">{{lang === 'en' ? 'Phone' : '手机号'}}</text>
+        <input class="input" value="{{form.phone}}" data-key="phone" bindinput="onField" type="number" maxlength="11" placeholder="{{lang === 'en' ? '11-digit phone' : '11 位手机号'}}" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">{{lang === 'en' ? 'Region' : '所在地区'}}</text>
+        <input class="input" value="{{form.region}}" data-key="region" bindinput="onField" placeholder="{{lang === 'en' ? 'City / district' : '例如：浙江省 杭州市 西湖区'}}" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">{{lang === 'en' ? 'Address' : '详细地址'}}</text>
+        <input class="input" value="{{form.detail}}" data-key="detail" bindinput="onField" placeholder="{{lang === 'en' ? 'Street and number' : '街道、门牌号'}}" placeholder-class="placeholder" />
+      </view>
+      <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="saveAddress">{{lang === 'en' ? 'Save address' : '保存地址'}}</button>
+    </view>
+
+    <view class="card menu-card">
+      <view class="menu" bindtap="switchLang">
+        <text>语言 / Language</text>
+        <text class="menu-arrow">{{lang === 'en' ? 'English' : '中文'}}</text>
+      </view>
+      <view class="menu" wx:if="{{user}}" bindtap="logout">
+        <text>{{lang === 'en' ? 'Sign out' : '退出登录'}}</text>
+        <text class="menu-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="about">
+      <view class="about-title">{{lang === 'en' ? 'LUMINA Lighting Mall · Customer mini program' : 'LUMINA 灯具商城 · 顾客端小程序'}}</view>
+      <view class="about-text">{{lang === 'en' ? 'Browse, compare and contact customer service. Orders are created by the platform and tracked here.' : '顾客端用于浏览、比价与联系客服咨询；订单由平台管理端创建并跟踪履约。'}}</view>
+    </view>
+    <view class="card form-card" wx:if="{{showName}}">
+      <view class="card-head">
+        <text class="card-title">{{lang === 'en' ? 'Change username' : '修改用户名'}}</text>
+        <text class="link" bindtap="editName">{{lang === 'en' ? 'Close' : '收起'}}</text>
+      </view>
+      <view class="field">
+        <text class="field-label">{{lang === 'en' ? 'Username (2-16 chars, unique)' : '用户名（2-16 个字符，唯一）'}}</text>
+        <input class="input" value="{{nameInput}}" bindinput="onNameInput" placeholder="{{lang === 'en' ? 'Enter username' : '输入用户名'}}" placeholder-class="placeholder" />
+      </view>
+      <button class="btn btn-primary btn-block" bindtap="saveName">{{lang === 'en' ? 'Save username' : '保存用户名'}}</button>
+    </view>
+
+    <view class="footer-space"></view>
+  </view>
+</view>

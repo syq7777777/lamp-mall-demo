@@ -1,0 +1,338 @@
+.home {
+  padding-bottom: 20rpx;
+}
+
+.hero {
+  padding: 34rpx 32rpx 40rpx;
+  background: radial-gradient(520rpx 320rpx at 80% 0%, rgba(255, 199, 112, 0.35), transparent 65%),
+    linear-gradient(165deg, #23252d 0%, #15171d 52%, #0e1014 100%);
+  color: #f7f2e8;
+  border-radius: 0 0 40rpx 40rpx;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 16rpx;
+  background: linear-gradient(140deg, #ffd39a, #e8a33d);
+  color: #2c1b06;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.brand-text {
+  margin-left: 16rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-size: 26rpx;
+  letter-spacing: 5rpx;
+  font-weight: 600;
+}
+
+.brand-sub {
+  font-size: 18rpx;
+  letter-spacing: 4rpx;
+  color: rgba(247, 242, 232, 0.5);
+}
+
+.account {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.18);
+  font-size: 23rpx;
+  color: rgba(247, 242, 232, 0.85);
+}
+
+.eyebrow {
+  margin-top: 44rpx;
+  font-size: 18rpx;
+  letter-spacing: 6rpx;
+  color: rgba(255, 211, 154, 0.72);
+}
+
+.hero-title {
+  margin-top: 18rpx;
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 62rpx;
+  line-height: 1.28;
+  letter-spacing: 2rpx;
+}
+
+.hero-title .line {
+  display: block;
+}
+
+.hero-sub {
+  margin-top: 18rpx;
+  max-width: 560rpx;
+  font-size: 24rpx;
+  line-height: 1.75;
+  color: rgba(247, 242, 232, 0.62);
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  margin-top: 30rpx;
+  padding: 8rpx 8rpx 8rpx 24rpx;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 999rpx;
+}
+
+.search-icon {
+  font-size: 34rpx;
+  color: #6d7280;
+  margin-right: 10rpx;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 26rpx;
+  color: #17191f;
+}
+
+.search-btn {
+  width: 140rpx;
+  height: 66rpx;
+  line-height: 66rpx;
+  padding: 0;
+  border-radius: 999rpx;
+  background: #12141a;
+  color: #ffe9c8;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.search-btn::after {
+  border: none;
+}
+
+.camera-entry {
+  display: flex;
+  align-items: center;
+  margin-top: 18rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 22rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.camera-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(140deg, #ffd39a, #e8a33d);
+  color: #2c1b06;
+  font-size: 28rpx;
+  margin-right: 18rpx;
+}
+
+.camera-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.camera-title {
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.camera-sub {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: rgba(247, 242, 232, 0.5);
+}
+
+.chev {
+  font-size: 34rpx;
+  color: rgba(247, 242, 232, 0.5);
+}
+
+.hero-stats {
+  display: flex;
+  margin-top: 34rpx;
+  padding-top: 26rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+
+.stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-num {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 40rpx;
+}
+
+.stat-label {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: rgba(247, 242, 232, 0.5);
+}
+
+.cat-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.cat-chip {
+  display: flex;
+  align-items: center;
+  width: 158rpx;
+  height: 68rpx;
+  margin: 0 14rpx 14rpx 0;
+  border-radius: 16rpx;
+  background: #ffffff;
+  border: 1rpx solid rgba(23, 25, 31, 0.08);
+  font-size: 24rpx;
+  color: #3c4049;
+}
+
+.cat-chip:nth-child(4n) {
+  margin-right: 0;
+}
+
+.cat-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #e8a33d;
+  margin: 0 12rpx 0 20rpx;
+}
+
+.space-scroll {
+  white-space: nowrap;
+}
+
+.space-card {
+  position: relative;
+  display: inline-block;
+  width: 300rpx;
+  height: 340rpx;
+  margin-right: 18rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  background: #12141a;
+  vertical-align: top;
+}
+
+.space-img {
+  width: 100%;
+  height: 100%;
+}
+
+.space-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 180rpx;
+  background: linear-gradient(transparent, rgba(8, 9, 12, 0.85));
+}
+
+.space-text {
+  position: absolute;
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 22rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.space-name {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 30rpx;
+  color: #f7f2e8;
+}
+
+.space-desc {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: rgba(247, 242, 232, 0.6);
+}
+
+.tabs {
+  display: flex;
+  background: #f4f0e9;
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+
+.tab {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #6d7280;
+}
+
+.tab.on {
+  background: #ffffff;
+  color: #17191f;
+  font-weight: 600;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.grid product-card {
+  display: block;
+  width: 334rpx;
+  margin-bottom: 20rpx;
+}
+
+.tail {
+  margin-top: 26rpx;
+  background: #ffffff;
+}
+
+.tail-title {
+  font-size: 26rpx;
+  font-weight: 600;
+}
+
+.tail-text {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #6d7280;
+  line-height: 1.7;
+}
+
+.custom-entry { margin-top: 20rpx; padding: 24rpx 28rpx; border-radius: 20rpx; background: #fff7e8; border: 1rpx solid #f0d9b5; display: flex; justify-content: space-between; align-items: center; }
+.custom-title { display: block; font-size: 28rpx; font-weight: 600; color: #7a4a12; }
+.custom-sub { display: block; margin-top: 6rpx; font-size: 22rpx; color: #a5793e; }
+.custom-action { font-size: 24rpx; color: #c47c22; }
+
+
+.home-swiper { height: 280rpx; margin: 20rpx 24rpx 0; border-radius: 20rpx; overflow: hidden; }
+.home-swiper-img { width: 100%; height: 100%; }
+.home-swiper-title { position: absolute; left: 20rpx; bottom: 16rpx; color: #fff; font-size: 24rpx; text-shadow: 0 2rpx 8rpx rgba(0,0,0,.5); }
+
+
+.lang-switch { margin-left: 16rpx; padding: 4rpx 12rpx; border: 1rpx solid rgba(255,255,255,.35); border-radius: 20rpx; color: #fff; font-size: 20rpx; }
+

@@ -1,0 +1,72 @@
+import { useEffect, useState, type ChangeEvent } from 'react'
+import * as api from '../../api'
+import type { ProcurementRow } from '../../api'
+import { Empty, Loading } from '../../components/ui'
+import { dateTime, money } from '../../lib/format'
+import { errorMessage, useApp } from '../../state/AppContext'
+import { fileToDataUrl } from '../../lib/imageUpload'
+
+export const AdminProcurement = () => {
+  const { toast } = useApp()
+  const [rows, setRows] = useState<ProcurementRow[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const load = () => {
+    setLoading(true)
+    api.listProcurements().then(setRows).catch((e) => toast(errorMessage(e), 'error')).finally(() => setLoading(false))
+  }
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [])
+
+  const purchase = async (row: ProcurementRow) => {
+    const receipt = window.prompt('填写收据单图片地址或编号') || ''
+    if (!receipt.trim()) return
+    try { await api.markProcurementPurchased(row.order.id, receipt); toast('采购状态已更新', 'success'); load() } catch (e) { toast(errorMessage(e), 'error') }
+  }
+
+  const uploadReceipt = async (event: ChangeEvent<HTMLInputElement>, row: ProcurementRow) => {
+    const file = event.target.files && event.target.files[0]
+    if (!file) return
+    try {
+      const dataUrl = await fileToDataUrl(file)
+      await api.markProcurementPurchased(row.order.id, dataUrl)
+      toast('收据已上传，采购已完成', 'success')
+      load()
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      event.target.value = ''
+    }
+  }
+
+  return (
+    <div className="admin-page">
+      <header className="admin-head"><div><h1>采购管理</h1><p>管理端创建订单后自动生成采购记录；上传收据后标记已采购。</p></div></header>
+      {loading ? <Loading text="正在读取采购单" /> : rows.length ? (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>订单号</th><th>商家</th><th>商品/规格</th><th className="num">数量</th><th className="num">金额</th><th>客户</th><th>采购状态</th><th>收据</th><th>操作</th></tr></thead>
+          <tbody>{rows.map(({ order, merchant }) => (
+            <tr key={order.id}>
+              <td className="tiny muted">{order.no}</td>
+              <td>{merchant?.brand || order.merchantName}<div className="tiny muted">{merchant?.contactPhone}</div></td>
+              <td>{order.items[0]?.title}<div className="tiny muted">{order.items[0]?.skuLabel}</div></td>
+              <td className="num">{order.items[0]?.qty}</td>
+              <td className="num">¥{money(order.amount)}</td>
+              <td>{order.customerName}<div className="tiny muted">{order.customerPhone}</div></td>
+              <td><span className={`badge ${order.procurementStatus === 'purchased' ? 'badge-green' : 'badge-amber'}`}>{order.procurementStatus === 'purchased' ? '已采购' : '未采购'}</span></td>
+              <td className="tiny muted">{order.procurementReceipt || '—'}</td>
+              <td>{order.procurementStatus !== 'purchased' ? (
+                <div className="row-actions">
+                  <label className="btn btn-primary btn-sm" style={{ cursor: 'pointer' }}>
+                    上传收据
+                    <input type="file" accept="image/*" hidden onChange={(e) => void uploadReceipt(e, { order, merchant, addressCount: 0 })} />
+                  </label>
+                  <button className="btn btn-quiet btn-sm" onClick={() => void purchase({ order, merchant, addressCount: 0 })}>填编号</button>
+                </div>
+              ) : <span className="tiny muted">{dateTime(order.updatedAt)}</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      ) : <Empty title="暂无采购单" text="在订单管理创建管理端订单后自动生成。" />}
+    </div>
+  )
+}

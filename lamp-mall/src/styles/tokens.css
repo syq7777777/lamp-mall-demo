@@ -1,0 +1,66 @@
+:root {
+  color-scheme: light;
+
+  /* 墨色 / 暗部 */
+  --ink-950: #08090c;
+  --ink-900: #0d0f14;
+  --ink-800: #12151b;
+  --ink-700: #1b1f27;
+  --ink-600: #262b35;
+  --ink-500: #3a404d;
+
+  /* 暖光 */
+  --amber-600: #c47c22;
+  --amber-500: #e8a33d;
+  --amber-400: #f2b45c;
+  --amber-300: #ffd39a;
+  --amber-100: #fdf0da;
+
+  /* 纸面 */
+  --paper: #faf8f4;
+  --paper-2: #f4f0e9;
+  --paper-3: #ece7de;
+  --white: #ffffff;
+
+  /* 文字 */
+  --text-900: #17191f;
+  --text-700: #3c4049;
+  --text-500: #6d7280;
+  --text-400: #8f949f;
+  --text-invert: #f6f3ec;
+
+  /* 语义色 */
+  --green-600: #2f7d57;
+  --green-50: #eaf5ee;
+  --red-600: #c0453c;
+  --red-50: #fdecea;
+  --blue-600: #2f5f9e;
+  --blue-50: #eaf1fa;
+
+  /* 线条与阴影 */
+  --line: rgba(23, 25, 31, 0.09);
+  --line-strong: rgba(23, 25, 31, 0.16);
+  --line-dark: rgba(255, 255, 255, 0.1);
+  --shadow-sm: 0 1px 2px rgba(16, 18, 22, 0.06), 0 2px 8px rgba(16, 18, 22, 0.04);
+  --shadow-md: 0 8px 24px rgba(16, 18, 22, 0.1);
+  --shadow-lg: 0 24px 60px rgba(10, 12, 16, 0.22);
+
+  /* 圆角与间距 */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  --font-sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 180ms;
+
+  /* 顾客端手机画布 */
+  --h5-max: 520px;
+}

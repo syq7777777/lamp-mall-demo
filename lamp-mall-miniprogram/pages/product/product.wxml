@@ -1,0 +1,98 @@
+<view class="product-page" wx:if="{{!loading && product}}">
+  <swiper class="gallery" indicator-dots circular indicator-active-color="#e8a33d">
+    <swiper-item wx:for="{{product.imageUrls}}" wx:key="*this">
+      <image class="gallery-img" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewImage" />
+    </swiper-item>
+  </swiper>
+
+  <view class="container">
+    <view class="info card">
+      <view class="brand-line">
+        <text class="brand">{{product.brand}}</text>
+        <text class="level">平台审核通过</text>
+      </view>
+      <view class="title">{{product.title}}</view>
+      <view class="subtitle">{{product.subtitle}}</view>
+      <view class="meta-row">
+        <view class="rating"><text class="star">★</text>{{ratingText}}<text class="tiny"> · {{reviewCount}} {{lang === 'en' ? 'reviews' : '条评价'}}</text></view>
+        <view class="meta">{{product.spaceText || product.space}} · {{product.styleText || product.style}}</view>
+      </view>
+      <view class="price-row">
+        <view class="price-main"><text class="symbol">¥</text>{{skus[skuIndex].minPriceText}}<text class="from" wx:if="{{skus[skuIndex].maxPrice > skus[skuIndex].minPrice}}"> – {{skus[skuIndex].maxPriceText}}</text></view>
+        <view class="stock">{{lang === 'en' ? 'Stock' : '库存'}} {{skus[skuIndex].totalStock}} {{lang === 'en' ? 'pcs' : '件'}} · {{skus[skuIndex].offers.length}} {{lang === 'en' ? 'quotes' : '家报价'}}</view>
+      </view>
+      <view class="platform-price" wx:if="{{platformPriceText}}">{{lang === 'en' ? 'Platform reference price' : '平台参考价'}} ¥{{platformPriceText}}（{{lang === 'en' ? 'initial price × profit rate' : '初始价 × 利润率'}}）</view>
+    </view>
+
+    <view class="card section-card">
+      <view class="card-title">{{lang === 'en' ? 'Choose spec' : '选择规格'}}</view>
+      <view class="sku-list">
+        <view class="sku-chip {{skuIndex === index ? 'on' : ''}}" wx:for="{{skus}}" wx:key="idx" data-index="{{index}}" bindtap="pickSku">
+          <text class="sku-label">{{item.sku.label}}</text>
+          <text class="sku-price">¥{{item.minPriceText}} 起</text>
+        </view>
+      </view>
+      <image class="sku-image" wx:if="{{skus[skuIndex].sku.image}}" src="{{skus[skuIndex].sku.image}}" mode="aspectFill" data-src="{{skus[skuIndex].sku.image}}" bindtap="previewImage" />
+      <view class="divider"></view>
+      <view class="spec-grid">
+        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Power' : '功率'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.power}}</text></view>
+        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Color temp' : '色温'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.colorTemp}}</text></view>
+        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Size' : '尺寸'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.size}}</text></view>
+        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Material' : '材质'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.material}}</text></view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="card-title">{{lang === 'en' ? 'Merchant quotes' : '商家报价'}} <text class="card-note">{{lang === 'en' ? 'Switch quote in the same spec' : '同规格可切换报价下单'}}</text></view>
+      <view class="offer {{offerIndex === index ? 'on' : ''}}" wx:for="{{offers}}" wx:key="offerId" data-index="{{index}}" bindtap="pickOffer">
+        <view class="radio"><view class="dot" wx:if="{{offerIndex === index}}"></view></view>
+        <view class="offer-main">
+          <view class="offer-merchant">{{item.merchantName}}</view>
+          <view class="offer-meta">库存 {{item.stock}} 件 · 报价有效至 {{item.validToText}}</view>
+        </view>
+        <view class="offer-price">¥{{item.priceText}}</view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="card-title">{{lang === 'en' ? 'About this lamp' : '关于这盏灯'}}</view>
+      <view class="desc">{{product.description}}</view>
+      <view class="feature" wx:for="{{product.features}}" wx:key="*this"><text class="tick">✓</text>{{item}}</view>
+    </view>
+
+    <view class="card section-card">
+      <view class="card-title">{{lang === 'en' ? 'Reviews' : '买家评价'}} <text class="card-note">{{reviewCount}} {{lang === 'en' ? 'in total' : '条'}}</text></view>
+      <view class="review" wx:for="{{product.reviews}}" wx:key="id">
+        <view class="review-head">
+          <text class="review-user">{{item.customerName}}</text>
+          <text class="review-stars">{{item.stars}}</text>
+          <text class="review-date">{{item.dateText}}</text>
+        </view>
+        <view class="review-text">{{item.content}}</view>
+        <view class="review-media" wx:if="{{item.images.length || item.videos.length}}">
+          <image class="review-img" wx:for="{{item.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+          <video class="review-video" wx:for="{{item.videos}}" wx:key="*this" src="{{item}}" />
+        </view>
+      </view>
+      <view class="empty" wx:if="{{reviewCount === 0}}">
+        <text class="empty-text">还没有评价，收货后可以说说实际感受。</text>
+      </view>
+    </view>
+
+    <view class="footer-space"></view>
+  </view>
+
+  <view class="buy-bar">
+    <view class="buy-price">
+      <text class="buy-label">到手价</text>
+      <text class="buy-num"><text class="symbol">¥</text>{{offers[offerIndex] ? offers[offerIndex].priceText : '—'}}</text>
+    </view>
+    <button class="buy-btn" bindtap="goContact">{{lang === 'en' ? 'Contact service' : '联系客服咨询'}}</button>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{loading}}">正在取灯…</view>
+<view class="empty" wx:if="{{!loading && !product}}">
+  <view class="empty-title">{{soldOut ? '这盏灯暂时没有有效报价' : '商品不存在或已下架'}}</view>
+  <button class="btn btn-primary" bindtap="goImage">以图找相似款</button>
+</view>

@@ -1,0 +1,10 @@
+{
+  "name": "mall",
+  "version": "1.0.0",
+  "description": "LUMINA 灯具商城 · 云函数（登录、目录、订单、地址、评价）",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

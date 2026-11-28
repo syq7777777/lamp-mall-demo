@@ -1,0 +1,44 @@
+<view class="products-page">
+  <view class="login-gate" wx:if="{{needLogin}}">
+    <view class="empty-icon">店</view>
+    <view class="empty-title">请先登录商家工作台</view>
+    <button class="btn btn-primary" bindtap="goLogin">去登录</button>
+  </view>
+
+  <block wx:else>
+    <view class="head">
+      <view class="head-title">商品与 SKU</view>
+      <view class="head-sub">新增商品、编辑上下架、维护 SKU 与商家报价。</view>
+    </view>
+
+    <button class="btn btn-primary add-btn" bindtap="goCreate">新增商品</button>
+
+    <view class="loading" wx:if="{{loading}}">正在读取商品…</view>
+
+    <view class="list" wx:elif="{{list.length}}">
+      <view class="product" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <image class="product-img" src="{{item.image}}" mode="aspectFill" />
+        <view class="product-main">
+          <view class="product-title">{{item.title}}</view>
+          <view class="product-sub">{{item.subtitle}}</view>
+          <view class="product-meta">
+            <text>{{item.skuCount}} 个 SKU</text>
+            <text class="dot">·</text>
+            <text>{{item.offerCount}} 条报价</text>
+            <text class="dot">·</text>
+            <text>{{item.activeOffers}} 条生效</text>
+          </view>
+          <view class="product-foot">
+            <text class="badge badge-{{item.statusTone}}">{{item.statusLabel}}</text>
+            <text class="product-price">¥{{item.minPriceText}} 起</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <view class="empty-title">还没有商品</view>
+      <view class="empty-text">还没有商品，点上方「新增商品」创建第一件。</view>
+    </view>
+  </block>
+</view>

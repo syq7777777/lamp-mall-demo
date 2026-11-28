@@ -1,0 +1,137 @@
+<view class="home">
+  <view class="login-gate" wx:if="{{needLogin}}">
+    <view class="empty-icon">店</view>
+    <view class="empty-title">登录商家工作台</view>
+    <view class="empty-text">顾客端与商家端是两个独立小程序，登录后才能处理订单与报价。</view>
+    <button class="btn btn-primary" bindtap="goLogin">去登录</button>
+  </view>
+
+  <block wx:else>
+    <view class="hero">
+      <view class="hero-top">
+        <view>
+          <view class="eyebrow">MERCHANT CONSOLE</view>
+          <view class="brand">{{merchant ? merchant.brand : '商家工作台'}}</view>
+          <view class="sub">今天也要把每盏灯送到该去的地方</view>
+        </view>
+        <view class="avatar">{{avatar}}</view>
+      </view>
+
+      <view class="hero-stats" wx:if="{{!loading}}">
+        <view class="stat">
+          <text class="stat-num">{{stats.pendingConfirm || 0}}</text>
+          <text class="stat-label">待确认</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num">{{stats.pendingShip || 0}}</text>
+          <text class="stat-label">待发货</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num">{{stats.onSale || 0}}</text>
+          <text class="stat-label">在售商品</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num">¥{{revenueText}}</text>
+          <text class="stat-label">成交额</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="home-search">
+      <input class="home-search-input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" placeholder="搜索商品，查看全 SKU 区间价" />
+      <button class="home-search-btn" bindtap="onSearch">搜索</button>
+    </view>
+
+    <swiper class="home-swiper" wx:if="{{banners.length}}" autoplay interval="4000" circular indicator-dots>
+      <swiper-item wx:for="{{banners}}" wx:key="id" data-id="{{item.id}}" bindtap="onBanner">
+        <image class="home-swiper-img" src="{{item.image}}" mode="aspectFill" />
+        <view class="home-swiper-title">{{item.title}}</view>
+      </swiper-item>
+    </swiper>
+
+    <scroll-view class="home-cats" scroll-x>
+      <view class="home-cat" data-id="" bindtap="goCatalog">全部</view>
+      <view class="home-cat" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="goCategory">{{item.name}}</view>
+    </scroll-view>
+
+    <view class="unread" wx:if="{{unread}}" bindtap="goNotifications">有 {{unread}} 条报价 / 订单待处理</view>
+
+    <view class="container">
+      <view class="loading" wx:if="{{loading}}">正在汇总经营数据…</view>
+
+      <block wx:else>
+        <view class="quick-grid">
+          <view class="quick" bindtap="goProducts">
+            <text class="quick-icon">▤</text>
+            <text class="quick-label">商品与 SKU</text>
+            <text class="quick-note">{{stats.products || 0}} 个商品</text>
+          </view>
+          <view class="quick" bindtap="goOffers">
+            <text class="quick-icon">¥</text>
+            <text class="quick-label">报价与库存</text>
+            <text class="quick-note">{{stats.offersActive || 0}} 条生效</text>
+          </view>
+          <view class="quick" bindtap="goOrders">
+            <text class="quick-icon">✓</text>
+            <text class="quick-label">订单履约</text>
+            <text class="quick-note">{{stats.orders || 0}} 笔订单</text>
+          </view>
+          <view class="quick" bindtap="goQualification">
+            <text class="quick-icon">◎</text>
+            <text class="quick-label">资质入驻</text>
+            <text class="quick-note">查看审核记录</text>
+          </view>
+        </view>
+
+        <view class="section">
+          <view class="section-head">
+            <text class="section-title">商品推荐 · 去报价</text>
+            <text class="section-note" bindtap="goProducts">我的商品 ›</text>
+          </view>
+          <view class="rec-grid">
+            <view class="rec-card" wx:for="{{recommendations}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
+              <image class="rec-img" src="{{item.image}}" mode="aspectFill" />
+              <view class="rec-title">{{item.title}}</view>
+              <view class="rec-price">¥{{item.priceText}} 起</view>
+              <view class="rec-meta">{{item.merchantCount}} 人报价 · {{item.skuCount}} 个规格</view>
+            </view>
+          </view>
+          <view class="empty" wx:if="{{recommendations.length === 0}}">
+            <view class="empty-text">平台还没有上架商品。</view>
+          </view>
+        </view>
+
+        <view class="section">
+          <view class="section-head">
+            <text class="section-title">最近订单</text>
+            <text class="section-note" bindtap="goOrders">全部 ›</text>
+          </view>
+          <view class="order-card" wx:for="{{recentOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="goOrderDetail">
+            <view class="order-head">
+              <text class="order-no">{{item.no}}</text>
+              <text class="badge badge-{{item.statusTone}}">{{item.statusLabel}}</text>
+            </view>
+            <view class="order-main">
+              <image class="order-img" src="{{item.items[0].image}}" mode="aspectFill" />
+              <view class="order-info">
+                <view class="order-title">{{item.items[0].title}}</view>
+                <view class="order-meta">{{item.items[0].skuLabel}} · 共 {{item.count}} 件</view>
+                <view class="order-time">{{item.createdAtText}}</view>
+              </view>
+              <view class="order-amount">¥{{item.amountText}}</view>
+            </view>
+          </view>
+          <view class="empty" wx:if="{{recentOrders.length === 0}}">
+            <view class="empty-title">还没有订单</view>
+            <view class="empty-text">顾客端下单支付后，订单会出现在这里。</view>
+          </view>
+        </view>
+
+        <view class="tip-card">
+          <view class="tip-title">今日提醒</view>
+          <view class="tip-text">待确认 {{stats.pendingConfirm || 0}} 笔、待发货 {{stats.pendingShip || 0}} 笔；报价待审核 {{stats.offersPending || 0}} 条。</view>
+        </view>
+      </block>
+    </view>
+  </block>
+</view>

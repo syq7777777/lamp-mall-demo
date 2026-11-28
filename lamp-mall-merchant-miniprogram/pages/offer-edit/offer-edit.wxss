@@ -1,0 +1,42 @@
+.page {
+  min-height: 100vh;
+  background: #faf8f4;
+}
+
+.container {
+  padding: 24rpx 28rpx 0;
+}
+
+.context {
+  padding-bottom: 20rpx;
+  margin-bottom: 20rpx;
+  border-bottom: 1rpx solid rgba(23, 25, 31, 0.08);
+}
+
+.context-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #17191f;
+}
+
+.context-sku {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: #8f949f;
+}
+
+.picker-value {
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0 24rpx;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1rpx solid rgba(23, 25, 31, 0.16);
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  color: #17191f;
+}
+
+.footer-space {
+  height: 60rpx;
+}

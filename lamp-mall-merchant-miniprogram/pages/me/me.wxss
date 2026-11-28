@@ -1,0 +1,112 @@
+.me-page {
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  padding: 40rpx 32rpx 34rpx;
+  background: radial-gradient(420rpx 240rpx at 85% 0%, rgba(255, 199, 112, 0.28), transparent 70%),
+    linear-gradient(165deg, #23252d, #12141a);
+  color: #f7f2e8;
+}
+
+.avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ffd39a, #e8a33d);
+  color: #2a1a05;
+  font-family: Georgia, serif;
+  font-size: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.profile-main {
+  flex: 1;
+  margin-left: 18rpx;
+}
+
+.name {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 38rpx;
+}
+
+.sub {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: rgba(247, 242, 232, 0.55);
+}
+
+.container {
+  padding: 22rpx 28rpx 0;
+}
+
+.card {
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+}
+
+.menu-card {
+  padding: 4rpx 24rpx;
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid rgba(23, 25, 31, 0.06);
+  font-size: 25rpx;
+}
+
+.menu:last-child {
+  border-bottom: none;
+}
+
+.arrow {
+  color: #c9c4ba;
+  font-size: 32rpx;
+}
+
+.card-title {
+  font-size: 25rpx;
+  font-weight: 700;
+  margin-bottom: 10rpx;
+}
+
+.about {
+  font-size: 21rpx;
+  line-height: 1.75;
+  color: #3c4049;
+}
+
+.about.muted {
+  margin-top: 10rpx;
+  color: #8f949f;
+}
+
+.logout {
+  margin-top: 10rpx;
+}
+
+.login-gate {
+  margin: 40rpx 28rpx 0;
+  padding: 70rpx 36rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 24rpx;
+  border: 1rpx solid rgba(23, 25, 31, 0.08);
+}
+
+.login-gate .btn {
+  margin-top: 26rpx;
+  width: 320rpx;
+}

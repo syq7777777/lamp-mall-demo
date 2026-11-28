@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "LUMINA 灯具商城",
+  "navigationBarBackgroundColor": "#12141a",
+  "navigationBarTextStyle": "white",
+  "usingComponents": {
+    "product-card": "/components/product-card/product-card"
+  }
+}

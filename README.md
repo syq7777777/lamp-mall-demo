@@ -1,0 +1,60 @@
+# LUMINA 家居/灯具商城 · A 方案
+
+按《灯具商城》需求思维导图实现的三角色商城：
+
+| 端 | 目录 | 形态 |
+| --- | --- | --- |
+| 平台管理端 | `lamp-mall/` | PC Web（React + Vite） |
+| 顾客端 | `lamp-mall-miniprogram/` | 微信小程序（原生 WXML/WXSS/JS） |
+| 商家端 | `lamp-mall-merchant-miniprogram/` | 微信小程序（原生 WXML/WXSS/JS） |
+| 同步/采集服务 | `lamp-mall-server/` | Node.js + Express + CloudBase |
+
+## 业务说明
+
+- 顾客端只做浏览、搜索、图搜、分类、商品详情、客服咨询、订单跟踪和图文/视频评价，不提供在线支付。
+- 管理端创建代客订单，维护客户、商家、商品/SKU、利润率、商家黑名单、轮播图、客服二维码、采购和评论回复。
+- 商家端负责资质认证、商品推荐、SKU 报价、我的报价、上下架、驳回重报和未读提醒。
+- 商家端与顾客端是两个独立小程序，通过云开发环境共享数据。
+
+## 本地运行
+
+### 管理端
+
+```bash
+cd lamp-mall
+npm install
+npm run dev
+```
+
+地址：`http://localhost:5173/admin/`。顾客/商家 Web 入口已停用，只保留管理端。
+
+### 后端
+
+```bash
+cd lamp-mall-server
+npm install
+cp .env.example .env
+# 填写 CloudBase 环境 ID 与服务 API Key
+npm start
+```
+
+默认端口 `8000`，提供 `/api/health`、`/api/sync/pull`、`/api/sync/push`、`/api/collect`。`.env` 不要提交。
+
+### 小程序
+
+1. 用微信开发者工具导入 `lamp-mall-miniprogram/` 和 `lamp-mall-merchant-miniprogram/`。
+2. 在各自 `config.js` 填写云环境 ID；商家端通过云开发环境共享访问顾客端环境。
+3. 云函数 `cloudfunctions/mall` 部署在顾客端云环境。
+4. 顾客端 AppID：`wx2c749139b961f846`；商家端 AppID：`wx104ced6e665bd1f6`。
+
+## 演示账号
+
+- 顾客：`13800000001 / 123456`
+- 商家：`13900000001 / 123456`
+- 管理员：`13700000001 / 123456`
+
+## 注意
+
+- 顾客端不含在线支付；订单由管理端创建。
+- 图搜暂未接入外部模型服务，使用本地匹配逻辑。
+- 仓库不包含 `.env`、`node_modules`、`dist` 和云服务密钥。

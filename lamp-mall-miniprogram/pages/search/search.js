@@ -1,0 +1,119 @@
+const api = require('../../utils/api')
+
+const sorts = [
+  { key: 'recommend', label: '综合' },
+  { key: 'sales', label: '销量' },
+  { key: 'priceAsc', label: '价升' },
+  { key: 'priceDesc', label: '价降' },
+]
+const sortsEn = [
+  { key: 'recommend', label: 'Recommended' },
+  { key: 'sales', label: 'Sales' },
+  { key: 'priceAsc', label: 'Price ↑' },
+  { key: 'priceDesc', label: 'Price ↓' },
+]
+const colorTemps = ['2700K', '3000K', '4000K']
+const spaces = [
+  { value: '客厅', label: '客厅', labelEn: 'Living room' },
+  { value: '卧室', label: '卧室', labelEn: 'Bedroom' },
+  { value: '餐厅', label: '餐厅', labelEn: 'Dining room' },
+  { value: '书房', label: '书房', labelEn: 'Study' },
+  { value: '玄关', label: '玄关', labelEn: 'Entryway' },
+  { value: '户外', label: '户外', labelEn: 'Outdoor' },
+]
+
+Page({
+  data: {
+    keyword: '',
+    sort: 'recommend',
+    categoryId: '',
+    space: '',
+    colorTemp: '',
+    categories: [],
+    products: [],
+    loading: true,
+    showFilter: false,
+    sorts,
+    colorTemps,
+    spaces,
+    lang: 'zh',
+  },
+
+  onLoad(options) {
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    this.setData({
+      keyword: options.kw ? decodeURIComponent(options.kw) : '',
+      categoryId: options.cat || '',
+      space: options.space ? decodeURIComponent(options.space) : '',
+      lang,
+      sorts: lang === 'en' ? sortsEn : sorts,
+    })
+    api.getCategories().then((raw) => this.setData({
+      categories: raw.map((c) => Object.assign({}, c, {
+        name: lang === 'en' ? (c.en || c.name) : c.name,
+      })),
+    }))
+    this.search()
+  },
+
+  async search() {
+    this.setData({ loading: true })
+    try {
+      const products = await api.search({
+        keyword: this.data.keyword,
+        categoryId: this.data.categoryId,
+        space: this.data.space,
+        colorTemp: this.data.colorTemp,
+        sort: this.data.sort,
+      })
+      this.setData({ products, loading: false })
+    } catch (e) {
+      this.setData({ loading: false })
+      wx.showToast({ title: e.message || '搜索失败', icon: 'none' })
+    }
+  },
+
+  onInput(e) {
+    this.setData({ keyword: e.detail.value })
+  },
+
+  onConfirm() {
+    this.search()
+  },
+
+  onSort(e) {
+    this.setData({ sort: e.currentTarget.dataset.key }, () => this.search())
+  },
+
+  toggleFilter() {
+    this.setData({ showFilter: !this.data.showFilter })
+  },
+
+  pickCategory(e) {
+    const id = e.currentTarget.dataset.id
+    this.setData({ categoryId: this.data.categoryId === id ? '' : id })
+  },
+
+  pickSpace(e) {
+    const name = e.currentTarget.dataset.name
+    this.setData({ space: this.data.space === name ? '' : name })
+  },
+
+  pickColor(e) {
+    const value = e.currentTarget.dataset.value
+    this.setData({ colorTemp: this.data.colorTemp === value ? '' : value })
+  },
+
+  applyFilter() {
+    this.setData({ showFilter: false })
+    this.search()
+  },
+
+  reset() {
+    this.setData({ categoryId: '', space: '', colorTemp: '', keyword: '', sort: 'recommend' }, () => this.search())
+  },
+
+  goImage() {
+    wx.switchTab({ url: '/pages/image-search/image-search' })
+  },
+})

@@ -1,0 +1,173 @@
+const api = require('../../utils/api')
+const { localizeOrder } = require('../../utils/order-i18n')
+
+Page({
+  data: {
+    id: '',
+    loading: true,
+    order: null,
+    reviewItem: null,
+    rating: 5,
+    stars: [1, 2, 3, 4, 5],
+    content: '',
+    images: [],
+    videos: [],
+    submitting: false,
+    lang: 'zh',
+  },
+
+  onLoad(options) {
+    this.setData({ id: options.id || '', lang: wx.getStorageSync('lumina.lang') || 'zh' })
+  },
+
+  onShow() {
+    this.setData({ lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    this.load()
+  },
+
+  async load() {
+    try {
+      const order = localizeOrder(await api.getOrder(this.data.id), this.data.lang)
+      if (order.ship && order.ship.voucher && order.ship.voucher.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+        try {
+          const res = await wx.cloud.getTempFileURL({ fileList: [order.ship.voucher] })
+          const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
+          if (url) order.ship.voucher = url
+        } catch (e) { /* 保留 fileID */ }
+      }
+      const reviewItem = order.items.find((i) => !i.reviewed) || null
+      this.setData({ order, reviewItem, loading: false })
+    } catch (e) {
+      this.setData({ loading: false })
+      wx.showToast({ title: e.message || '订单读取失败', icon: 'none' })
+    }
+  },
+
+  cancel() {
+    wx.showModal({
+      title: '取消订单？',
+      content: '取消后库存立即释放，订单不可恢复。',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          await api.cancelOrder(this.data.order.id)
+          wx.showToast({ title: '订单已取消', icon: 'success' })
+          this.load()
+        } catch (e) {
+          wx.showToast({ title: e.message || '取消失败', icon: 'none' })
+        }
+      },
+    })
+  },
+
+  confirm() {
+    wx.showModal({
+      title: '确认收货？',
+      content: '确认后订单完成，就可以评价这盏灯了。',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          await api.confirmReceipt(this.data.order.id)
+          wx.showToast({ title: '已确认收货', icon: 'success' })
+          this.load()
+        } catch (e) {
+          wx.showToast({ title: e.message || '操作失败', icon: 'none' })
+        }
+      },
+    })
+  },
+
+  pickStar(e) {
+    this.setData({ rating: Number(e.currentTarget.dataset.value) })
+  },
+
+  onContent(e) {
+    this.setData({ content: e.detail.value })
+  },
+
+  async submitReview() {
+    if (this.data.submitting || !this.data.reviewItem) return
+    this.setData({ submitting: true })
+    try {
+      await api.submitReview({
+        orderId: this.data.order.id,
+        orderItemId: this.data.reviewItem.id,
+        rating: this.data.rating,
+        content: this.data.content,
+        images: this.data.images,
+        videos: this.data.videos,
+      })
+      wx.showToast({ title: '评价已发布', icon: 'success' })
+      this.setData({ content: '', rating: 5, images: [], videos: [], submitting: false })
+      this.load()
+    } catch (e) {
+      this.setData({ submitting: false })
+      wx.showToast({ title: e.message || '评价失败', icon: 'none' })
+    }
+  },
+
+  copyNo() {
+    wx.setClipboardData({ data: this.data.order.no })
+  },
+
+  previewVoucher() {
+    if (this.data.order && this.data.order.ship && this.data.order.ship.voucher) {
+      wx.previewImage({ urls: [this.data.order.ship.voucher] })
+    }
+  },
+
+  chooseImages() {
+    wx.chooseMedia({
+      count: 3,
+      mediaType: ['image'],
+      success: async (res) => {
+        const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'image')
+        this.setData({ images: this.data.images.concat(files).slice(0, 3) })
+      },
+    })
+  },
+
+  chooseVideos() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['video'],
+      maxDuration: 30,
+      success: async (res) => {
+        const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'video')
+        this.setData({ videos: this.data.videos.concat(files).slice(0, 1) })
+      },
+    })
+  },
+
+  async uploadAll(paths, type) {
+    const out = []
+    for (let i = 0; i < paths.length; i += 1) {
+      const path = paths[i]
+      if (!wx.cloud || !wx.cloud.uploadFile) {
+        out.push(path)
+        continue
+      }
+      try {
+        const ext = (path.match(/\.(\w+)$/) || [])[1] || (type === 'video' ? 'mp4' : 'jpg')
+        const res = await wx.cloud.uploadFile({
+          cloudPath: `reviews/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}.${ext}`,
+          filePath: path,
+        })
+        out.push(res.fileID)
+      } catch (e) {
+        out.push(path)
+      }
+    }
+    return out
+  },
+
+  removeMedia(e) {
+    const { type, index } = e.currentTarget.dataset
+    const key = type === 'video' ? 'videos' : 'images'
+    this.setData({ [key]: this.data[key].filter((_, i) => i !== Number(index)) })
+  },
+
+  goOrders() {
+    wx.switchTab({ url: '/pages/orders/orders' })
+  },
+})

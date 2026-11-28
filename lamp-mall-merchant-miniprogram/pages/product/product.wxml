@@ -1,0 +1,43 @@
+<view class="detail-page" wx:if="{{!loading && spu}}">
+  <swiper class="gallery" indicator-dots circular indicator-active-color="#e8a33d">
+    <swiper-item wx:for="{{spu.imageUrls}}" wx:key="*this">
+      <image class="gallery-img" src="{{item}}" mode="aspectFill" />
+    </swiper-item>
+  </swiper>
+
+  <view class="container">
+    <view class="card">
+      <view class="title-row">
+        <view class="title">{{spu.title}}</view>
+        <text class="badge badge-{{spu.statusTone}}">{{spu.statusLabel}}</text>
+      </view>
+      <view class="subtitle">{{spu.subtitle}}</view>
+      <view class="meta">{{spu.brand}} · {{spu.space}} · {{spu.style}}</view>
+      <view class="desc">{{spu.description}}</view>
+    </view>
+
+    <button class="btn btn-ghost btn-block edit-spu" bindtap="editProduct">新增 SKU / 编辑商品</button>
+
+    <view class="section-title">SKU 与报价</view>
+    <view class="card sku-card" wx:for="{{skus}}" wx:key="key" wx:for-item="entry">
+      <image class="sku-image" wx:if="{{entry.sku.image}}" src="{{entry.sku.image}}" mode="aspectFill" />
+      <view class="sku-label">{{entry.sku.label}}</view>
+      <view class="sku-spec">{{entry.sku.spec.power}} · {{entry.sku.spec.colorTemp}} · {{entry.sku.spec.size}} · {{entry.sku.spec.material}}</view>
+      <button class="btn btn-ghost sku-add" data-spu-id="{{spu.id}}" data-sku-id="{{entry.sku.id}}" data-sku-label="{{entry.sku.label}}" bindtap="addOffer">新增报价</button>
+      <view class="offer" wx:for="{{entry.offers}}" wx:key="id" wx:for-item="offer">
+        <view class="offer-main">
+          <view class="offer-price">¥{{offer.priceText}}</view>
+          <view class="offer-meta">库存 {{offer.stock}} · 有效至 {{offer.validToText}}</view>
+        </view>
+        <text class="badge badge-{{offer.statusTone}}">{{offer.statusLabel}}</text>
+        <text class="offer-edit" data-id="{{offer.id}}" catchtap="editOffer">编辑</text>
+      </view>
+      <view class="no-offer" wx:if="{{entry.offers.length === 0}}">该 SKU 暂无报价</view>
+    </view>
+
+    <view class="tip">商品与报价都可以在这里维护。</view>
+    <view class="footer-space"></view>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{loading}}">正在读取商品…</view>

@@ -1,0 +1,96 @@
+<view class="page">
+  <view class="container">
+    <view class="card">
+      <view class="field">
+        <text class="field-label">商品名称</text>
+        <input class="input" value="{{form.title}}" data-field="title" bindinput="onField" placeholder="例如：极简锥形吊灯 · 哑光黑" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">副标题</text>
+        <input class="input" value="{{form.subtitle}}" data-field="subtitle" bindinput="onField" placeholder="规格、材质或卖点" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">品牌</text>
+        <input class="input" value="{{form.brand}}" data-field="brand" bindinput="onField" placeholder="例如：灯语 LUMIERE" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">品类</text>
+        <picker mode="selector" range="{{categories}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategory">
+          <view class="picker-value">{{categories[categoryIndex].label}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">空间</text>
+        <picker mode="selector" range="{{spaces}}" value="{{spaceIndex}}" bindchange="onSpace">
+          <view class="picker-value">{{spaces[spaceIndex]}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">风格</text>
+        <picker mode="selector" range="{{styles}}" value="{{styleIndex}}" bindchange="onStyle">
+          <view class="picker-value">{{styles[styleIndex]}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">状态</text>
+        <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="onStatus">
+          <view class="picker-value">{{statuses[statusIndex].label}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">图片路径（每行一个）</text>
+        <textarea class="textarea" value="{{form.imagesText}}" data-field="imagesText" bindinput="onField" placeholder="/assets/products/pendant-cone.jpg" placeholder-class="placeholder" />
+        <button class="btn btn-ghost" bindtap="chooseImages">上传商品图片（最多 6 张）</button>
+      </view>
+      <view class="field">
+        <text class="field-label">商品描述</text>
+        <textarea class="textarea" value="{{form.description}}" data-field="description" bindinput="onField" placeholder="材质、光效、适用场景" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">卖点（每行一条）</text>
+        <textarea class="textarea" value="{{form.featuresText}}" data-field="featuresText" bindinput="onField" placeholder="铝旋压一体成型" placeholder-class="placeholder" />
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">SKU</text>
+      <text class="section-add" bindtap="addSku">+ 新增 SKU</text>
+    </view>
+
+    <view class="card sku-card" wx:for="{{skus}}" wx:key="key">
+      <view class="sku-head">
+        <text>SKU {{index + 1}}</text>
+        <text class="sku-remove" bindtap="removeSku" data-index="{{index}}">删除</text>
+      </view>
+      <view class="field">
+        <text class="field-label">规格名称</text>
+        <input class="input" value="{{item.label}}" data-index="{{index}}" data-field="label" bindinput="onSkuField" placeholder="12W · 3000K · Ø40cm · 铝合金" placeholder-class="placeholder" />
+      </view>
+      <view class="sku-grid">
+        <view class="field half">
+          <text class="field-label">功率</text>
+          <input class="input" value="{{item.power}}" data-index="{{index}}" data-field="power" bindinput="onSkuField" placeholder="12W" placeholder-class="placeholder" />
+        </view>
+        <view class="field half">
+          <text class="field-label">色温</text>
+          <input class="input" value="{{item.colorTemp}}" data-index="{{index}}" data-field="colorTemp" bindinput="onSkuField" placeholder="3000K" placeholder-class="placeholder" />
+        </view>
+        <view class="field half">
+          <text class="field-label">尺寸</text>
+          <input class="input" value="{{item.size}}" data-index="{{index}}" data-field="size" bindinput="onSkuField" placeholder="Ø40cm" placeholder-class="placeholder" />
+        </view>
+        <view class="field half">
+          <text class="field-label">材质</text>
+          <input class="input" value="{{item.material}}" data-index="{{index}}" data-field="material" bindinput="onSkuField" placeholder="铝合金" placeholder-class="placeholder" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">SKU 图片地址</text>
+        <input class="input" value="{{item.image}}" data-index="{{index}}" data-field="image" bindinput="onSkuField" placeholder="/assets/products/pendant-cone.jpg" placeholder-class="placeholder" />
+      </view>
+    </view>
+
+    <button class="btn btn-primary btn-block save-btn" loading="{{saving}}" bindtap="save">保存商品</button>
+    <view class="footer-space"></view>
+  </view>
+</view>

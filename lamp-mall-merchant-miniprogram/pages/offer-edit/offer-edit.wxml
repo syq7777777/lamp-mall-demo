@@ -1,0 +1,44 @@
+<view class="page">
+  <view class="container">
+    <view class="card">
+      <view class="context" wx:if="{{spuTitle}}">
+        <view class="context-title">{{spuTitle}}</view>
+        <view class="context-sku" wx:if="{{skuLabel}}">{{skuLabel}}</view>
+      </view>
+
+      <view class="field">
+        <text class="field-label">报价（元）</text>
+        <input class="input" type="digit" value="{{form.price}}" data-field="price" bindinput="onField" placeholder="659" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">库存</text>
+        <input class="input" type="number" value="{{form.stock}}" data-field="stock" bindinput="onField" placeholder="36" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">有效期开始</text>
+        <picker mode="date" value="{{form.validFrom}}" bindchange="onFrom">
+          <view class="picker-value">{{form.validFrom}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">有效期结束</text>
+        <picker mode="date" value="{{form.validTo}}" bindchange="onTo">
+          <view class="picker-value">{{form.validTo}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">报价备注</text>
+        <input class="input" value="{{form.note}}" data-field="note" bindinput="onField" placeholder="交期、材质、定制说明" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">状态</text>
+        <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="onStatus">
+          <view class="picker-value">{{statuses[statusIndex].label}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="save">保存报价</button>
+    <view class="footer-space"></view>
+  </view>
+</view>

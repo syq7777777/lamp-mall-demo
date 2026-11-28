@@ -1,0 +1,44 @@
+<view class="me-page">
+  <view class="profile" wx:if="{{merchant}}">
+    <view class="avatar">{{merchant.avatar}}</view>
+    <view class="profile-main">
+      <view class="name">{{merchant.merchantName}}</view>
+      <view class="sub">商家工作台 · {{merchant.contactName}}</view>
+    </view>
+    <text class="badge badge-green">已登录</text>
+  </view>
+
+  <view class="login-gate" wx:else>
+    <view class="empty-title">未登录商家工作台</view>
+    <view class="empty-text">用商家手机号登录后，才能处理订单与报价。</view>
+    <button class="btn btn-primary" bindtap="goLogin">去登录</button>
+  </view>
+
+  <view class="container">
+    <view class="card menu-card" wx:if="{{merchant}}">
+      <view class="menu" bindtap="goNotifications">
+        <text>未读提醒</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu" bindtap="goOrders">
+        <text>订单履约</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu" bindtap="goProducts">
+        <text>商品与 SKU</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu" bindtap="goOffers">
+        <text>报价与库存</text>
+        <text class="arrow">›</text>
+      </view>
+      <view class="menu" bindtap="goQualification">
+        <text>资质入驻</text>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+
+    <button class="btn btn-ghost btn-block logout" wx:if="{{merchant}}" bindtap="logout">退出登录</button>
+    <view class="footer-space"></view>
+  </view>
+</view>

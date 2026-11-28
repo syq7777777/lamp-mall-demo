@@ -1,0 +1,116 @@
+const api = require('../../utils/api')
+
+const STATUSES = [
+  { value: 'active', label: '生效中' },
+  { value: 'pending_review', label: '提交审核' },
+  { value: 'paused', label: '暂停' },
+]
+
+function today(offset) {
+  const d = new Date(Date.now() + (offset || 0) * 86400000)
+  return d.toISOString().slice(0, 10)
+}
+
+Page({
+  data: {
+    id: '',
+    spuId: '',
+    skuId: '',
+    spuTitle: '',
+    skuLabel: '',
+    saving: false,
+    statuses: STATUSES,
+    statusIndex: 0,
+    form: {
+      price: '',
+      stock: '',
+      validFrom: today(0),
+      validTo: today(30),
+      status: 'active',
+      note: '',
+    },
+  },
+
+  onLoad(options) {
+    if (options.id) {
+      this.setData({ id: options.id })
+      wx.setNavigationBarTitle({ title: '编辑报价' })
+      this.load(options.id)
+    } else {
+      wx.setNavigationBarTitle({ title: '新增报价' })
+      this.setData({
+        spuId: options.spuId || '',
+        skuId: options.skuId || '',
+        spuTitle: decodeURIComponent(options.spuTitle || ''),
+        skuLabel: decodeURIComponent(options.skuLabel || ''),
+      })
+    }
+  },
+
+  load(id) {
+    api
+      .offerDetail(id)
+      .then((data) => {
+        const offer = data.offer
+        const statusIndex = Math.max(0, STATUSES.findIndex((x) => x.value === offer.status))
+        this.setData({
+          spuId: offer.spuId,
+          skuId: offer.skuId,
+          spuTitle: (data.spu && data.spu.title) || '',
+          skuLabel: (data.sku && data.sku.label) || '',
+          statusIndex,
+          form: {
+            price: String(offer.price || ''),
+            stock: String(offer.stock || 0),
+            validFrom: offer.validFrom || today(0),
+            validTo: offer.validTo || today(30),
+            status: offer.status || 'active',
+            note: offer.note || '',
+          },
+        })
+      })
+      .catch((e) => wx.showToast({ title: e.message || '加载失败', icon: 'none' }))
+  },
+
+  onField(e) {
+    this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
+  },
+
+  onFrom(e) {
+    this.setData({ 'form.validFrom': e.detail.value })
+  },
+
+  onTo(e) {
+    this.setData({ 'form.validTo': e.detail.value })
+  },
+
+  onStatus(e) {
+    const index = Number(e.detail.value)
+    this.setData({ statusIndex: index, 'form.status': STATUSES[index].value })
+  },
+
+  async save() {
+    if (this.data.saving) return
+    const form = this.data.form
+    this.setData({ saving: true })
+    try {
+      await api.saveOffer({
+        id: this.data.id,
+        spuId: this.data.spuId,
+        skuId: this.data.skuId,
+        price: Number(form.price),
+        stock: Number(form.stock),
+        validFrom: form.validFrom,
+        validTo: form.validTo,
+        status: STATUSES[this.data.statusIndex].value,
+        note: form.note || '',
+      })
+      wx.showToast({ title: '已保存', icon: 'success' })
+      setTimeout(() => wx.navigateBack(), 500)
+    } catch (e) {
+      wx.showToast({ title: e.message || '保存失败', icon: 'none' })
+    } finally {
+      this.setData({ saving: false })
+    }
+  },
+})

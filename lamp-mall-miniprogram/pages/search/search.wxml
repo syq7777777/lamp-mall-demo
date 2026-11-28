@@ -1,0 +1,50 @@
+<view class="search-page">
+  <view class="search-head">
+    <view class="search-bar">
+      <text class="search-icon">⌕</text>
+      <input class="search-input" value="{{keyword}}" placeholder="{{lang === 'en' ? 'Keyword / category / spec' : '关键词 / 品类 / 参数'}}" placeholder-class="placeholder" bindinput="onInput" confirm-type="search" bindconfirm="onConfirm" />
+      <view class="filter-btn {{showFilter ? 'on' : ''}}" bindtap="toggleFilter">{{lang === 'en' ? 'Filter' : '筛选'}}</view>
+    </view>
+    <view class="sort-row">
+      <view class="tab {{sort === item.key ? 'on' : ''}}" wx:for="{{sorts}}" wx:key="key" data-key="{{item.key}}" bindtap="onSort">{{item.label}}</view>
+      <text class="count">{{loading ? (lang === 'en' ? 'Searching…' : '检索中…') : products.length + (lang === 'en' ? ' items' : ' 款可售')}}</text>
+    </view>
+
+    <view class="filter-panel" wx:if="{{showFilter}}">
+      <view class="filter-title">{{lang === 'en' ? 'Category' : '品类'}}</view>
+      <view class="chips">
+        <view class="chip {{categoryId === item.id ? 'active' : ''}}" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="pickCategory">{{item.name}}</view>
+      </view>
+      <view class="filter-title">{{lang === 'en' ? 'Space' : '空间'}}</view>
+      <view class="chips">
+        <view class="chip {{space === item.value ? 'active' : ''}}" wx:for="{{spaces}}" wx:key="value" data-name="{{item.value}}" bindtap="pickSpace">{{lang === 'en' ? item.labelEn : item.label}}</view>
+      </view>
+      <view class="filter-title">{{lang === 'en' ? 'Color temp' : '色温'}}</view>
+      <view class="chips">
+        <view class="chip {{colorTemp === item ? 'active' : ''}}" wx:for="{{colorTemps}}" wx:key="*this" data-value="{{item}}" bindtap="pickColor">{{item}}</view>
+      </view>
+      <view class="filter-actions">
+        <button class="btn btn-ghost" bindtap="reset">{{lang === 'en' ? 'Reset' : '重置'}}</button>
+        <button class="btn btn-primary" bindtap="applyFilter">{{lang === 'en' ? 'View' : '查看'}} {{products.length}} {{lang === 'en' ? 'results' : '个结果'}}</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Filtering…' : '正在筛选…'}}</view>
+
+  <view class="body" wx:elif="{{products.length}}">
+    <view class="grid">
+      <product-card wx:for="{{products}}" wx:key="id" product="{{item}}" lang="{{lang}}" />
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <view class="empty-icon">⌕</view>
+    <view class="empty-title">{{lang === 'en' ? 'No matching lamps' : '没有匹配的灯具'}}</view>
+    <view class="empty-text">{{lang === 'en' ? 'Try fewer filters or another keyword, or upload a reference photo.' : '试试减少筛选条件或换一个关键词，也可以上传图片找相似款。'}}</view>
+    <view class="empty-actions">
+      <button class="btn btn-ghost" bindtap="reset">{{lang === 'en' ? 'Clear filters' : '清空条件'}}</button>
+      <button class="btn btn-primary" bindtap="goImage">{{lang === 'en' ? 'Image search' : '以图搜图'}}</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,340 @@
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
+import tcb from '@cloudbase/node-sdk'
+
+const PORT = Number(process.env.PORT || 8000)
+const ENV_ID = process.env.CLOUDBASE_ENV || 'cloud1-d2gcyqijw756569b5'
+const SEARCH_API_BASE = (process.env.SEARCH_API_BASE || '').replace(/\/$/, '')
+const COLLECTIONS = [
+  'users',
+  'categories',
+  'merchants',
+  'spus',
+  'offers',
+  'orders',
+  'reviews',
+  'addresses',
+  'auditLogs',
+  'settings',
+]
+
+if (!process.env.CLOUDBASE_APIKEY) {
+  console.error('缺少 CLOUDBASE_APIKEY，请写在 lamp-mall-server/.env')
+  process.exit(1)
+}
+
+const app = tcb.init({ env: ENV_ID, accessKey: process.env.CLOUDBASE_APIKEY })
+const db = app.database()
+
+const server = express()
+server.use(
+  cors({
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true)
+      if (/^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+):\d+$/.test(origin)) {
+        return cb(null, true)
+      }
+      cb(null, true)
+    },
+  }),
+)
+server.use(express.json({ limit: '30mb' }))
+
+async function allDocs(name) {
+  const out = []
+  let skip = 0
+  for (;;) {
+    const res = await db.collection(name).skip(skip).limit(100).get()
+    out.push(...res.data.map((doc) => ({ ...(doc.data || {}), _id: doc._id })))
+    if (res.data.length < 100) break
+    skip += 100
+  }
+  return out
+}
+
+async function ensureCollection(name) {
+  try {
+    await db.createCollection(name)
+  } catch {
+    // 已存在
+  }
+}
+
+server.get('/api/health', async (_req, res) => {
+  try {
+    await db.collection('categories').limit(1).get()
+    res.json({ code: 200, message: 'ok', data: { env: ENV_ID, db: true, searchApi: Boolean(SEARCH_API_BASE) } })
+  } catch (e) {
+    res.status(503).json({ code: 503, message: e.message || '数据库不可用', data: null })
+  }
+})
+
+function privateHost(hostname) {
+  const host = String(hostname || '').toLowerCase()
+  if (host === 'localhost' || host.endsWith('.local') || host === '::1') return true
+  if (/^(127\.|10\.|192\.168\.|169\.254\.)/.test(host)) return true
+  const m = host.match(/^172\.(\d+)\./)
+  if (m && Number(m[1]) >= 16 && Number(m[1]) <= 31) return true
+  return false
+}
+
+server.post('/api/collect', async (req, res) => {
+  const raw = String((req.body && req.body.url) || '').trim()
+  let target
+  try {
+    target = new URL(raw)
+  } catch {
+    return res.status(400).json({ code: 400, message: '商品链接格式不正确', data: null })
+  }
+  if (!/^https?:$/.test(target.protocol) || privateHost(target.hostname)) {
+    return res.status(400).json({ code: 400, message: '只允许采集公网 http/https 商品页', data: null })
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 12000)
+  try {
+    const page = await fetch(target.toString(), {
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36',
+        accept: 'text/html,application/xhtml+xml',
+      },
+    })
+    if (!page.ok) throw new Error('目标页面返回 HTTP ' + page.status)
+    const type = page.headers.get('content-type') || ''
+    if (!type.includes('text/html')) throw new Error('目标链接不是 HTML 商品页')
+    const html = (await page.text()).slice(0, 800000)
+    const pick = (re) => {
+      const m = html.match(re)
+      return m ? m[1].trim() : ''
+    }
+    const title = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) || pick(/<title[^>]*>([^<]+)<\/title>/i)
+    const description = pick(/<meta[^>]+(?:property|name)=["'](?:og:)?description["'][^>]+content=["']([^"']+)["']/i)
+    const images = []
+    const imageRe = /<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/gi
+    let match
+    while ((match = imageRe.exec(html)) && images.length < 6) {
+      try {
+        const url = new URL(match[1], target).toString()
+        if (!images.includes(url)) images.push(url)
+      } catch {
+        // 忽略坏地址
+      }
+    }
+    const priceMatch = html.match(/(?:["']price["']\s*:\s*["']?|¥\s*)(\d{1,7}(?:\.\d{1,2})?)/i)
+    const price = priceMatch ? Number(priceMatch[1]) : 0
+    const cloudImages = []
+    for (let i = 0; i < images.length && cloudImages.length < 3; i += 1) {
+      try {
+        const imageRes = await fetch(images[i], { signal: AbortSignal.timeout(8000) })
+        if (!imageRes.ok) continue
+        const buffer = Buffer.from(await imageRes.arrayBuffer())
+        if (!buffer.length || buffer.length > 8 * 1024 * 1024) continue
+        const type = imageRes.headers.get('content-type') || ''
+        const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg'
+        const uploaded = await app.uploadFile({
+          cloudPath: `collected/${Date.now()}-${i}.${ext}`,
+          fileContent: buffer,
+        })
+        if (uploaded && uploaded.fileID) cloudImages.push(uploaded.fileID)
+      } catch {
+        // 单张图片失败不影响整体采集
+      }
+    }
+    res.json({
+      code: 200,
+      message: 'ok',
+      data: { title: title.slice(0, 120), description: description.slice(0, 500), images, cloudImages, price, sourceUrl: target.toString() },
+    })
+  } catch (e) {
+    const message = e.name === 'AbortError' ? '采集超时，目标页面未响应' : e.message || '采集失败'
+    res.status(502).json({ code: 502, message, data: null })
+  } finally {
+    clearTimeout(timer)
+  }
+})
+
+server.get('/api/sync/pull', async (_req, res) => {
+  try {
+    const data = {}
+    for (const name of COLLECTIONS) {
+      try {
+        data[name] = await allDocs(name)
+      } catch {
+        data[name] = []
+      }
+    }
+    res.json({ code: 200, message: 'ok', data })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '拉取失败', data: null })
+  }
+})
+
+server.get('/api/sync/pull/:collection', async (req, res) => {
+  const name = String(req.params.collection)
+  if (!COLLECTIONS.includes(name)) {
+    return res.status(400).json({ code: 400, message: '不允许读取该集合', data: null })
+  }
+  try {
+    res.json({ code: 200, message: 'ok', data: await allDocs(name) })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '拉取失败', data: null })
+  }
+})
+
+const isPlainObject = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+function cleanDoc(doc) {
+  if (!doc || typeof doc !== 'object') return null
+  const data = { ...doc }
+  delete data._id
+  return data
+}
+
+function mergeField(base, current, local, path, conflicts) {
+  if (same(local, base)) return current
+  if (same(current, base)) return local
+  if (same(local, current)) return local
+  if (isPlainObject(base) && isPlainObject(current) && isPlainObject(local)) {
+    const keys = new Set([...Object.keys(base), ...Object.keys(current), ...Object.keys(local)])
+    const out = {}
+    for (const key of keys) {
+      const child = mergeField(base[key], current[key], local[key], path ? `${path}.${key}` : key, conflicts)
+      if (child !== undefined) out[key] = child
+    }
+    return out
+  }
+  conflicts.push(path)
+  return local
+}
+
+// 三方合并：base=上次同步版本，current=云库当前，local=本次本地修改
+function mergeDoc(baseDoc, currentDoc, localDoc) {
+  const base = cleanDoc(baseDoc) || {}
+  const current = cleanDoc(currentDoc)
+  const local = cleanDoc(localDoc)
+  const conflicts = []
+  if (!current) return { doc: local, conflicts }
+  if (!local) return { doc: current, conflicts }
+  const keys = new Set([...Object.keys(base), ...Object.keys(current), ...Object.keys(local)])
+  const out = {}
+  for (const key of keys) {
+    const value = mergeField(base[key], current[key], local[key], key, conflicts)
+    if (value !== undefined) out[key] = value
+  }
+  return { doc: out, conflicts }
+}
+
+async function getDoc(name, id) {
+  try {
+    const res = await db.collection(name).doc(id).get()
+    return res.data && res.data[0] ? res.data[0].data : null
+  } catch {
+    return null
+  }
+}
+
+server.post('/api/sync/push', async (req, res) => {
+  const { collection, docs, changes, deletedIds } = req.body || {}
+  if (!COLLECTIONS.includes(collection)) {
+    return res.status(400).json({ code: 400, message: '不允许同步该集合', data: null })
+  }
+  const list = Array.isArray(changes)
+    ? changes
+    : (Array.isArray(docs) ? docs.map((doc) => ({ id: doc.id || doc._id, doc, base: null })) : null)
+  if (!list) {
+    return res.status(400).json({ code: 400, message: 'docs/changes 必须是数组', data: null })
+  }
+  try {
+    await ensureCollection(collection)
+    let count = 0
+    const results = []
+    for (const id of Array.isArray(deletedIds) ? deletedIds : []) {
+      const key = String(id || '')
+      if (!key) continue
+      await db.collection(collection).doc(key).remove().catch(() => {})
+    }
+    for (const change of list) {
+      const doc = change.doc || {}
+      const id = String(change.id || doc.id || doc._id || '')
+      if (!id) continue
+      const current = await getDoc(collection, id)
+      const { doc: merged, conflicts } = mergeDoc(change.base || null, current, doc)
+      if (!merged) continue
+      delete merged._id
+      merged.id = merged.id || id
+      if (Object.keys(merged).filter((key) => key !== 'id').length === 0) continue
+      await db.collection(collection).doc(id).set({ data: merged })
+      count += 1
+      results.push({ id, conflicts })
+    }
+    res.json({ code: 200, message: 'ok', data: { collection, count, results } })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '写入失败', data: null })
+  }
+})
+
+// 商品列表：给朋友给的以图搜图前端/接口约定复用
+server.get('/api/customer/products', async (req, res) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number(req.query.page_size) || 20))
+    const rows = await allDocs('spus')
+    const start = (page - 1) * pageSize
+    res.json({
+      code: 200,
+      message: 'ok',
+      data: {
+        total: rows.length,
+        page,
+        page_size: pageSize,
+        items: rows.slice(start, start + pageSize),
+      },
+    })
+  } catch (e) {
+    res.status(503).json({ code: 503, message: e.message || '数据库不可用', data: null })
+  }
+})
+
+server.get('/api/customer/search/health', (_req, res) => {
+  res.json({
+    code: 200,
+    message: 'ok',
+    data: {
+      database: true,
+      searchApi: Boolean(SEARCH_API_BASE),
+      note: SEARCH_API_BASE ? '已配置外部以图搜图服务' : '未配置 SEARCH_API_BASE，以图搜图返回 503',
+    },
+  })
+})
+
+// 预留：把朋友的以图搜图服务原样代理，避免本后端伪造相似度
+server.post('/api/customer/search/image', express.raw({ type: '*/*', limit: '12mb' }), async (req, res) => {
+  if (!SEARCH_API_BASE) {
+    return res.status(503).json({
+      code: 503,
+      message: '以图搜图服务未配置，请在 lamp-mall-server/.env 设置 SEARCH_API_BASE',
+      data: null,
+    })
+  }
+  try {
+    const url = `${SEARCH_API_BASE}/api/customer/search/image?top_k=${encodeURIComponent(String(req.query.top_k || 5))}`
+    const upstream = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': req.headers['content-type'] || 'application/octet-stream' },
+      body: req.body,
+    })
+    const text = await upstream.text()
+    res.status(upstream.status).type(upstream.headers.get('content-type') || 'application/json').send(text)
+  } catch (e) {
+    res.status(502).json({ code: 502, message: e.message || '以图搜图服务不可用', data: null })
+  }
+})
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`LampMall backend on http://0.0.0.0:${PORT}`)
+})

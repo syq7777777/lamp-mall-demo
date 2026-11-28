@@ -1,0 +1,20 @@
+.page {
+  min-height: 100vh;
+  background: #faf8f4;
+}
+
+.container {
+  padding: 24rpx 28rpx 0;
+}
+
+.tip {
+  margin-top: 20rpx;
+  font-size: 22rpx;
+  line-height: 1.7;
+  color: #8f949f;
+  text-align: center;
+}
+
+.footer-space {
+  height: 60rpx;
+}

@@ -1,0 +1,37 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/search/search",
+    "pages/image-search/image-search",
+    "pages/product/product",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/me/me",
+    "pages/login/login",
+    "pages/agreement/agreement",
+    "pages/contact/contact"
+  ],
+  "window": {
+    "navigationBarTitleText": "LUMINA 灯具商城",
+    "navigationBarBackgroundColor": "#12141a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#faf8f4",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8f949f",
+    "selectedColor": "#c47c22",
+    "backgroundColor": "#faf8f4",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页", "iconPath": "assets/tab/home.png", "selectedIconPath": "assets/tab/home-active.png" },
+      { "pagePath": "pages/image-search/image-search", "text": "图搜", "iconPath": "assets/tab/camera.png", "selectedIconPath": "assets/tab/camera-active.png" },
+      { "pagePath": "pages/orders/orders", "text": "订单", "iconPath": "assets/tab/receipt.png", "selectedIconPath": "assets/tab/receipt-active.png" },
+      { "pagePath": "pages/me/me", "text": "我的", "iconPath": "assets/tab/user.png", "selectedIconPath": "assets/tab/user-active.png" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

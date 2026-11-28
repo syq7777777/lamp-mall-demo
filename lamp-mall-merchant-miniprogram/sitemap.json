@@ -1,0 +1,9 @@
+{
+  "desc": "LUMINA 灯具商城商家端",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

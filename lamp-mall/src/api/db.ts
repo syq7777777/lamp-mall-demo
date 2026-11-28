@@ -1,0 +1,127 @@
+import type { Address, AuditLog, Category, Merchant, Offer, Order, Review, Spu, User } from '../types'
+import {
+  addresses as seedAddresses,
+  auditLogs as seedAuditLogs,
+  categories as seedCategories,
+  merchants as seedMerchants,
+  offers as seedOffers,
+  orders as seedOrders,
+  reviews as seedReviews,
+  spus as seedSpus,
+  users as seedUsers,
+} from '../data/seed'
+
+export interface DB {
+  version: number
+  users: User[]
+  addresses: Address[]
+  merchants: Merchant[]
+  categories: Category[]
+  spus: Spu[]
+  offers: Offer[]
+  orders: Order[]
+  reviews: Review[]
+  auditLogs: AuditLog[]
+}
+
+const DB_KEY = 'lumina.mall.db.v1'
+export const DB_STORAGE_KEY = DB_KEY
+const LEGACY_SESSION_KEY = 'lumina.mall.session.v1'
+export const DB_VERSION = 6
+
+/** 三端各自独立的登录态，互不覆盖 */
+export type SessionScope = 'customer' | 'merchant' | 'admin'
+
+const SESSION_KEYS: Record<SessionScope, string> = {
+  customer: 'lumina.mall.session.customer.v1',
+  merchant: 'lumina.mall.session.merchant.v1',
+  admin: 'lumina.mall.session.admin.v1',
+}
+
+const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+export const createSeedDB = (): DB => ({
+  version: DB_VERSION,
+  users: clone(seedUsers),
+  addresses: clone(seedAddresses),
+  merchants: clone(seedMerchants),
+  categories: clone(seedCategories),
+  spus: clone(seedSpus),
+  offers: clone(seedOffers),
+  orders: clone(seedOrders),
+  reviews: clone(seedReviews),
+  auditLogs: clone(seedAuditLogs),
+})
+
+/**
+ * 每次读写都以 localStorage 为准：演示数据量很小，避免模块级缓存导致
+ * 多实例（例如测试脚本与页面 HMR 后）读到不同的内存副本。
+ */
+export const readDB = (): DB => {
+  try {
+    const raw = localStorage.getItem(DB_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as DB
+      if (parsed.version === DB_VERSION) return parsed
+    }
+  } catch {
+    /* 数据损坏时回落到种子数据 */
+  }
+  const seeded = createSeedDB()
+  writeDB(seeded)
+  return seeded
+}
+
+export const saveDBLocal = (db: DB) => {
+  localStorage.setItem(DB_KEY, JSON.stringify(db))
+}
+
+let writeListener: ((db: DB) => void) | null = null
+
+export const setDBWriteListener = (listener: ((db: DB) => void) | null) => {
+  writeListener = listener
+}
+
+export const writeDB = (db: DB) => {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db))
+    writeListener?.(db)
+  } catch (err) {
+    // 上传的图片以 data URL 形式占用 localStorage，配额不足时必须明确报错，避免“保存成功但数据丢了”
+    if (err instanceof DOMException && /quota/i.test(err.name + err.message)) {
+      throw new Error('本地演示存储空间不足，请减少商品图片数量或换一张更小的图片')
+    }
+    throw new Error('本地演示数据写入失败，请检查浏览器是否禁用了本地存储')
+  }
+}
+
+export const resetDB = () => {
+  writeDB(createSeedDB())
+  try {
+    localStorage.removeItem(SESSION_KEYS.customer)
+    localStorage.removeItem(SESSION_KEYS.merchant)
+    localStorage.removeItem(SESSION_KEYS.admin)
+    localStorage.removeItem(LEGACY_SESSION_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+export const readSession = (scope: SessionScope): string | null => {
+  try {
+    return localStorage.getItem(SESSION_KEYS[scope])
+  } catch {
+    return null
+  }
+}
+
+export const writeSession = (scope: SessionScope, userId: string | null) => {
+  try {
+    if (userId) localStorage.setItem(SESSION_KEYS[scope], userId)
+    else localStorage.removeItem(SESSION_KEYS[scope])
+  } catch {
+    /* ignore */
+  }
+}
+
+export const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`

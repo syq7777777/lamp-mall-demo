@@ -1,0 +1,42 @@
+<view class="login-page">
+  <view class="stage">
+    <view class="brand-row">
+      <view class="brand-mark">灯</view>
+      <view class="brand-text">
+        <text class="brand-name">LUMINA</text>
+        <text class="brand-sub">商家工作台</text>
+      </view>
+    </view>
+
+    <view class="headline">
+      <text class="line">把灯</text>
+      <text class="line">卖到需要它的人手上</text>
+    </view>
+    <view class="sub">资质、商品、报价与订单履约，一个工作台处理完。</view>
+  </view>
+
+  <view class="panel">
+    <view class="panel-title">商家登录</view>
+
+    <view class="env-warn" wx:if="{{!envReady}}">
+      还没配置云环境：打开 `config.js` 填入顾客端云环境 ID，否则无法连接共享数据。
+    </view>
+
+    <view class="field">
+      <text class="field-label">商家手机号</text>
+      <input class="input" value="{{phone}}" bindinput="onPhone" type="number" maxlength="11" placeholder="请输入商家手机号" placeholder-class="placeholder" />
+    </view>
+    <view class="field">
+      <text class="field-label">密码</text>
+      <input class="input" value="{{password}}" bindinput="onPassword" password placeholder="请输入密码" placeholder-class="placeholder" />
+    </view>
+
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+
+    <button class="btn btn-primary btn-block login-btn" loading="{{busy}}" bindtap="onSubmit">进入工作台</button>
+
+    <view class="register-link" bindtap="goRegister">还没有商家账号？立即注册</view>
+
+    <view class="note">商家端与顾客端是两个独立小程序，通过云开发环境共享同一份商品与订单数据。</view>
+  </view>
+</view>

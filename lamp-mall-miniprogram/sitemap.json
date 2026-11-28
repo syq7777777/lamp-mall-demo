@@ -1,0 +1,9 @@
+{
+  "desc": "LUMINA 灯具商城顾客端演示",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

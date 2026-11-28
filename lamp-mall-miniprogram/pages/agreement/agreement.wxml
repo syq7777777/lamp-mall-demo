@@ -1,0 +1,7 @@
+<view class="agreement-page">
+  <view class="title">{{title}}</view>
+  <view class="section" wx:for="{{sections}}" wx:key="h">
+    <view class="section-title">{{item.h}}</view>
+    <view class="section-text">{{item.p}}</view>
+  </view>
+</view>

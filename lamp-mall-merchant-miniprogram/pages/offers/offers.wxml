@@ -1,0 +1,39 @@
+<view class="offers-page">
+  <view class="head">
+    <view class="head-title">我的报价</view>
+    <view class="head-sub">共 {{list.length}} 条报价；驳回后可重新报价，删除为逻辑删除。</view>
+  </view>
+
+  <view class="tabs">
+    <view class="tab {{tab === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key" data-key="{{item.key}}" bindtap="onTab">{{item.label}} ({{counts[item.key] || 0}})</view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">正在读取报价…</view>
+
+  <view class="list" wx:elif="{{shown.length}}">
+    <view class="offer" wx:for="{{shown}}" wx:key="id">
+      <view class="offer-head">
+        <view class="offer-title">{{item.title}}</view>
+        <text class="badge badge-{{item.statusTone}}">{{item.statusLabel}}</text>
+      </view>
+      <view class="offer-sku">{{item.skuLabel}}</view>
+      <view class="offer-foot">
+        <text class="offer-price">¥{{item.priceText}}</text>
+        <text class="offer-stock">库存 {{item.stock}}</text>
+        <text class="offer-valid">有效至 {{item.validToText}}</text>
+      </view>
+      <view class="offer-note" wx:if="{{item.note}}">备注：{{item.note}}</view>
+      <view class="offer-note" wx:if="{{item.reviewNote}}">审核意见：{{item.reviewNote}}</view>
+      <view class="offer-actions">
+        <button class="mini-btn" data-id="{{item.id}}" data-spu="{{item.spuId}}" data-sku="{{item.skuId}}" bindtap="edit">编辑</button>
+        <button class="mini-btn" wx:if="{{item.status === 'rejected'}}" data-id="{{item.id}}" data-spu="{{item.spuId}}" data-sku="{{item.skuId}}" bindtap="edit">重新报价</button>
+        <button class="mini-btn danger" data-id="{{item.id}}" bindtap="remove">删除</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:else>
+    <view class="empty-title">当前分类没有报价</view>
+    <view class="empty-text">切换分类，或去商品详情对 SKU 报价。</view>
+  </view>
+</view>

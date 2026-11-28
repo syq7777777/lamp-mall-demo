@@ -1,0 +1,1229 @@
+const cloud = require('wx-server-sdk')
+const seed = require('./seed.json')
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+const db = cloud.database()
+const _ = db.command
+
+const PAY_TTL = 15 * 60 * 1000
+const MERCHANT_PASSWORDS = { '13900000001': '123456', '13900000002': '123456' }
+const COLLECTIONS = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses', 'merchant_sessions']
+
+let readyPromise = null
+
+const nowIso = () => new Date().toISOString()
+const pad = (n) => (n < 10 ? '0' + n : '' + n)
+
+function dateTime(input) {
+  if (!input) return '—'
+  const d = new Date(input)
+  if (isNaN(d.getTime())) return input
+  return (
+    d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+  )
+}
+
+function dateOnly(input) {
+  return dateTime(input).slice(0, 10)
+}
+
+function money(value) {
+  const n = Math.round((Number(value) || 0) * 100) / 100
+  return (n % 1 === 0 ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+
+function img(src) {
+  if (!src) return ''
+  if (src.indexOf('/img/') === 0) return '/assets/products/' + src.slice(5).replace(/\.svg$/, '.jpg')
+  return src
+}
+
+function imageName(src) {
+  if (!src) return ''
+  return src.replace(/^.*\//, '').replace(/\.(svg|jpg|png)$/, '')
+}
+
+async function resolveImages(list) {
+  const urls = (list || []).map(img)
+  const cloudIds = urls.filter((src) => src && src.indexOf('cloud://') === 0)
+  if (!cloudIds.length) return urls
+  try {
+    const res = await cloud.getTempFileURL({ fileList: cloudIds })
+    const map = {}
+    for (const item of res.fileList || []) {
+      if (item.fileID && item.tempFileURL) map[item.fileID] = item.tempFileURL
+    }
+    return urls.map((src) => map[src] || src)
+  } catch (e) {
+    return urls
+  }
+}
+
+const ORDER_META = {
+  pending_payment: { label: '待支付', tone: 'amber', hint: '请在 15 分钟内完成支付，超时自动取消' },
+  pending_confirm: { label: '待确认', tone: 'blue', hint: '支付成功，等待商家确认订单' },
+  pending_ship: { label: '待发货', tone: 'blue', hint: '商家已确认，正在备货' },
+  shipped: { label: '已发货', tone: 'green', hint: '商家已提交发货凭证' },
+  completed: { label: '已完成', tone: 'gray', hint: '已确认收货，可评价商品' },
+  cancelled: { label: '已取消', tone: 'red', hint: '订单已取消，库存已释放' },
+}
+
+function orderMeta(status) {
+  return ORDER_META[status] || { label: status, tone: 'gray', hint: '' }
+}
+
+function decorateOrder(order) {
+  const meta = orderMeta(order.status)
+  return Object.assign({}, order, {
+    id: order._id || order.id,
+    statusLabel: meta.label,
+    statusTone: meta.tone,
+    statusHint: meta.hint,
+    amountText: money(order.amount),
+    createdAtText: dateTime(order.createdAt),
+    updatedAtText: dateTime(order.updatedAt),
+    payDeadlineText: order.payDeadline ? dateTime(order.payDeadline) : '',
+    itemsText: order.items.map((i) => i.title).join('、'),
+    items: order.items.map((item) =>
+      Object.assign({}, item, {
+        image: img(item.image),
+        unitPriceText: money(item.unitPrice),
+      }),
+    ),
+    count: order.items.reduce((sum, i) => sum + i.qty, 0),
+    timelineView: (order.timeline || []).map((n, index) => ({
+      key: index,
+      status: n.status,
+      text: n.text,
+      operator: n.operator,
+      atText: dateTime(n.at),
+    })),
+    paymentLabel: order.payment ? order.payment.methodLabel : '',
+    paymentTime: order.payment ? dateTime(order.payment.paidAt) : '',
+    shipTime: order.ship ? dateTime(order.ship.shippedAt) : '',
+  })
+}
+
+async function allDocs(name, where) {
+  const out = []
+  let skip = 0
+  while (true) {
+    const query = where ? db.collection(name).where(where) : db.collection(name)
+    const res = await query.skip(skip).limit(100).get()
+    out.push.apply(
+      out,
+      res.data.map((doc) => (doc && doc.data && typeof doc.data === 'object' ? { ...doc.data, _id: doc._id } : doc)),
+    )
+    if (res.data.length < 100) break
+    skip += 100
+  }
+  return out
+}
+
+async function createCollections() {
+  for (const name of COLLECTIONS) {
+    try {
+      await db.createCollection(name)
+    } catch (e) {
+      // 已存在则忽略
+    }
+  }
+}
+
+async function seedCollections() {
+  const groups = [
+    ['merchants', seed.merchants],
+    ['spus', seed.spus],
+    ['offers', seed.offers],
+    ['reviews', seed.reviews],
+    // categories 放最后：只有整套数据写完，count 才会 > 0，失败后可重试
+    ['categories', seed.categories],
+  ]
+  for (const group of groups) {
+    const name = group[0]
+    const docs = group[1] || []
+    for (let i = 0; i < docs.length; i += 10) {
+      await Promise.all(
+        docs.slice(i, i + 10).map((doc) => {
+          const data = Object.assign({}, doc)
+          return db.collection(name).doc(doc.id).set({ data })
+        }),
+      )
+    }
+  }
+}
+
+async function ensureReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      const count = await db.collection('categories').count().catch(() => null)
+      if (!count || count.total === 0) {
+        await createCollections()
+        const after = await db.collection('categories').count().catch(() => null)
+        if (!after || after.total === 0) await seedCollections()
+      }
+      return true
+    })().catch((err) => {
+      readyPromise = null
+      throw err
+    })
+  }
+  return readyPromise
+}
+
+async function getUser(openid) {
+  try {
+    const res = await db.collection('users').doc(openid).get()
+    if (res.data && res.data.status === 'disabled') throw new Error('账号已被平台禁用，请联系客服')
+    return res.data
+  } catch (e) {
+    if (e.message && e.message.indexOf('账号已被平台禁用') >= 0) throw e
+    const user = {
+      _id: openid,
+      name: '微信用户',
+      phone: '',
+      role: 'customer',
+      createdAt: nowIso(),
+    }
+    const { _id, ...userData } = user
+    await db.collection('users').doc(openid).set({ data: userData })
+    return user
+  }
+}
+
+function offerSellable(offer, merchants, now) {
+  if (!offer || offer.status !== 'active' || offer.stock <= 0) return false
+  const merchant = merchants.find((m) => m.id === offer.merchantId)
+  if (!merchant || merchant.status !== 'approved') return false
+  const at = now || Date.now()
+  const from = new Date(offer.validFrom).getTime()
+  const to = new Date(offer.validTo).getTime()
+  return (!from || from <= at) && (!to || to > at)
+}
+
+function buildCard(spu, offers, merchants) {
+  if (spu.status !== 'on_sale') return null
+  const merchant = merchants.find((m) => m.id === spu.merchantId)
+  if (!merchant || merchant.status !== 'approved') return null
+  const skus = spu.skus
+    .map((sku) => {
+      const list = offers
+        .filter((o) => o.spuId === spu.id && o.skuId === sku.id && offerSellable(o, merchants))
+        .sort((a, b) => a.price - b.price)
+      if (!list.length) return null
+      return {
+        minPrice: Math.min.apply(null, list.map((o) => o.price)),
+        maxPrice: Math.max.apply(null, list.map((o) => o.price)),
+        merchantIds: list.map((o) => o.merchantId),
+        colorTemp: sku.spec.colorTemp,
+        power: sku.spec.power,
+      }
+    })
+    .filter(Boolean)
+  if (!skus.length) return null
+  const merchantIds = []
+  skus.forEach((s) => s.merchantIds.forEach((id) => merchantIds.indexOf(id) < 0 && merchantIds.push(id)))
+  const colorTemps = skus.map((s) => s.colorTemp).filter((v, i, arr) => v && arr.indexOf(v) === i)
+  const powers = skus.map((s) => s.power).filter((v, i, arr) => v && arr.indexOf(v) === i)
+  const coverList = spu.miniImages && spu.miniImages.length ? spu.miniImages : spu.images
+  return {
+    id: spu.id,
+    title: spu.title,
+    subtitle: spu.subtitle,
+    brand: spu.brand,
+    image: img(coverList[0]),
+    imageName: imageName(coverList[0]),
+    space: spu.space,
+    style: spu.style,
+    categoryId: spu.categoryId,
+    minPrice: Math.min.apply(null, skus.map((s) => s.minPrice)),
+    maxPrice: Math.max.apply(null, skus.map((s) => s.maxPrice)),
+    minPriceText: money(Math.min.apply(null, skus.map((s) => s.minPrice))),
+    maxPriceText: money(Math.max.apply(null, skus.map((s) => s.maxPrice))),
+    skuCount: skus.length,
+    merchantCount: merchantIds.length,
+    sales: spu.sales,
+    colorTemps,
+    powers,
+  }
+}
+
+async function resolveCardImages(cards) {
+  const urls = cards.map((card) => card.image)
+  const resolved = await resolveImages(urls)
+  cards.forEach((card, index) => { card.image = resolved[index] || card.image })
+  return cards
+}
+
+async function loadCatalog() {
+  const [spus, offers, merchants] = await Promise.all([
+    allDocs('spus'),
+    allDocs('offers'),
+    allDocs('merchants'),
+  ])
+  return { spus, offers, merchants }
+}
+
+async function loadAddresses(openid) {
+  const list = await allDocs('addresses', { customerId: openid })
+  return list
+    .map((a) => Object.assign({}, a, { id: a._id }))
+    .sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0))
+}
+
+async function requireMerchant(token, allowPending) {
+  if (!token) throw new Error('请先登录商家工作台')
+  let session
+  try {
+    session = (await db.collection('merchant_sessions').doc(token).get()).data
+  } catch (e) {
+    session = null
+  }
+  if (!session || session.expiresAt < Date.now()) throw new Error('登录已过期，请重新登录')
+  const merchant = (await allDocs('merchants')).find((m) => m.id === session.merchantId)
+  if (!merchant) throw new Error('商家档案不存在')
+  if (!allowPending && merchant.status !== 'approved') throw new Error('商家资质未通过审核，暂时不能进入工作台')
+  return merchant
+}
+
+async function handle(action, payload, openid, customerPhone, token) {
+  const customerId = customerPhone ? 'phone-' + customerPhone : openid
+  await ensureReady()
+  switch (action) {
+    case 'init': {
+      const count = await db.collection('categories').count()
+      return { seeded: count.total > 0, categories: count.total }
+    }
+    case 'login': {
+      const user = await getUser(openid)
+      return { id: openid, name: user.name, phone: user.phone || '', role: 'customer' }
+    }
+    case 'getSettings': {
+      try {
+        const res = await db.collection('settings').doc('platform').get()
+        const data = res && res.data
+        return data && data.data ? data.data : data || null
+      } catch (e) {
+        return null
+      }
+    }
+    case 'categories': {
+      return (await allDocs('categories')).sort((a, b) => a.order - b.order)
+    }
+    case 'search': {
+      const query = payload || {}
+      const catalog = await loadCatalog()
+      let cards = catalog.spus.map((s) => buildCard(s, catalog.offers, catalog.merchants)).filter(Boolean)
+      const kw = (query.keyword || '').trim()
+      if (kw) {
+        cards = cards.filter(
+          (p) =>
+            p.title.indexOf(kw) >= 0 ||
+            p.subtitle.indexOf(kw) >= 0 ||
+            p.brand.indexOf(kw) >= 0 ||
+            p.style.indexOf(kw) >= 0 ||
+            p.space.indexOf(kw) >= 0,
+        )
+      }
+      if (query.categoryId) cards = cards.filter((p) => p.categoryId === query.categoryId)
+      if (query.space) cards = cards.filter((p) => p.space === query.space)
+      if (query.style) cards = cards.filter((p) => p.style === query.style)
+      if (query.colorTemp) cards = cards.filter((p) => p.colorTemps.indexOf(query.colorTemp) >= 0)
+      const sort = query.sort || 'recommend'
+      cards.sort((a, b) => {
+        if (sort === 'sales') return b.sales - a.sales
+        if (sort === 'priceAsc') return a.minPrice - b.minPrice
+        if (sort === 'priceDesc') return b.minPrice - a.minPrice
+        return b.sales * 0.6 + b.merchantCount * 40 - (a.sales * 0.6 + a.merchantCount * 40)
+      })
+      return resolveCardImages(cards)
+    }
+    case 'product': {
+      const catalog = await loadCatalog()
+      const spu = catalog.spus.find((s) => s.id === payload.id)
+      if (!spu) throw new Error('商品不存在或已下架')
+      const merchant = catalog.merchants.find((m) => m.id === spu.merchantId) || {}
+      const skus = spu.skus
+        .map((sku) => {
+          const list = catalog.offers
+            .filter((o) => o.spuId === spu.id && o.skuId === sku.id && offerSellable(o, catalog.merchants))
+            .sort((a, b) => a.price - b.price)
+            .map((o) => ({
+              offerId: o.id,
+              merchantId: o.merchantId,
+              merchantName: (catalog.merchants.find((m) => m.id === o.merchantId) || {}).brand || '未知商家',
+              price: o.price,
+              stock: o.stock,
+              validTo: o.validTo,
+            }))
+          if (!list.length) return null
+          return {
+            sku,
+            offers: list,
+            minPrice: Math.min.apply(null, list.map((o) => o.price)),
+            maxPrice: Math.max.apply(null, list.map((o) => o.price)),
+            totalStock: list.reduce((sum, o) => sum + o.stock, 0),
+          }
+        })
+        .filter(Boolean)
+      const reviews = (await allDocs('reviews', { spuId: spu.id }))
+        .filter((r) => r.status === 'visible')
+        .map((r) => Object.assign({}, r, { dateText: dateTime(r.createdAt) }))
+      const rating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0
+      return {
+        spu: Object.assign({}, spu, { imageUrls: await resolveImages(spu.miniImages && spu.miniImages.length ? spu.miniImages : spu.images) }),
+        merchant,
+        skus,
+        reviews,
+        rating,
+      }
+    }
+
+    case 'loginByPhone': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const id = 'phone-' + phone
+      let user = null
+      try {
+        user = (await db.collection('users').doc(id).get()).data
+      } catch (e) {
+        user = null
+      }
+      const fallback = { '13800000001': '123456', '13800000002': '123456' }
+      if (user && user.status === 'disabled') throw new Error('账号已被平台禁用，请联系客服')
+      const expected = user && user.password ? user.password : fallback[phone]
+      if (!expected || expected !== password) throw new Error('手机号或密码不正确')
+      const name = phone === '13800000001' ? '林小满' : phone === '13800000002' ? '周一鸣' : '用户' + phone.slice(-4)
+      if (!user) {
+        const data = { id, name, phone, role: 'customer', createdAt: nowIso() }
+        await db.collection('users').doc(id).set({ data })
+      }
+      return { id, name: (user && user.name) || name, phone, role: 'customer', mode: 'phone' }
+    }
+    case 'updateProfile': {
+      const user = await getUser(customerId)
+      const username = String(payload.username || '').trim()
+      if (username.length < 2 || username.length > 16) throw new Error('用户名需要 2-16 个字符')
+      const users = await allDocs('users')
+      if (users.some((u) => u.username === username && u.id !== (user.id || customerId))) {
+        throw new Error('用户名已被占用')
+      }
+      const data = Object.assign({}, user, { username })
+      delete data._id
+      await db.collection('users').doc(customerId).set({ data })
+      return Object.assign({ id: customerId, name: user.name, phone: user.phone, role: 'customer' }, data)
+    }
+    case 'register': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const code = String(payload.code || '')
+      if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
+      if (password.length < 6) throw new Error('密码至少 6 位')
+      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+      const id = 'phone-' + phone
+      try {
+        const existing = (await db.collection('users').doc(id).get()).data
+        if (existing && existing.password) throw new Error('该手机号已注册')
+      } catch (e) {
+        if (e.message === '该手机号已注册') throw e
+      }
+      const name = '用户' + phone.slice(-4)
+      const data = { id, name, phone, role: 'customer', password, createdAt: nowIso() }
+      await db.collection('users').doc(id).set({ data })
+      return { id, name, phone, role: 'customer', mode: 'phone' }
+    }
+    case 'resetPassword': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const code = String(payload.code || '')
+      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+      if (password.length < 6) throw new Error('密码至少 6 位')
+      const id = 'phone-' + phone
+      let user = null
+      try {
+        user = (await db.collection('users').doc(id).get()).data
+      } catch (e) {
+        user = null
+      }
+      if (!user) throw new Error('该手机号尚未注册')
+      const data = Object.assign({}, user, { password })
+      delete data._id
+      await db.collection('users').doc(id).set({ data })
+      return { id, phone, role: 'customer' }
+    }
+    case 'checkout': {
+      await ensureReady()
+      const catalog = await loadCatalog()
+      const offer = catalog.offers.find((o) => o.id === payload.offerId)
+      if (!offer) throw new Error('报价不存在或已失效')
+      const spu = catalog.spus.find((s) => s.id === offer.spuId)
+      const sku = spu && spu.skus.find((s) => s.id === offer.skuId)
+      const merchant = catalog.merchants.find((m) => m.id === offer.merchantId)
+      if (!spu || !sku || !merchant) throw new Error('商品信息不完整')
+      const addresses = await loadAddresses(customerId)
+      return {
+        spu: Object.assign({}, spu, { imageUrl: img(spu.images[0]) }),
+        sku,
+        offer,
+        priceText: money(offer.price),
+        merchant,
+        addresses,
+        sellable: offerSellable(offer, catalog.merchants) && spu.status === 'on_sale',
+      }
+    }
+    case 'createOrder': {
+      await ensureReady()
+      const user = await getUser(customerId)
+      const catalog = await loadCatalog()
+      const spu = catalog.spus.find((s) => s.id === payload.spuId)
+      const offer = catalog.offers.find((o) => o.id === payload.offerId)
+      if (!spu || !offer) throw new Error('商品或报价不存在')
+      let address
+      try {
+        address = (await db.collection('addresses').doc(payload.addressId).get()).data
+      } catch (e) {
+        address = null
+      }
+      if (!address || address.customerId !== customerId) throw new Error('请选择收货地址')
+      if (spu.status !== 'on_sale') throw new Error('商品已下架，暂时无法下单')
+      const merchant = catalog.merchants.find((m) => m.id === offer.merchantId)
+      if (!merchant || merchant.status !== 'approved') throw new Error('商家资质异常，暂时无法下单')
+      if (!offerSellable(offer, catalog.merchants)) throw new Error('报价已失效，请重新选择')
+      const qty = Number(payload.qty)
+      if (!qty || qty < 1) throw new Error('数量至少为 1')
+      if (offer.stock < qty) throw new Error('库存仅剩 ' + offer.stock + ' 件')
+
+      if (payload.clientToken) {
+        const dup = await db.collection('orders').where({ clientToken: payload.clientToken }).limit(1).get()
+        if (dup.data.length && dup.data[0].customerId === customerId) return decorateOrder(dup.data[0])
+      }
+
+      const at = nowIso()
+      const order = {
+        no: 'LM' + at.slice(0, 10).replace(/-/g, '') + String(Date.now()).slice(-6),
+        customerId: customerId,
+        customerName: user.name,
+        merchantId: merchant.id,
+        merchantName: merchant.brand,
+        items: [
+          {
+            id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            spuId: spu.id,
+            skuId: offer.skuId,
+            offerId: offer.id,
+            merchantId: merchant.id,
+            merchantName: merchant.brand,
+            title: spu.title,
+            image: img(spu.images[0]),
+            skuLabel: (spu.skus.find((s) => s.id === offer.skuId) || {}).label || '',
+            unitPrice: offer.price,
+            qty,
+            reviewed: false,
+          },
+        ],
+        amount: offer.price * qty,
+        address: {
+          receiver: address.receiver,
+          phone: address.phone,
+          region: address.region,
+          detail: address.detail,
+        },
+        status: 'pending_payment',
+        timeline: [{ at, status: 'created', text: '提交订单，成交快照已锁定，等待支付', operator: '顾客' }],
+        ship: null,
+        payment: null,
+        payDeadline: new Date(Date.now() + PAY_TTL).toISOString(),
+        cancelReason: null,
+        createdAt: at,
+        updatedAt: at,
+        clientToken: payload.clientToken || '',
+      }
+      const added = await db.collection('orders').add({ data: order })
+      await db.collection('offers').doc(offer.id).update({ data: { stock: _.inc(-qty) } })
+      return decorateOrder(Object.assign({}, order, { _id: added._id }))
+    }
+    case 'listOrders': {
+      await ensureReady()
+      const list = await allDocs('orders', { customerId: customerId })
+      return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(decorateOrder)
+    }
+    case 'getOrder': {
+      await ensureReady()
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('无权查看该订单')
+      return decorateOrder(order)
+    }
+    case 'payOrder': {
+      await ensureReady()
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.orderId).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('只能支付自己的订单')
+      if (order.status !== 'pending_payment') throw new Error('当前订单状态不支持支付')
+      if (order.payDeadline && new Date(order.payDeadline).getTime() < Date.now()) throw new Error('支付超时，订单已取消')
+      const at = nowIso()
+      const label =
+        payload.method === 'wechat' ? '微信支付' : payload.method === 'alipay' ? '支付宝' : '银行卡'
+      const payment = {
+        method: payload.method,
+        methodLabel: label,
+        transactionId: 'PAY' + at.replace(/\D/g, '').slice(2, 14),
+        amount: order.amount,
+        paidAt: at,
+        sandbox: true,
+      }
+      const timeline = order.timeline.concat([
+        { at, status: 'paid', text: '支付成功，等待商家确认', operator: label },
+        { at, status: 'pending_confirm', text: '商家将尽快确认订单', operator: '系统' },
+      ])
+      await db.collection('orders').doc(payload.orderId).update({
+        data: { status: 'pending_confirm', payment: _.set(payment), payDeadline: null, updatedAt: at, timeline },
+      })
+      return decorateOrder(Object.assign({}, order, { status: 'pending_confirm', payment, payDeadline: null, updatedAt: at, timeline }))
+    }
+    case 'cancelOrder': {
+      await ensureReady()
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('无权操作该订单')
+      if (order.status !== 'pending_payment' && order.status !== 'pending_confirm')
+        throw new Error('商家已确认订单，如需取消请联系商家')
+      for (const item of order.items) {
+        try {
+          await db.collection('offers').doc(item.offerId).update({ data: { stock: _.inc(item.qty) } })
+        } catch (e) {
+          /* 报价可能已删除，忽略 */
+        }
+      }
+      const at = nowIso()
+      const refund = order.payment ? '，支付款项按原路退回（模拟）' : ''
+      const timeline = order.timeline.concat([
+        { at, status: 'cancelled', text: '顾客取消' + refund + '，库存已释放', operator: '顾客' },
+      ])
+      const cancelReason = '顾客取消'
+      await db.collection('orders').doc(payload.id).update({
+        data: { status: 'cancelled', cancelReason, payDeadline: null, updatedAt: at, timeline },
+      })
+      return decorateOrder(Object.assign({}, order, { status: 'cancelled', cancelReason, payDeadline: null, updatedAt: at, timeline }))
+    }
+    case 'confirmReceipt': {
+      await ensureReady()
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('无权操作该订单')
+      if (order.status !== 'shipped') throw new Error('当前订单状态不支持确认收货')
+      const at = nowIso()
+      const timeline = order.timeline.concat([
+        { at, status: 'completed', text: '顾客确认收货，订单完成', operator: '顾客' },
+      ])
+      await db.collection('orders').doc(payload.id).update({ data: { status: 'completed', updatedAt: at, timeline } })
+      return decorateOrder(Object.assign({}, order, { status: 'completed', updatedAt: at, timeline }))
+    }
+    case 'submitReview': {
+      await ensureReady()
+      const user = await getUser(customerId)
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.orderId).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('只能评价自己的订单')
+      if (order.status !== 'completed') throw new Error('订单完成后才能评价')
+      const item = order.items.find((i) => i.id === payload.orderItemId)
+      if (!item) throw new Error('订单商品不存在')
+      if (item.reviewed) throw new Error('该商品已评价过了')
+      const rating = Number(payload.rating)
+      if (!rating || rating < 1 || rating > 5) throw new Error('请选择 1–5 星评分')
+      const content = (payload.content || '').trim()
+      if (content.length < 5) throw new Error('评价内容至少 5 个字')
+      await db.collection('reviews').add({
+        data: {
+          orderId: order._id,
+          orderItemId: item.id,
+          spuId: item.spuId,
+          customerId: customerId,
+          customerName: user.name,
+          rating,
+          content,
+          images: Array.isArray(payload.images) ? payload.images : [],
+          videos: Array.isArray(payload.videos) ? payload.videos : [],
+          createdAt: nowIso(),
+          status: 'visible',
+        },
+      })
+      const items = order.items.map((i) => (i.id === item.id ? Object.assign({}, i, { reviewed: true }) : i))
+      await db.collection('orders').doc(order._id).update({ data: { items } })
+      return { ok: true }
+    }
+    case 'addresses': {
+      await ensureReady()
+      return loadAddresses(customerId)
+    }
+    case 'saveAddress': {
+      await ensureReady()
+      const input = payload || {}
+      if (!input.receiver || !String(input.receiver).trim()) throw new Error('请填写收货人')
+      if (!/^1[3-9]\d{9}$/.test(String(input.phone || '').replace(/\s/g, ''))) throw new Error('手机号格式不正确')
+      if (!input.region || !String(input.region).trim()) throw new Error('请填写所在地区')
+      if (!input.detail || !String(input.detail).trim()) throw new Error('请填写详细地址')
+      const list = await allDocs('addresses', { customerId: customerId })
+      if (input.id) {
+        let target
+        try {
+          target = (await db.collection('addresses').doc(input.id).get()).data
+        } catch (e) {
+          target = null
+        }
+        if (!target || target.customerId !== customerId) throw new Error('只能修改本人的地址')
+        if (input.isDefault) {
+          await db.collection('addresses').where({ customerId: customerId }).update({ data: { isDefault: false } })
+        }
+        const data = {
+          receiver: input.receiver,
+          phone: input.phone,
+          region: input.region,
+          detail: input.detail,
+          isDefault: input.isDefault ? true : target.isDefault,
+        }
+        await db.collection('addresses').doc(input.id).update({ data })
+        return Object.assign({}, target, data, { id: input.id })
+      }
+      const isDefault = list.length === 0 || !!input.isDefault
+      if (isDefault) {
+        await db.collection('addresses').where({ customerId: customerId }).update({ data: { isDefault: false } })
+      }
+      const doc = {
+        customerId: customerId,
+        receiver: input.receiver,
+        phone: input.phone,
+        region: input.region,
+        detail: input.detail,
+        isDefault,
+      }
+      const added = await db.collection('addresses').add({ data: doc })
+      return Object.assign({}, doc, { id: added._id })
+    }
+    case 'removeAddress': {
+      await ensureReady()
+      let target
+      try {
+        target = (await db.collection('addresses').doc(payload.id).get()).data
+      } catch (e) {
+        target = null
+      }
+      if (!target || target.customerId !== customerId) throw new Error('只能删除本人的地址')
+      await db.collection('addresses').doc(payload.id).remove()
+      return { ok: true }
+    }
+    case 'imageCandidates': {
+      const catalog = await loadCatalog()
+      return catalog.spus
+        .map((s) => buildCard(s, catalog.offers, catalog.merchants))
+        .filter(Boolean)
+        .map((c) => ({
+          name: c.imageName,
+          spuId: c.id,
+          title: c.title,
+          image: c.image,
+          minPriceText: c.minPriceText,
+          skuCount: c.skuCount,
+          space: c.space,
+          style: c.style,
+        }))
+    }
+    case 'resetMine': {
+      await ensureReady()
+      await db.collection('orders').where({ customerId: customerId }).remove()
+      await db.collection('addresses').where({ customerId: customerId }).remove()
+      await db.collection('reviews').where({ customerId: customerId }).remove()
+      return { ok: true }
+    }
+
+    case 'merchantRegister': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const shopName = String(payload.shopName || '').trim()
+      const legalPerson = String(payload.legalPerson || '').trim()
+      const licenseNo = String(payload.licenseNo || '').trim()
+      const address = String(payload.address || '').trim()
+      if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
+      if (password.length < 6) throw new Error('密码至少 6 位')
+      if (!shopName || !legalPerson) throw new Error('请填写店铺名称和法人姓名')
+      const merchants = await allDocs('merchants')
+      if (merchants.some((m) => m.contactPhone === phone)) throw new Error('该手机号已注册商家')
+      const merchantId = 'm-' + Date.now().toString(36)
+      const at = nowIso()
+      const merchant = {
+        id: merchantId,
+        brand: shopName,
+        shopName,
+        contactName: legalPerson,
+        contactPhone: phone,
+        legalPerson,
+        address,
+        licenseNo,
+        licenseImage: 'business-license',
+        categories: [],
+        status: 'pending',
+        submittedAt: at,
+        reviewedAt: null,
+        reviewNote: null,
+        history: [{ at, action: 'submit', operator: shopName, note: '商家注册提交' }],
+      }
+      await db.collection('merchants').doc(merchantId).set({ data: merchant })
+      const userId = 'phone-' + phone
+      await db.collection('users').doc(userId).set({
+        data: { id: userId, name: legalPerson, phone, role: 'merchant', merchantId, password, createdAt: at },
+      })
+      const newToken = 'mt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+      await db.collection('merchant_sessions').doc(newToken).set({
+        data: { merchantId, createdAt: at, expiresAt: Date.now() + 24 * 3600 * 1000 },
+      })
+      return { token: newToken, merchantId, merchantName: shopName, contactName: legalPerson, status: 'pending' }
+    }
+    case 'merchantLogin': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const merchants = await allDocs('merchants')
+      const merchant = merchants.find((m) => m.contactPhone === phone)
+      let user = null
+      try {
+        user = (await db.collection('users').doc('phone-' + phone).get()).data
+      } catch (e) {
+        user = null
+      }
+      const expected = user && user.password ? user.password : MERCHANT_PASSWORDS[phone]
+      if (!merchant || !expected || expected !== password) throw new Error('手机号或密码不正确')
+      if (merchant.blacklisted) throw new Error('商家已被平台拉黑，不能登录')
+      const newToken = 'mt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
+      await db.collection('merchant_sessions').doc(newToken).set({
+        data: {
+          merchantId: merchant.id,
+          createdAt: nowIso(),
+          expiresAt: Date.now() + 24 * 3600 * 1000,
+        },
+      })
+      return {
+        token: newToken,
+        merchantId: merchant.id,
+        merchantName: merchant.brand,
+        contactName: merchant.contactName,
+        status: merchant.status,
+      }
+    }
+    case 'merchantLogout': {
+      if (token) {
+        try {
+          await db.collection('merchant_sessions').doc(token).remove()
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      return { ok: true }
+    }
+    case 'merchantDashboard': {
+      const merchant = await requireMerchant(token)
+      const [spus, offers, orders] = await Promise.all([allDocs('spus'), allDocs('offers'), allDocs('orders')])
+      const mineSpus = spus.filter((s) => s.merchantId === merchant.id)
+      const mineOffers = offers.filter((o) => o.merchantId === merchant.id)
+      const mineOrders = orders.filter((o) => o.merchantId === merchant.id)
+      const paid = mineOrders.filter((o) => o.payment && o.status !== 'cancelled')
+      return {
+        merchant: {
+          id: merchant.id,
+          brand: merchant.brand,
+          contactName: merchant.contactName,
+          status: merchant.status,
+        },
+        stats: {
+          products: mineSpus.length,
+          onSale: mineSpus.filter((s) => s.status === 'on_sale').length,
+          offersActive: mineOffers.filter((o) => o.status === 'active').length,
+          offersPending: mineOffers.filter((o) => o.status === 'pending').length,
+          orders: mineOrders.length,
+          pendingConfirm: mineOrders.filter((o) => o.status === 'pending_confirm').length,
+          pendingShip: mineOrders.filter((o) => o.status === 'pending_ship').length,
+          revenue: paid.reduce((sum, o) => sum + o.amount, 0),
+        },
+        recentOrders: mineOrders
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 4)
+          .map(decorateOrder),
+      }
+    }
+    case 'merchantQualification': {
+      const merchant = await requireMerchant(token, true)
+      return merchant
+    }
+    case 'merchantProducts': {
+      const merchant = await requireMerchant(token)
+      const [spus, offers] = await Promise.all([allDocs('spus'), allDocs('offers')])
+      return spus
+        .filter((s) => s.merchantId === merchant.id)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .map((spu) => {
+          const list = offers.filter((o) => o.spuId === spu.id && o.merchantId === merchant.id)
+          const active = list.filter((o) => o.status === 'active')
+          return {
+            id: spu.id,
+            title: spu.title,
+            subtitle: spu.subtitle,
+            image: img(spu.images[0]),
+            status: spu.status,
+            skuCount: spu.skus.length,
+            offerCount: list.length,
+            activeOffers: active.length,
+            minPriceText: active.length ? money(Math.min.apply(null, active.map((o) => o.price))) : '—',
+            updatedAtText: dateTime(spu.updatedAt),
+          }
+        })
+    }
+    case 'merchantProductDetail': {
+      const merchant = await requireMerchant(token)
+      const [spus, offers] = await Promise.all([allDocs('spus'), allDocs('offers')])
+      const spu = spus.find((s) => s.id === payload.id && s.merchantId === merchant.id)
+      if (!spu) throw new Error('商品不存在或不属于当前商家')
+      return {
+        spu: Object.assign({}, spu, { imageUrls: await resolveImages(spu.images) }),
+        skus: spu.skus.map((sku) => ({
+          sku,
+          offers: offers
+            .filter((o) => o.spuId === spu.id && o.skuId === sku.id && o.merchantId === merchant.id)
+            .map((o) => ({
+              id: o.id,
+              priceText: money(o.price),
+              stock: o.stock,
+              status: o.status,
+              validToText: dateOnly(o.validTo),
+            })),
+        })),
+      }
+    }
+    case 'merchantOffers': {
+      const merchant = await requireMerchant(token)
+      const [spus, offers] = await Promise.all([allDocs('spus'), allDocs('offers')])
+      return offers
+        .filter((o) => o.merchantId === merchant.id)
+        .map((o) => {
+          const spu = spus.find((s) => s.id === o.spuId) || {}
+          const sku = (spu.skus || []).find((s) => s.id === o.skuId) || {}
+          return {
+            id: o.id,
+            spuId: o.spuId,
+            title: spu.title || '商品已删除',
+            skuLabel: sku.label || '—',
+            priceText: money(o.price),
+            stock: o.stock,
+            status: o.status,
+            note: o.note || '',
+            reviewNote: o.reviewNote || '',
+            image: o.image || '',
+            validToText: dateOnly(o.validTo),
+          }
+        })
+        .sort((a, b) => {
+          const rank = { pending: 0, draft: 1, rejected: 2, active: 3, expired: 4 }
+          return (rank[a.status] || 9) - (rank[b.status] || 9)
+        })
+    }
+    case 'merchantOrders': {
+      const merchant = await requireMerchant(token)
+      const orders = await allDocs('orders', { merchantId: merchant.id })
+      return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(decorateOrder)
+    }
+    case 'merchantOrderDetail': {
+      const merchant = await requireMerchant(token)
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.merchantId !== merchant.id) throw new Error('无权查看该订单')
+      return decorateOrder(order)
+    }
+    case 'merchantConfirmOrder': {
+      const merchant = await requireMerchant(token)
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
+      if (order.status !== 'pending_confirm') throw new Error('只有已支付待确认的订单可以确认')
+      const at = nowIso()
+      const timeline = order.timeline.concat([
+        { at, status: 'pending_ship', text: '商家已确认订单，准备发货', operator: merchant.brand },
+      ])
+      await db.collection('orders').doc(payload.id).update({
+        data: { status: 'pending_ship', updatedAt: at, timeline },
+      })
+      return decorateOrder(Object.assign({}, order, { status: 'pending_ship', updatedAt: at, timeline }))
+    }
+    case 'merchantRejectOrder': {
+      const merchant = await requireMerchant(token)
+      const reason = String(payload.reason || '').trim()
+      if (!reason) throw new Error('请填写拒绝原因')
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
+      if (order.status !== 'pending_confirm') throw new Error('只有待确认订单可以拒绝')
+      for (const item of order.items) {
+        try {
+          await db.collection('offers').doc(item.offerId).update({ data: { stock: _.inc(item.qty) } })
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      const at = nowIso()
+      const cancelReason = '商家拒绝：' + reason
+      const timeline = order.timeline.concat([
+        { at, status: 'cancelled', text: cancelReason + '，库存已释放，支付款项按原路退回（模拟）', operator: merchant.brand },
+      ])
+      await db.collection('orders').doc(payload.id).update({
+        data: { status: 'cancelled', cancelReason, updatedAt: at, timeline },
+      })
+      return decorateOrder(Object.assign({}, order, { status: 'cancelled', cancelReason, updatedAt: at, timeline }))
+    }
+    case 'merchantShipOrder': {
+      const merchant = await requireMerchant(token)
+      const carrier = String(payload.carrier || '').trim()
+      const trackingNo = String(payload.trackingNo || '').trim()
+      if (!carrier || !trackingNo) throw new Error('请填写物流公司与运单号')
+      let order
+      try {
+        order = (await db.collection('orders').doc(payload.id).get()).data
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
+      if (order.status !== 'pending_ship') throw new Error('只有待发货订单可以发货')
+      const at = nowIso()
+      const ship = { carrier, trackingNo, voucher: payload.voucher || '商家小程序发货', shippedAt: at }
+      const timeline = order.timeline.concat([
+        { at, status: 'shipped', text: '商家已发货：' + carrier + ' ' + trackingNo, operator: merchant.brand },
+      ])
+      await db.collection('orders').doc(payload.id).update({
+        data: { status: 'shipped', ship: _.set(ship), updatedAt: at, timeline },
+      })
+      return decorateOrder(Object.assign({}, order, { status: 'shipped', ship, updatedAt: at, timeline }))
+    }
+
+    case 'merchantSaveProduct': {
+      const merchant = await requireMerchant(token)
+      const input = payload || {}
+      const title = String(input.title || '').trim()
+      if (!title) throw new Error('请填写商品名称')
+      const id = input.id ? String(input.id) : 'spu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
+      let existing = null
+      try {
+        existing = (await db.collection('spus').doc(id).get()).data
+      } catch (e) {
+        existing = null
+      }
+      if (existing && existing.merchantId !== merchant.id) throw new Error('无权编辑该商品')
+      const skus = (Array.isArray(input.skus) ? input.skus : [])
+        .map((sku, index) => ({
+          id: String(sku.id || id + '-sku-' + (index + 1)),
+          spuId: id,
+          label: String(sku.label || '').trim() || '规格 ' + (index + 1),
+          spec: {
+            power: String((sku.spec && sku.spec.power) || '').trim(),
+            colorTemp: String((sku.spec && sku.spec.colorTemp) || '').trim(),
+            size: String((sku.spec && sku.spec.size) || '').trim(),
+            material: String((sku.spec && sku.spec.material) || '').trim(),
+          },
+          image: String(sku.image || '').trim(),
+        }))
+      if (!skus.length) throw new Error('至少保留一个 SKU')
+      const images = Array.isArray(input.images) && input.images.length
+        ? input.images.map((x) => String(x)).filter(Boolean)
+        : existing && existing.images && existing.images.length
+          ? existing.images
+          : ['/assets/products/pendant-cone.jpg']
+      const status = ['on_sale', 'off_shelf', 'draft'].indexOf(input.status) >= 0
+        ? input.status
+        : existing
+          ? existing.status
+          : 'on_sale'
+      const data = {
+        id,
+        merchantId: merchant.id,
+        title,
+        subtitle: String(input.subtitle || '').trim(),
+        brand: String(input.brand || merchant.brand || '').trim(),
+        categoryId: String(input.categoryId || 'pendant'),
+        space: String(input.space || '客厅'),
+        style: String(input.style || '现代简约'),
+        images,
+        description: String(input.description || '').trim(),
+        features: Array.isArray(input.features)
+          ? input.features.map((x) => String(x).trim()).filter(Boolean)
+          : [],
+        skus,
+        status,
+        reviewNote: existing ? existing.reviewNote || null : null,
+        createdAt: existing ? existing.createdAt : nowIso(),
+        updatedAt: nowIso(),
+        sales: existing ? existing.sales || 0 : 0,
+      }
+      await db.collection('spus').doc(id).set({ data })
+      return Object.assign({ id }, data)
+    }
+    case 'merchantOfferDetail': {
+      const merchant = await requireMerchant(token)
+      const offer = (await db.collection('offers').doc(String(payload.id)).get()).data
+      if (!offer || offer.merchantId !== merchant.id) throw new Error('无权查看该报价')
+      const spu = (await db.collection('spus').doc(offer.spuId).get()).data
+      const sku = spu && (spu.skus || []).find((x) => x.id === offer.skuId)
+      return { offer, spu, sku }
+    }
+    case 'merchantSaveOffer': {
+      const merchant = await requireMerchant(token)
+      const input = payload || {}
+      const spuId = String(input.spuId || '')
+      const skuId = String(input.skuId || '')
+      const spu = (await db.collection('spus').doc(spuId).get()).data
+      if (!spu || spu.merchantId !== merchant.id) throw new Error('无权操作该商品')
+      const sku = (spu.skus || []).find((x) => x.id === skuId)
+      if (!sku) throw new Error('SKU 不存在')
+      const price = Number(input.price)
+      const stock = Number(input.stock)
+      if (!price || price <= 0) throw new Error('请填写有效价格')
+      if (isNaN(stock) || stock < 0) throw new Error('请填写有效库存')
+      const id = input.id ? String(input.id) : 'offer-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
+      let existing = null
+      try {
+        existing = (await db.collection('offers').doc(id).get()).data
+      } catch (e) {
+        existing = null
+      }
+      if (existing && existing.merchantId !== merchant.id) throw new Error('无权编辑该报价')
+      const status = ['active', 'pending_review', 'paused'].indexOf(input.status) >= 0
+        ? input.status
+        : existing
+          ? existing.status
+          : 'active'
+      const data = {
+        id,
+        spuId,
+        skuId,
+        merchantId: merchant.id,
+        price,
+        stock,
+        validFrom: String(input.validFrom || new Date().toISOString().slice(0, 10)),
+        validTo: String(input.validTo || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)),
+        status,
+        note: String(input.note || (existing && existing.note) || ''),
+        image: String(input.image || (existing && existing.image) || ''),
+        reviewNote: status === 'pending_review' ? null : existing ? existing.reviewNote || null : null,
+        submittedAt: status === 'pending_review' ? nowIso() : existing ? existing.submittedAt || null : null,
+        reviewedAt: existing ? existing.reviewedAt || null : null,
+      }
+      await db.collection('offers').doc(id).set({ data })
+      return Object.assign({ id }, data)
+    }
+    case 'merchantDeleteOffer': {
+      const merchant = await requireMerchant(token)
+      const id = String(payload.id || '')
+      const offer = (await db.collection('offers').doc(id).get()).data
+      if (!offer || offer.merchantId !== merchant.id) throw new Error('无权删除该报价')
+      const data = Object.assign({}, offer, { status: 'expired', deletedAt: nowIso() })
+      delete data._id
+      await db.collection('offers').doc(id).set({ data })
+      return { id, status: 'expired' }
+    }
+    case 'merchantSaveQualification': {
+      const merchant = await requireMerchant(token, true)
+      const input = payload || {}
+      const brand = String(input.brand || '').trim()
+      const contactName = String(input.contactName || '').trim()
+      const contactPhone = String(input.contactPhone || '').trim()
+      if (!brand || !contactName || !contactPhone) throw new Error('请填写品牌、联系人与联系电话')
+      const data = {
+        brand,
+        contactName,
+        contactPhone,
+        licenseNo: String(input.licenseNo || '').trim(),
+        licenseImage: String(input.licenseImage || 'business-license').trim(),
+        legalPerson: String(input.legalPerson || '').trim(),
+        address: String(input.address || '').trim(),
+        shopName: String(input.shopName || brand).trim(),
+        categories: Array.isArray(input.categories) ? input.categories : merchant.categories || [],
+        updatedAt: nowIso(),
+      }
+      await db.collection('merchants').doc(merchant.id).update({ data })
+      return Object.assign({}, merchant, data)
+    }
+
+    case 'webPullOne': {
+      const name = String(payload.collection || '')
+      const allowed = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses']
+      if (allowed.indexOf(name) < 0) throw new Error('不允许读取该集合')
+      return await allDocs(name)
+    }
+    case 'webPush': {
+      const name = String(payload.collection || '')
+      const allowed = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses']
+      if (allowed.indexOf(name) < 0) throw new Error('不允许同步该集合')
+      const docs = Array.isArray(payload.docs) ? payload.docs : []
+      for (const doc of docs) {
+        const id = String(doc.id || doc._id || '')
+        if (!id) continue
+        const data = Object.assign({}, doc)
+        delete data._id
+        await db.collection(name).doc(id).set({ data })
+      }
+      return { collection: name, count: docs.length }
+    }
+    default:
+      throw new Error('未知操作：' + action)
+  }
+}
+
+exports.main = async (event) => {
+  let OPENID = ''
+  try {
+    OPENID = (cloud.getWXContext() || {}).OPENID || ''
+  } catch (e) {
+    OPENID = ''
+  }
+  const action = event && event.action
+  try {
+    const data = await handle(action, (event && event.payload) || {}, OPENID, event && event.customerPhone, event && event.token)
+    return { ok: true, data }
+  } catch (e) {
+    return { ok: false, code: e.code || 'ERROR', message: e.message || '云函数执行失败' }
+  }
+}

@@ -1,0 +1,110 @@
+const api = require('../../utils/api')
+const { featureFromPixels, compare } = require('../../utils/image-features')
+
+Page({
+  data: {
+    preview: '',
+    stage: 'idle',
+    hits: [],
+    error: '',
+    samples: [
+      { label: '锥形吊灯', path: '/assets/products/pendant-cone.jpg' },
+      { label: '蘑菇台灯', path: '/assets/products/table-mushroom.jpg' },
+      { label: '弧形落地灯', path: '/assets/products/floor-arc.jpg' },
+    ],
+  },
+
+  chooseImage() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const file = res.tempFiles && res.tempFiles[0]
+        if (file) this.start(file.tempFilePath)
+      },
+    })
+  },
+
+  useSample(e) {
+    this.start(e.currentTarget.dataset.path)
+  },
+
+  start(path) {
+    this.setData({ preview: path, stage: 'searching', hits: [], error: '' })
+    this.extract(path)
+      .then((query) => this.search(query))
+      .catch((err) => {
+        this.setData({ stage: 'idle', error: err.message || '图片分析失败，请换一张试试' })
+        wx.showToast({ title: err.message || '图片分析失败', icon: 'none' })
+      })
+  },
+
+  extract(path) {
+    return new Promise((resolve, reject) => {
+      wx.createSelectorQuery()
+        .select('#featureCanvas')
+        .fields({ node: true, size: true })
+        .exec((res) => {
+          if (!res || !res[0] || !res[0].node) {
+            reject(new Error('当前环境不支持本地图片分析'))
+            return
+          }
+          const canvas = res[0].node
+          canvas.width = 48
+          canvas.height = 48
+          const ctx = canvas.getContext('2d')
+          const img = canvas.createImage()
+          img.onload = () => {
+            try {
+              ctx.drawImage(img, 0, 0, 48, 48)
+              const data = ctx.getImageData(0, 0, 48, 48).data
+              resolve(featureFromPixels(data))
+            } catch (e) {
+              reject(new Error('图片读取失败，请换一张'))
+            }
+          }
+          img.onerror = () => reject(new Error('图片解码失败，请换一张'))
+          img.src = path
+        })
+    })
+  },
+
+  async search(query) {
+    try {
+      const candidates = await api.getImageCandidates()
+      const scored = candidates
+        .map((c) => {
+          const result = compare(query, c.feature)
+          return Object.assign({}, c, result)
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5)
+
+      const raw = scored.map((s) => s.score)
+      const min = Math.min.apply(null, raw)
+      const max = Math.max.apply(null, raw)
+      const hits = scored.map((h) => {
+        const score = max > min ? 0.45 + (0.55 * (h.score - min)) / (max - min) : 0.6
+        return Object.assign({}, h, { score: score, scoreText: Math.round(score * 100) + '%' })
+      })
+      this.setData({ hits, stage: 'done' })
+    } catch (e) {
+      this.setData({ stage: 'idle', error: e.message || '检索失败' })
+      wx.showToast({ title: e.message || '检索失败', icon: 'none' })
+    }
+  },
+
+  reset() {
+    this.setData({ preview: '', stage: 'idle', hits: [], error: '' })
+  },
+
+  goSearch() {
+    wx.navigateTo({ url: '/pages/search/search' })
+  },
+
+  goProduct(e) {
+    wx.navigateTo({ url: '/pages/product/product?id=' + e.currentTarget.dataset.id })
+  },
+})

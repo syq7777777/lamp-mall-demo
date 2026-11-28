@@ -1,0 +1,13 @@
+<view class="contact-page">
+  <view class="contact-head">
+    <text class="contact-title">联系客服 / Contact</text>
+    <text class="contact-sub">扫码添加客服微信，咨询定制、批发与订单问题。</text>
+  </view>
+  <view class="contact-card">
+    <image class="contact-qr" src="{{qr}}" mode="aspectFit" />
+    <text class="contact-name">{{name}}</text>
+    <text class="contact-tip">客服二维码由平台管理端统一配置。</text>
+  </view>
+  <button class="contact-btn" bindtap="copy">复制客服微信号</button>
+  <view class="contact-wechat">LUMINA_service</view>
+</view>

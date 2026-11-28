@@ -1,0 +1,10 @@
+{
+  "name": "cloudbase_auth",
+  "version": "1.0.0",
+  "description": "允许商家端小程序访问顾客端共享云环境",
+  "main": "index.js",
+  "private": true,
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

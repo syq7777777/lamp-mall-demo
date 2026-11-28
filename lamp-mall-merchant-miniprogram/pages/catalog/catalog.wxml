@@ -1,0 +1,22 @@
+<view class="catalog-page">
+  <view class="search-bar">
+    <input class="search-input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" placeholder="搜索商品 / SKU 关键词" />
+    <button class="search-btn" bindtap="onSearch">搜索</button>
+  </view>
+
+  <scroll-view class="cats" scroll-x>
+    <view class="cat {{!categoryId ? 'on' : ''}}" data-id="" bindtap="pickCategory">全部</view>
+    <view class="cat {{categoryId === item.id ? 'on' : ''}}" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="pickCategory">{{item.name}}</view>
+  </scroll-view>
+
+  <view class="loading" wx:if="{{loading}}">正在读取商品…</view>
+  <view class="grid" wx:elif="{{list.length}}">
+    <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
+      <image class="card-img" src="{{item.image}}" mode="aspectFill" />
+      <view class="card-title">{{item.title}}</view>
+      <view class="card-price">¥{{item.priceText}} 起</view>
+      <view class="card-meta">{{item.merchantCount}} 人报价 · {{item.skuCount}} 个规格</view>
+    </view>
+  </view>
+  <view class="empty" wx:else>没有找到商品</view>
+</view>

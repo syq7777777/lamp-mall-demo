@@ -1,0 +1,238 @@
+.detail-page {
+  min-height: 100vh;
+  padding-bottom: 40rpx;
+}
+
+.status-card {
+  padding: 34rpx 32rpx 30rpx;
+  background: linear-gradient(165deg, #23252d, #12141a);
+  color: #f7f2e8;
+}
+
+.status-label {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 44rpx;
+}
+
+.status-hint {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: rgba(247, 242, 232, 0.6);
+}
+
+.status-no {
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.1);
+  font-size: 20rpx;
+  color: rgba(247, 242, 232, 0.45);
+}
+
+.container {
+  padding: 22rpx 28rpx 0;
+}
+
+.card {
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+}
+
+.card-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+
+.timeline {
+  padding-top: 4rpx;
+}
+
+.node {
+  display: flex;
+}
+
+.dot-wrap {
+  width: 30rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+}
+
+.dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #d8d2c6;
+  margin-top: 8rpx;
+}
+
+.dot.on {
+  background: #c47c22;
+  box-shadow: 0 0 0 6rpx rgba(196, 124, 34, 0.16);
+}
+
+.line {
+  flex: 1;
+  width: 2rpx;
+  background: #ece7de;
+  margin: 4rpx 0;
+}
+
+.node-main {
+  flex: 1;
+  padding: 0 0 24rpx 10rpx;
+}
+
+.node-text {
+  font-size: 23rpx;
+  line-height: 1.6;
+}
+
+.node-meta {
+  margin-top: 2rpx;
+  font-size: 19rpx;
+  color: #8f949f;
+}
+
+.goods {
+  display: flex;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid rgba(23, 25, 31, 0.06);
+}
+
+.goods-img {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 12rpx;
+  background: #12141a;
+  flex: none;
+}
+
+.goods-main {
+  flex: 1;
+  margin-left: 14rpx;
+  min-width: 0;
+}
+
+.goods-title {
+  font-size: 24rpx;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goods-sku {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: #6d7280;
+}
+
+.goods-qty {
+  margin-top: 2rpx;
+  font-size: 19rpx;
+  color: #8f949f;
+}
+
+.goods-price {
+  margin-left: 10rpx;
+  font-family: Georgia, serif;
+  font-size: 26rpx;
+}
+
+.amount-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(23, 25, 31, 0.08);
+  font-size: 23rpx;
+}
+
+.amount {
+  font-family: Georgia, serif;
+  font-size: 36rpx;
+}
+
+.kv {
+  display: flex;
+  padding: 8rpx 0;
+  font-size: 22rpx;
+}
+
+.kv-key {
+  width: 140rpx;
+  color: #8f949f;
+  flex: none;
+}
+
+.kv-val {
+  flex: 1;
+  color: #3c4049;
+  line-height: 1.6;
+}
+
+.call-btn {
+  margin-top: 14rpx;
+  height: 68rpx;
+  font-size: 22rpx;
+}
+
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: rgba(250, 248, 244, 0.97);
+  border-top: 1rpx solid rgba(23, 25, 31, 0.08);
+}
+
+.action-bar .btn {
+  flex: 1;
+  margin-left: 14rpx;
+}
+
+.action-bar .btn:first-child {
+  margin-left: 0;
+}
+
+.overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(12, 13, 17, 0.55);
+  display: flex;
+  align-items: flex-end;
+  z-index: 10;
+}
+
+.sheet {
+  width: 100%;
+  padding: 30rpx 32rpx calc(30rpx + env(safe-area-inset-bottom));
+  background: #faf8f4;
+  border-radius: 28rpx 28rpx 0 0;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.sheet-title {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.sheet-close {
+  font-size: 38rpx;
+  color: #8f949f;
+  padding: 0 8rpx;
+}

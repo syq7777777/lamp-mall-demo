@@ -1,0 +1,61 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/register/register",
+    "pages/index/index",
+    "pages/catalog/catalog",
+    "pages/notifications/notifications",
+    "pages/products/products",
+    "pages/product/product",
+    "pages/offers/offers",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/qualification/qualification",
+    "pages/me/me",
+    "pages/product-edit/product-edit",
+    "pages/offer-edit/offer-edit",
+    "pages/qualification-edit/qualification-edit"
+  ],
+  "window": {
+    "navigationBarTitleText": "LUMINA 商家工作台",
+    "navigationBarBackgroundColor": "#12141a",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#faf8f4",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#8f949f",
+    "selectedColor": "#c47c22",
+    "backgroundColor": "#faf8f4",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "工作台",
+        "iconPath": "assets/tab/home.png",
+        "selectedIconPath": "assets/tab/home-active.png"
+      },
+      {
+        "pagePath": "pages/products/products",
+        "text": "商品",
+        "iconPath": "assets/tab/box.png",
+        "selectedIconPath": "assets/tab/box-active.png"
+      },
+      {
+        "pagePath": "pages/orders/orders",
+        "text": "订单",
+        "iconPath": "assets/tab/receipt.png",
+        "selectedIconPath": "assets/tab/receipt-active.png"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的",
+        "iconPath": "assets/tab/user.png",
+        "selectedIconPath": "assets/tab/user-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

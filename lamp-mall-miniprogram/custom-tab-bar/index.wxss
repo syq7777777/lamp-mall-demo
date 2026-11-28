@@ -1,0 +1,5 @@
+.tab-bar { position: fixed; left: 0; right: 0; bottom: 0; height: 110rpx; display: flex; background: #faf8f4; border-top: 1rpx solid #eee7db; padding-bottom: env(safe-area-inset-bottom); z-index: 99; }
+.tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8f949f; font-size: 20rpx; }
+.tab-icon { width: 40rpx; height: 40rpx; }
+.tab-text { margin-top: 4rpx; }
+.tab-item.on { color: #c47c22; }

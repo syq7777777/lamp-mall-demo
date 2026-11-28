@@ -1,0 +1,16 @@
+<view class="product-card" bindtap="onTap">
+  <view class="media">
+    <image class="pic" src="{{product.image}}" mode="aspectFill" lazy-load="{{true}}" />
+    <view class="flag" wx:if="{{product.merchantCount > 1}}">{{product.merchantCount}} {{lang === 'en' ? 'quotes' : '家报价'}}</view>
+  </view>
+  <view class="body">
+    <view class="meta">{{spaceText}} · {{styleText}}</view>
+    <view class="title">{{product.title}}</view>
+    <view class="foot">
+      <view class="price">
+        <text class="symbol">¥</text>{{product.minPriceText}}<text class="range" wx:if="{{product.maxPrice > product.minPrice}}">–{{product.maxPriceText}}</text>
+      </view>
+      <text class="sku">{{product.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text>
+    </view>
+  </view>
+</view>

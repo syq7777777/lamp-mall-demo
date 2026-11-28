@@ -1,0 +1,50 @@
+<view class="orders-page">
+  <view class="login-gate" wx:if="{{!logged}}">
+    <view class="empty-icon">✉</view>
+    <view class="empty-title">{{lang === 'en' ? 'Sign in to view orders' : '登录后查看订单'}}</view>
+    <view class="empty-text">{{lang === 'en' ? 'Orders created by the platform and their delivery status appear here.' : '平台创建的订单与发货进度都会集中在这里。'}}</view>
+    <button class="btn btn-primary" bindtap="goLogin">{{lang === 'en' ? 'Sign in' : '去登录'}}</button>
+  </view>
+
+  <block wx:else>
+    <scroll-view class="tabs" scroll-x enable-flex>
+      <view class="tab {{tab === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key" data-key="{{item.key}}" bindtap="onTab">{{item.label}}</view>
+    </scroll-view>
+
+    <view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Loading orders…' : '正在整理订单…'}}</view>
+
+    <view class="list" wx:elif="{{shown.length}}">
+      <view class="order-card" wx:for="{{shown}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="order-head">
+          <text class="order-no">{{item.no}}</text>
+          <text class="badge badge-{{item.statusTone}}">{{item.statusLabel}}</text>
+        </view>
+        <view class="order-items">
+          <view class="item" wx:for="{{item.items}}" wx:for-item="goods" wx:key="id">
+            <image class="item-img" src="{{goods.image}}" mode="aspectFill" />
+            <view class="item-main">
+              <view class="item-title">{{goods.title}}</view>
+              <view class="item-sku">{{goods.skuLabel}}</view>
+              <view class="item-merchant">{{goods.merchantName}}</view>
+            </view>
+            <view class="item-price">¥{{goods.unitPrice}}<text class="qty">× {{goods.qty}}</text></view>
+          </view>
+        </view>
+        <view class="order-foot">
+          <view class="order-total">{{lang === 'en' ? 'Items' : '共'}} {{item.count}} {{lang === 'en' ? '' : '件'}} · {{lang === 'en' ? 'Total' : '合计'}} <text class="total">¥{{item.amountText}}</text></view>
+          <view class="actions">
+            <button class="mini-btn primary" wx:if="{{item.status === 'shipped'}}" catchtap="confirm" data-id="{{item.id}}">确认收货</button>
+            <button class="mini-btn" wx:if="{{item.status === 'completed'}}" catchtap="goDetail" data-id="{{item.id}}">去评价</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:else>
+      <view class="empty-icon">☾</view>
+      <view class="empty-title">{{lang === 'en' ? 'No orders yet' : '还没有订单'}}</view>
+      <view class="empty-text">{{lang === 'en' ? 'Contact customer service first; the platform will create the order for you.' : '先联系客服咨询；平台确认并创建订单后，会出现在这里。'}}</view>
+      <button class="btn btn-primary" bindtap="goHome">{{lang === 'en' ? 'Browse lamps' : '去逛商城'}}</button>
+    </view>
+  </block>
+</view>
