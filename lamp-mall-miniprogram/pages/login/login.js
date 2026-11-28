@@ -22,6 +22,23 @@ Page({
 
   pick(zh, en) { return this.data.lang === 'en' ? en : zh },
 
+  localizeError(e, zhFallback, enFallback) {
+    const msg = (e && e.message) || ''
+    if (this.data.lang !== 'en') return msg || zhFallback
+    const map = {
+      '手机号或密码错误': 'Incorrect phone or password',
+      '账号或密码错误': 'Incorrect phone or password',
+      '该手机号已注册': 'This phone number is already registered',
+      '该手机号尚未注册': 'This phone number is not registered',
+      '验证码错误': 'Incorrect verification code',
+      '手机号格式不正确': 'Invalid phone number',
+      '密码至少 6 位': 'Password must be at least 6 characters',
+      '账号已被平台禁用，请联系客服': 'This account is disabled. Please contact customer service.',
+      '该账号无权登录顾客端': 'This account cannot sign in to the customer app',
+    }
+    return map[msg] || enFallback
+  },
+
   onPhone(e) {
     this.setData({ phone: e.detail.value, error: '' })
   },
@@ -65,7 +82,7 @@ Page({
       setTimeout(() => this.leave(), 500)
       return user
     } catch (e) {
-      this.setData({ busy: false, error: e.message || this.pick('注册失败', 'Registration failed') })
+      this.setData({ busy: false, error: this.localizeError(e, '注册失败', 'Registration failed') })
     }
   },
 
@@ -78,7 +95,7 @@ Page({
       wx.showToast({ title: this.pick('密码已重置', 'Password reset'), icon: 'success' })
       this.setData({ busy: false, mode: 'login' })
     } catch (e) {
-      this.setData({ busy: false, error: e.message || this.pick('重置失败', 'Reset failed') })
+      this.setData({ busy: false, error: this.localizeError(e, '重置失败', 'Reset failed') })
     }
   },
 
@@ -100,7 +117,7 @@ Page({
       wx.showToast({ title: this.pick('欢迎，', 'Welcome, ') + user.name, icon: 'success' })
       setTimeout(() => this.leave(), 500)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
+      this.setData({ busy: false, error: this.localizeError(e, '登录失败', 'Sign-in failed') })
     }
   },
 
@@ -118,7 +135,7 @@ Page({
       wx.showToast({ title: this.pick('欢迎回来，', 'Welcome back, ') + user.name, icon: 'success' })
       setTimeout(() => this.leave(), 450)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
+      this.setData({ busy: false, error: this.localizeError(e, '登录失败', 'Sign-in failed') })
     }
   },
 
@@ -132,7 +149,7 @@ Page({
       wx.showToast({ title: this.pick('欢迎回来', 'Welcome back'), icon: 'success' })
       setTimeout(() => this.leave(), 450)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
+      this.setData({ busy: false, error: this.localizeError(e, '登录失败', 'Sign-in failed') })
     }
   },
 
