@@ -1,7 +1,7 @@
 <view class="login-page">
   <view class="stage">
     <view class="brand-row">
-      <view class="brand-mark">灯</view>
+      <view class="brand-mark">{{lang === 'en' ? 'L' : '灯'}}</view>
       <view class="brand-text">
         <text class="brand-name">LUMINA</text>
         <text class="brand-sub">{{lang === 'en' ? 'Lighting mall · Customer app' : '灯具商城 · 顾客端'}}</text>
