@@ -163,6 +163,11 @@ Page({
     if (src) wx.previewImage({ current: src, urls: [src] })
   },
 
+  previewOfferImage(e) {
+    const src = e.currentTarget.dataset.src
+    if (src) wx.previewImage({ current: src, urls: [src] })
+  },
+
   goImage() {
     wx.switchTab({ url: '/pages/image-search/image-search' })
   },
