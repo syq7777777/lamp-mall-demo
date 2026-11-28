@@ -53,7 +53,7 @@ Page({
         }),
       )
       await this.resolveSkuImages(skus)
-      const reviews = data.reviews.map((r) =>
+      const reviews = (data.reviews || []).map((r) =>
         Object.assign({}, r, {
           stars: '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating),
           images: r.images || [],
