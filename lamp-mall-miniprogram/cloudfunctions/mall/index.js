@@ -389,6 +389,8 @@ async function handle(action, payload, openid, customerPhone, token) {
               price: o.price,
               stock: o.stock,
               validTo: o.validTo,
+              note: o.note || '',
+              image: o.image || '',
             }))
           if (!list.length) return null
           return {

@@ -352,3 +352,7 @@
 
 .review-reply { margin-top: 8rpx; padding: 10rpx 14rpx; border-radius: 10rpx; background: #f7f1e6; color: #7a4a12; font-size: 22rpx; }
 
+
+.offer-note { margin-top: 4rpx; color: #8a6a3c; font-size: 21rpx; }
+.offer-image { width: 86rpx; height: 86rpx; border-radius: 8rpx; margin-right: 10rpx; }
+

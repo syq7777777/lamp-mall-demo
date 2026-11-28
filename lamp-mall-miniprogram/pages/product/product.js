@@ -91,9 +91,12 @@ Page({
   async resolveSkuImages(skus) {
     if (!wx.cloud || !wx.cloud.getTempFileURL) return
     const fileList = []
-    skus.forEach((entry) => {
-      const src = entry.sku && entry.sku.image
+    const collect = (src) => {
       if (src && src.indexOf('cloud://') === 0 && fileList.indexOf(src) < 0) fileList.push(src)
+    }
+    skus.forEach((entry) => {
+      collect(entry.sku && entry.sku.image)
+      ;(entry.offers || []).forEach((offer) => collect(offer.image))
     })
     if (!fileList.length) return
     try {
@@ -102,6 +105,9 @@ Page({
       ;(res.fileList || []).forEach((f) => { if (f.fileID && f.tempFileURL) map[f.fileID] = f.tempFileURL })
       skus.forEach((entry) => {
         if (entry.sku && map[entry.sku.image]) entry.sku.image = map[entry.sku.image]
+        ;(entry.offers || []).forEach((offer) => {
+          if (map[offer.image]) offer.image = map[offer.image]
+        })
       })
     } catch (e) {
       // 保留云文件 ID

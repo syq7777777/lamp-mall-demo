@@ -49,7 +49,9 @@
         <view class="offer-main">
           <view class="offer-merchant">{{item.merchantName}}</view>
           <view class="offer-meta">{{lang === 'en' ? 'Stock' : '库存'}} {{item.stock}} {{lang === 'en' ? 'pcs' : '件'}} · {{lang === 'en' ? 'Valid until' : '报价有效至'}} {{item.validToText}}</view>
+          <view class="offer-note" wx:if="{{item.note}}">{{item.note}}</view>
         </view>
+        <image class="offer-image" wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" />
         <view class="offer-price">¥{{item.priceText}}</view>
       </view>
     </view>
