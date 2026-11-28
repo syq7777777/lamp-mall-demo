@@ -43,6 +43,10 @@
       <view class="kv"><text class="kv-key">支付</text><text class="kv-val">{{order.paymentLabel || '未支付'}}</text></view>
       <view class="kv" wx:if="{{order.paymentTime}}"><text class="kv-key">支付时间</text><text class="kv-val">{{order.paymentTime}}</text></view>
       <view class="kv" wx:if="{{order.ship}}"><text class="kv-key">物流</text><text class="kv-val">{{order.ship.carrier}} {{order.ship.trackingNo}}</text></view>
+      <view class="voucher" wx:if="{{order.ship.voucher}}">
+        <text class="kv-key">发货凭证</text>
+        <image class="voucher-img" src="{{order.ship.voucher}}" mode="aspectFill" bindtap="previewVoucher" />
+      </view>
       <view class="kv" wx:if="{{order.cancelReason}}"><text class="kv-key">取消原因</text><text class="kv-val">{{order.cancelReason}}</text></view>
       <button class="btn btn-ghost call-btn" bindtap="callCustomer">联系收货人</button>
     </view>

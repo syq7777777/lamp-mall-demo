@@ -21,11 +21,28 @@ Page({
   load() {
     api
       .orderDetail(this.data.id)
-      .then((order) => this.setData({ order, loading: false }))
+      .then(async (order) => {
+        if (order.ship && order.ship.voucher && order.ship.voucher.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+          try {
+            const res = await wx.cloud.getTempFileURL({ fileList: [order.ship.voucher] })
+            const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
+            if (url) order.ship.voucher = url
+          } catch (e) {
+            // 保留云文件 ID
+          }
+        }
+        this.setData({ order, loading: false })
+      })
       .catch((e) => {
         this.setData({ loading: false })
         wx.showToast({ title: e.message || '订单读取失败', icon: 'none' })
       })
+  },
+
+  previewVoucher() {
+    if (this.data.order && this.data.order.ship && this.data.order.ship.voucher) {
+      wx.previewImage({ urls: [this.data.order.ship.voucher] })
+    }
   },
 
   noop() {},

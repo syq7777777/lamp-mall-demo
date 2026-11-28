@@ -236,3 +236,7 @@
   color: #8f949f;
   padding: 0 8rpx;
 }
+
+.voucher { margin-top: 14rpx; }
+.voucher-img { width: 220rpx; height: 160rpx; margin-top: 8rpx; border-radius: 10rpx; }
+
