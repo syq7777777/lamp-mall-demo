@@ -8,12 +8,13 @@ Page({
   },
 
   onLoad() {
-    this.setData({ lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    this.setData({ lang, name: lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服' })
     api
       .getSettings()
       .then((settings) => {
         const first = settings && settings.qrCodes && settings.qrCodes[0]
-        if (first && first.image) this.setData({ qr: first.image, name: first.name || 'LUMINA 客服' })
+        if (first && first.image) this.setData({ qr: first.image, name: first.name || (this.data.lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服') })
       })
       .catch(() => {})
   },
