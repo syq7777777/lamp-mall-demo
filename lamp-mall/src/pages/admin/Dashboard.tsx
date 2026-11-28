@@ -95,39 +95,45 @@ export const AdminDashboard = () => {
             ))}
           </div>
 
-          <h3 className="panel-subtitle">订单状态分布</h3>
-          <div className="status-chips">
-            {Object.keys(orderStatusMeta).map((key) => (
-              <div key={key} className="status-chip">
-                <StatusBadge status={key as OrderStatus} />
-                <strong>{stats.ordersByStatus[key] ?? 0}</strong>
+          {can('orders') ? (
+            <>
+              <h3 className="panel-subtitle">订单状态分布</h3>
+              <div className="status-chips">
+                {Object.keys(orderStatusMeta).map((key) => (
+                  <div key={key} className="status-chip">
+                    <StatusBadge status={key as OrderStatus} />
+                    <strong>{stats.ordersByStatus[key] ?? 0}</strong>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          ) : null}
         </section>
 
-        <section className="panel">
-          <div className="panel-title-row">
-            <h2 className="panel-title">最近审计</h2>
-            <Link to="/audit" className="link tiny">
-              查看全部
-            </Link>
-          </div>
-          <ul className="audit-mini">
-            {stats.recentLogs.map((log) => (
-              <li key={log.id}>
-                <span className="audit-dot" />
-                <div>
-                  <strong>{log.action}</strong>
-                  <p className="tiny muted">{log.targetLabel}</p>
-                  <p className="tiny muted">
-                    {dateTime(log.at)} · {log.operatorName}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {can('audit') ? (
+          <section className="panel">
+            <div className="panel-title-row">
+              <h2 className="panel-title">最近审计</h2>
+              <Link to="/audit" className="link tiny">
+                查看全部
+              </Link>
+            </div>
+            <ul className="audit-mini">
+              {stats.recentLogs.map((log) => (
+                <li key={log.id}>
+                  <span className="audit-dot" />
+                  <div>
+                    <strong>{log.action}</strong>
+                    <p className="tiny muted">{log.targetLabel}</p>
+                    <p className="tiny muted">
+                      {dateTime(log.at)} · {log.operatorName}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
 
       <section className="panel">
