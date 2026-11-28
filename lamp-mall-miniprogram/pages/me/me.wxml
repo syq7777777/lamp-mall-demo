@@ -4,7 +4,7 @@
     <view class="profile-row">
       <view class="avatar">{{avatar}}</view>
       <view class="profile-main">
-        <view class="name">{{user ? user.name : (lang === 'en' ? 'Not signed in' : '未登录')}}</view>
+        <view class="name">{{user ? (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name) : (lang === 'en' ? 'Not signed in' : '未登录')}}</view>
         <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
         <view class="username" wx:if="{{user}}" bindtap="editName">{{lang === 'en' ? 'Username' : '用户名'}}：{{user.username || (lang === 'en' ? 'Not set' : '未设置')}} <text class="edit-name">{{lang === 'en' ? 'Edit' : '编辑'}}</text></view>
       </view>
@@ -72,7 +72,7 @@
 
     <view class="card menu-card">
       <view class="menu" bindtap="switchLang">
-        <text>语言 / Language</text>
+        <text>{{lang === 'en' ? 'Language' : '语言'}}</text>
         <text class="menu-arrow">{{lang === 'en' ? 'English' : '中文'}}</text>
       </view>
       <view class="menu" wx:if="{{user}}" bindtap="logout">

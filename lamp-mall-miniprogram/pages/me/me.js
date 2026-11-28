@@ -17,9 +17,11 @@ Page({
   },
 
   onShow() {
-    navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    navTitle.apply(lang)
     const user = api.currentUser()
-    this.setData({ user, avatar: user ? user.name.charAt(0) : '·', lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    const avatar = user ? (lang === 'en' && user.name === '微信用户' ? 'W' : user.name.charAt(0)) : '·'
+    this.setData({ user, avatar, lang })
     if (user) this.load()
   },
 
