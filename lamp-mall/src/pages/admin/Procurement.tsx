@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import * as api from '../../api'
 import type { ProcurementRow } from '../../api'
-import { Empty, Loading } from '../../components/ui'
+import { Empty, Loading, Modal } from '../../components/ui'
 import { dateTime, money } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 import { fileToDataUrl } from '../../lib/imageUpload'
@@ -10,6 +10,8 @@ export const AdminProcurement = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<ProcurementRow[]>([])
   const [loading, setLoading] = useState(true)
+  const [purchaseTarget, setPurchaseTarget] = useState<ProcurementRow | null>(null)
+  const [purchaseReceipt, setPurchaseReceipt] = useState('')
 
   const load = () => {
     setLoading(true)
@@ -17,10 +19,22 @@ export const AdminProcurement = () => {
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [])
 
-  const purchase = async (row: ProcurementRow) => {
-    const receipt = window.prompt('填写收据单图片地址或编号') || ''
-    if (!receipt.trim()) return
-    try { await api.markProcurementPurchased(row.order.id, receipt); toast('采购状态已更新', 'success'); load() } catch (e) { toast(errorMessage(e), 'error') }
+  const purchase = (row: ProcurementRow) => {
+    setPurchaseTarget(row)
+    setPurchaseReceipt(row.order.procurementReceipt || '')
+  }
+
+  const confirmPurchase = async () => {
+    if (!purchaseTarget || !purchaseReceipt.trim()) return
+    try {
+      await api.markProcurementPurchased(purchaseTarget.order.id, purchaseReceipt)
+      toast('采购状态已更新', 'success')
+      setPurchaseTarget(null)
+      setPurchaseReceipt('')
+      load()
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    }
   }
 
   const uploadReceipt = async (event: ChangeEvent<HTMLInputElement>, row: ProcurementRow) => {
@@ -89,6 +103,31 @@ export const AdminProcurement = () => {
           ))}</tbody>
         </table></div>
       ) : <Empty title="暂无采购单" text="在订单管理创建管理端订单后自动生成。" />}
+      {purchaseTarget ? (
+        <Modal
+          title={`填写采购收据 · ${purchaseTarget.order.no}`}
+          onClose={() => setPurchaseTarget(null)}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setPurchaseTarget(null)}>取消</button>
+              <button className="btn btn-primary" onClick={() => void confirmPurchase()}>保存采购</button>
+            </>
+          }
+        >
+          <div className="field">
+            <label htmlFor="procurement-receipt">收据单图片地址或编号</label>
+            <input
+              id="procurement-receipt"
+              className="input"
+              value={purchaseReceipt}
+              onChange={(e) => setPurchaseReceipt(e.target.value)}
+              placeholder="例如：/api/media?fileId=... 或线下收据编号"
+            />
+          </div>
+          <p className="tiny muted">上传图片会自动填入媒体地址；也可以只填线下编号。</p>
+        </Modal>
+      ) : null}
+
     </div>
   )
 }
