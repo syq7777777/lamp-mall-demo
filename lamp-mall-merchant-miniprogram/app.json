@@ -5,6 +5,7 @@
     "pages/index/index",
     "pages/catalog/catalog",
     "pages/notifications/notifications",
+    "pages/reviews/reviews",
     "pages/products/products",
     "pages/product/product",
     "pages/offers/offers",

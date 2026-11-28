@@ -22,6 +22,10 @@ Page({
     wx.navigateTo({ url: '/pages/notifications/notifications' })
   },
 
+  goReviews() {
+    wx.navigateTo({ url: '/pages/reviews/reviews' })
+  },
+
   goOffers() {
     wx.navigateTo({ url: '/pages/offers/offers' })
   },

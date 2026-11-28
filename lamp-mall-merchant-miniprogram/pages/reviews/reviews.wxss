@@ -1,0 +1,15 @@
+.reviews-page { min-height: 100vh; padding: 32rpx 24rpx; background: #faf8f4; box-sizing: border-box; }
+.head { margin-bottom: 24rpx; }
+.title { font-size: 40rpx; font-weight: 700; color: #1b1d22; }
+.sub { margin-top: 8rpx; font-size: 24rpx; color: #888; line-height: 1.6; }
+.card { background: #fff; border-radius: 18rpx; padding: 22rpx; margin-bottom: 14rpx; }
+.spu { font-size: 22rpx; color: #c47c22; }
+.meta { display: flex; align-items: center; gap: 12rpx; margin-top: 8rpx; font-size: 22rpx; color: #888; }
+.name { font-weight: 600; color: #333; }
+.stars { color: #c47c22; }
+.date { margin-left: auto; }
+.content { margin-top: 10rpx; font-size: 26rpx; line-height: 1.7; }
+.media { display: flex; gap: 10rpx; margin-top: 10rpx; }
+.thumb { width: 140rpx; height: 140rpx; border-radius: 10rpx; }
+.reply { margin-top: 12rpx; padding: 12rpx 14rpx; border-radius: 10rpx; background: #f7f1e6; color: #7a4a12; font-size: 22rpx; }
+.loading, .empty { padding: 100rpx 0; text-align: center; color: #999; font-size: 26rpx; }

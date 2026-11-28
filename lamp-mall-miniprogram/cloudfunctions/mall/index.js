@@ -989,6 +989,17 @@ async function handle(action, payload, openid, customerPhone, token) {
       const orders = await allDocs('orders', { merchantId: merchant.id })
       return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(decorateOrder)
     }
+    case 'merchantReviews': {
+      const merchant = await requireMerchant(token)
+      const [spus, reviews] = await Promise.all([allDocs('spus'), allDocs('reviews')])
+      const own = spus.filter((s) => s.merchantId === merchant.id)
+      const byId = {}
+      own.forEach((s) => { byId[s.id] = s })
+      return reviews
+        .filter((r) => byId[r.spuId] && r.status !== 'hidden')
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+        .map((r) => Object.assign({}, r, { spuTitle: byId[r.spuId].title }))
+    }
     case 'merchantOrderDetail': {
       const merchant = await requireMerchant(token)
       let order

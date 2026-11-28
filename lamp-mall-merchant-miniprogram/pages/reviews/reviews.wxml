@@ -1,0 +1,23 @@
+<view class="reviews-page">
+  <view class="head">
+    <view class="title">商品评价</view>
+    <view class="sub">顾客对已上架商品的评价；管理员回复会显示在评价下方。</view>
+  </view>
+  <view class="loading" wx:if="{{loading}}">正在读取评价…</view>
+  <view class="list" wx:elif="{{list.length}}">
+    <view class="card" wx:for="{{list}}" wx:key="_id">
+      <view class="spu">{{item.spuTitle}}</view>
+      <view class="meta">
+        <text class="name">{{item.customerName}}</text>
+        <text class="stars">{{item.stars}}</text>
+        <text class="date">{{item.dateText}}</text>
+      </view>
+      <view class="content">{{item.content}}</view>
+      <view class="media" wx:if="{{item.images.length}}">
+        <image class="thumb" wx:for="{{item.images}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" data-src="{{img}}" bindtap="preview" />
+      </view>
+      <view class="reply" wx:if="{{item.reply}}">平台回复：{{item.reply}}</view>
+    </view>
+  </view>
+  <view class="empty" wx:else>还没有评价</view>
+</view>

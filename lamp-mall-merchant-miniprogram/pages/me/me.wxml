@@ -20,6 +20,10 @@
         <text>未读提醒</text>
         <text class="arrow">›</text>
       </view>
+      <view class="menu" bindtap="goReviews">
+        <text>商品评价</text>
+        <text class="arrow">›</text>
+      </view>
       <view class="menu" bindtap="goOrders">
         <text>订单履约</text>
         <text class="arrow">›</text>

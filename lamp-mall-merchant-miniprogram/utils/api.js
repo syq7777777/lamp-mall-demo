@@ -77,6 +77,10 @@ async function offers() {
   return cloud.call('merchantOffers')
 }
 
+async function reviews() {
+  return cloud.call('merchantReviews')
+}
+
 async function orders() {
   return cloud.call('merchantOrders')
 }
@@ -115,6 +119,7 @@ module.exports = {
   saveQualification,
   offers,
   deleteOffer,
+  reviews,
   orders,
   orderDetail,
   confirmOrder,
