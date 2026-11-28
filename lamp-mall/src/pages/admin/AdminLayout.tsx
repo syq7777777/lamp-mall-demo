@@ -1,11 +1,18 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { Icon, type IconName } from '../../components/Icon'
 import { useApp } from '../../state/AppContext'
 import * as api from '../../api'
 
-const links: { to: string; label: string; icon: IconName; end?: boolean; badge?: boolean }[] = [
-  { to: '/', label: '审核概览', icon: 'grid', end: true },
+const moduleForPath = (path: string) => {
+  const key = path.replace(/^\//, '').split('/')[0]
+  if (!key) return ''
+  if (key === 'permissions') return 'users'
+  if (key === 'orders') return 'orders'
+  return key
+}
+
+const links: { to: string; label: string; icon: IconName; end?: boolean; badge?: boolean }[] = [  { to: '/', label: '审核概览', icon: 'grid', end: true },
   { to: '/merchants', label: '商家资质', icon: 'shield' },
   { to: '/catalog', label: '商品管理', icon: 'box' },
   { to: '/categories', label: '商品分类', icon: 'tag' },
@@ -26,6 +33,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean; badge?:
 
 export const AdminLayout = () => {
   const { user, logout } = useApp()
+  const location = useLocation()
   const navigate = useNavigate()
   const [unread, setUnread] = useState(0)
 
@@ -58,7 +66,7 @@ export const AdminLayout = () => {
 
         <nav className="admin-nav">
           {links.map((link) => {
-            const key = link.to.replace(/^\//, '')
+            const key = moduleForPath(link.to)
             const denied = Boolean(user?.permissions?.length && key && !user.permissions.includes(key))
             return (
               <NavLink
@@ -102,7 +110,14 @@ export const AdminLayout = () => {
       </aside>
 
       <div className="admin-main">
-        <Outlet />
+        {user?.permissions?.length && moduleForPath(location.pathname) && !user.permissions.includes(moduleForPath(location.pathname)) ? (
+          <div className="admin-page">
+            <h1>无权限访问</h1>
+            <p className="muted">当前账号没有该模块权限，请联系超级管理员调整。</p>
+          </div>
+        ) : (
+          <Outlet />
+        )}
       </div>
     </div>
   )
