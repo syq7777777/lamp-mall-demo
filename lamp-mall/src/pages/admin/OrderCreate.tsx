@@ -10,6 +10,7 @@ export const AdminOrderCreate = () => {
   const navigate = useNavigate()
   const [catalog, setCatalog] = useState<AdminCatalogRow[]>([])
   const [merchants, setMerchants] = useState<Merchant[]>([])
+  const [customers, setCustomers] = useState<api.CustomerRow[]>([])
   const [form, setForm] = useState({
     merchantId: '', spuId: '', skuId: '', qty: '1', price: '', photo: '',
     customerName: '', customerPhone: '', customerAddress: '', serviceName: '', note: '',
@@ -17,13 +18,15 @@ export const AdminOrderCreate = () => {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    Promise.all([api.listAdminCatalog(), api.listAdminMerchants()]).then(([rows, ms]) => {
+    Promise.all([api.listAdminCatalog(), api.listAdminMerchants(), api.listCustomers()]).then(([rows, ms, cs]) => {
       setCatalog(rows.filter((r) => !r.spu.recycled))
       setMerchants(ms)
+      setCustomers(cs)
     }).catch((e) => toast(errorMessage(e), 'error'))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const spu = catalog.find((r) => r.spu.id === form.spuId)?.spu
+  const knownCustomer = customers.find((c) => c.user.phone === form.customerPhone.trim())
   const submit = async () => {
     setBusy(true)
     try {
@@ -61,7 +64,7 @@ export const AdminOrderCreate = () => {
           <div className="field"><label>最终价格</label><input className="input" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
         </div>
         <div className="field"><label>客户名称</label><input className="input" value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} /></div>
-        <div className="field"><label>客户电话</label><input className="input" value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} /></div>
+        <div className="field"><label>客户电话</label><input className="input" value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} /><p className="tiny muted">{knownCustomer ? `已匹配客户：${knownCustomer.user.name}（${knownCustomer.orderCount} 笔订单）` : form.customerPhone.trim().length >= 11 ? '该手机号尚未注册，客户需先用同一手机号注册才能看到订单。' : '请输入 11 位手机号'}</p></div>
         <div className="field"><label>客户地址</label><input className="input" value={form.customerAddress} onChange={(e) => setForm({ ...form, customerAddress: e.target.value })} /></div>
         <div className="field"><label>对接客服</label><input className="input" value={form.serviceName} onChange={(e) => setForm({ ...form, serviceName: e.target.value })} /></div>
         <div className="field"><label>订单备注</label><input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
