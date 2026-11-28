@@ -8,7 +8,8 @@ import { errorMessage, useApp } from '../../state/AppContext'
 import type { OrderStatus } from '../../types'
 
 export const AdminDashboard = () => {
-  const { toast } = useApp()
+  const { toast, user } = useApp()
+  const can = (key: string) => !user?.permissions?.length || user.permissions.includes(key)
   const [stats, setStats] = useState<api.AdminStats | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -28,7 +29,7 @@ export const AdminDashboard = () => {
     { label: '商品待审核', count: stats.pendingProducts, to: '/products', icon: 'box' as const },
     { label: '报价待审核', count: stats.pendingOffers, to: '/offers', icon: 'tag' as const },
     { label: '异常/进行中订单', count: stats.pendingExceptions, to: '/orders', icon: 'receipt' as const },
-  ]
+  ].filter((item) => can(item.to.replace(/^\//, '')))
 
   return (
     <div className="admin-page">
@@ -38,12 +39,12 @@ export const AdminDashboard = () => {
           <p>平台关键审核队列、交易与账号概况；所有审核动作都会写入审计日志。</p>
         </div>
         <div className="row">
-          <Link to="/audit" className="btn btn-ghost">
+          {can('audit') ? <Link to="/audit" className="btn btn-ghost">
             <Icon name="file" size={16} /> 审计日志
-          </Link>
-          <Link to="/merchants" className="btn btn-primary">
+          </Link> : null}
+          {can('merchants') ? <Link to="/merchants" className="btn btn-primary">
             <Icon name="shield" size={16} /> 开始审核
-          </Link>
+          </Link> : null}
         </div>
       </header>
 
