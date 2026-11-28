@@ -2059,7 +2059,7 @@ export async function listProcurements(): Promise<ProcurementRow[]> {
 
 export async function markProcurementPurchased(id: string, receipt: string): Promise<Order> {
   await latency()
-  requireAdmin()
+  const admin = requireAdmin()
   if (!receipt.trim()) throw new ApiError('VALIDATION_ERROR', '请填写收据单地址')
   const db = readDB()
   const order = db.orders.find((o) => o.id === id)
@@ -2067,6 +2067,15 @@ export async function markProcurementPurchased(id: string, receipt: string): Pro
   order.procurementStatus = 'purchased'
   order.procurementReceipt = receipt.trim()
   order.updatedAt = nowIso()
+  audit(db, admin, {
+    action: '采购到货',
+    targetType: 'order',
+    targetId: order.id,
+    targetLabel: order.no,
+    before: '待采购',
+    after: '已采购',
+    note: receipt.trim(),
+  })
   writeDB(db)
   return order
 }
