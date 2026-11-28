@@ -40,7 +40,7 @@
       <view class="card-title">收货信息</view>
       <view class="kv"><text class="kv-key">收货人</text><text class="kv-val">{{order.address.receiver}} {{order.address.phone}}</text><button class="mini-btn" size="mini" bindtap="callCustomer">拨打</button></view>
       <view class="kv"><text class="kv-key">地址</text><text class="kv-val">{{order.address.region}} {{order.address.detail}}</text></view>
-      <view class="kv"><text class="kv-key">支付</text><text class="kv-val">{{order.paymentLabel || '未支付'}}</text></view>
+      <view class="kv"><text class="kv-key">支付</text><text class="kv-val">{{order.paymentLabel || (order.source === 'admin' ? '无需在线支付 · 平台代客建单' : '未支付')}}</text></view>
       <view class="kv" wx:if="{{order.paymentTime}}"><text class="kv-key">支付时间</text><text class="kv-val">{{order.paymentTime}}</text></view>
       <view class="kv" wx:if="{{order.ship}}"><text class="kv-key">物流</text><text class="kv-val">{{order.ship.carrier}} {{order.ship.trackingNo}}</text></view>
       <view class="voucher" wx:if="{{order.ship.voucher}}">
