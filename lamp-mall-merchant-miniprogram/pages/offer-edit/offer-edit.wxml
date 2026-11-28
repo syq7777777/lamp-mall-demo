@@ -31,6 +31,11 @@
         <input class="input" value="{{form.note}}" data-field="note" bindinput="onField" placeholder="交期、材质、定制说明" placeholder-class="placeholder" />
       </view>
       <view class="field">
+        <text class="field-label">报价图片（可选）</text>
+        <input class="input" value="{{form.image}}" data-field="image" bindinput="onField" placeholder="云文件 ID 或图片地址" placeholder-class="placeholder" />
+        <button class="btn btn-ghost" bindtap="chooseImage">上传报价图片</button>
+      </view>
+      <view class="field">
         <text class="field-label">状态</text>
         <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="onStatus">
           <view class="picker-value">{{statuses[statusIndex].label}}</view>

@@ -28,6 +28,7 @@ Page({
       validTo: today(30),
       status: 'active',
       note: '',
+      image: '',
     },
   },
 
@@ -66,6 +67,7 @@ Page({
             validTo: offer.validTo || today(30),
             status: offer.status || 'active',
             note: offer.note || '',
+            image: offer.image || '',
           },
         })
       })
@@ -89,6 +91,29 @@ Page({
     this.setData({ statusIndex: index, 'form.status': STATUSES[index].value })
   },
 
+  chooseImage() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      success: async (res) => {
+        const path = res.tempFiles[0].tempFilePath
+        if (!wx.cloud || !wx.cloud.uploadFile) {
+          this.setData({ 'form.image': path })
+          return
+        }
+        try {
+          const uploaded = await wx.cloud.uploadFile({
+            cloudPath: `offers/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`,
+            filePath: path,
+          })
+          this.setData({ 'form.image': uploaded.fileID })
+        } catch (e) {
+          this.setData({ 'form.image': path })
+        }
+      },
+    })
+  },
+
   async save() {
     if (this.data.saving) return
     const form = this.data.form
@@ -104,6 +129,7 @@ Page({
         validTo: form.validTo,
         status: STATUSES[this.data.statusIndex].value,
         note: form.note || '',
+        image: form.image || '',
       })
       wx.showToast({ title: '已保存', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 500)
