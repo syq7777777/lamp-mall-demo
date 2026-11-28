@@ -52,11 +52,16 @@ npm start
 云函数源码在 `lamp-mall-miniprogram/cloudfunctions/mall/`，需要用微信开发者工具或 CLI 部署到顾客端云环境：
 
 ```bash
+cd lamp-mall-miniprogram/cloudfunctions/mall
+npm install --omit=dev
+cd ../../..
 wechatide -c <clientName> cloud_fn_deploy \
   --appid wx2c749139b961f846 \
   --env cloud1-d2gcyqijw756569b5 \
   --path ./lamp-mall-miniprogram/cloudfunctions/mall
 ```
+
+先本地安装 `wx-server-sdk` 再部署，避免云端出现 `Cannot find module 'wx-server-sdk'`。`node_modules` 不提交 GitHub。
 
 部署时开发者工具会弹确认，确认后新代码才生效。只改小程序页面不需要部署云函数；改 `cloudfunctions/mall/index.js` 必须重新部署。
 
