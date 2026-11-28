@@ -44,7 +44,12 @@ Page({
   async load() {
     this.setData({ loading: true })
     try {
-      const orders = (await api.listOrders()).map((order) => localizeOrder(order, this.data.lang))
+      const orders = (await api.listOrders()).map((order) => {
+        const localized = localizeOrder(order, this.data.lang)
+        return Object.assign({}, localized, {
+          reviewable: (order.items || []).some((item) => !item.reviewed),
+        })
+      })
       this.setData({ orders, loading: false })
       this.applyTab()
     } catch (e) {
