@@ -185,3 +185,5 @@ page {
 
 .agreement-link { color: #c47c22; }
 
+
+.hint { margin-top: 8rpx; font-size: 22rpx; color: #8f8478; }
