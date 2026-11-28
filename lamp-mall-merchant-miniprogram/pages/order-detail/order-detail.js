@@ -39,6 +39,11 @@ Page({
       })
   },
 
+  callCustomer() {
+    const phone = this.data.order && this.data.order.address && this.data.order.address.phone
+    if (phone) wx.makePhoneCall({ phoneNumber: phone })
+  },
+
   previewVoucher() {
     if (this.data.order && this.data.order.ship && this.data.order.ship.voucher) {
       wx.previewImage({ urls: [this.data.order.ship.voucher] })
