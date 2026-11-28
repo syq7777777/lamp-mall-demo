@@ -47,6 +47,23 @@ npm start
 3. 云函数 `cloudfunctions/mall` 部署在顾客端云环境。
 4. 顾客端 AppID：`wx2c749139b961f846`；商家端 AppID：`wx104ced6e665bd1f6`。
 
+### 云函数部署
+
+云函数源码在 `lamp-mall-miniprogram/cloudfunctions/mall/`，需要用微信开发者工具或 CLI 部署到顾客端云环境：
+
+```bash
+wechatide -c <clientName> cloud_fn_deploy \
+  --appid wx2c749139b961f846 \
+  --env cloud1-d2gcyqijw756569b5 \
+  --path ./lamp-mall-miniprogram/cloudfunctions/mall
+```
+
+部署时开发者工具会弹确认，确认后新代码才生效。只改小程序页面不需要部署云函数；改 `cloudfunctions/mall/index.js` 必须重新部署。
+
+### 真机预览
+
+在微信开发者工具中打开对应小程序，生成预览二维码后用微信扫码。顾客端和商家端是两个独立 AppID，不要扫错项目。
+
 ## 演示账号
 
 - 顾客：`13800000001 / 123456`
