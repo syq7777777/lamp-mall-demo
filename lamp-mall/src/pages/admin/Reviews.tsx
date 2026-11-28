@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api'
 import type { Review } from '../../types'
 import { Icon } from '../../components/Icon'
-import { Empty, Loading } from '../../components/ui'
+import { Empty, Loading, Modal } from '../../components/ui'
 import { dateTime, stars } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
@@ -15,6 +15,8 @@ export const AdminReviews = () => {
   const [active, setActive] = useState<api.AdminReviewRow | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [replyTarget, setReplyTarget] = useState<api.AdminReviewRow | null>(null)
+  const [replyText, setReplyText] = useState('')
 
   const load = () => {
     setLoading(true)
@@ -44,6 +46,19 @@ export const AdminReviews = () => {
       toast(errorMessage(err), 'error')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const saveReply = async () => {
+    if (!replyTarget || !replyText.trim()) return
+    try {
+      await api.replyReview(replyTarget.review.id, replyText)
+      toast('回复已保存', 'success')
+      setReplyTarget(null)
+      setReplyText('')
+      load()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
     }
   }
 
@@ -99,12 +114,8 @@ export const AdminReviews = () => {
                       <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => {
-                          const reply = window.prompt('回复内容', row.review.reply || '')
-                          if (!reply || !reply.trim()) return
-                          void api
-                            .replyReview(row.review.id, reply)
-                            .then(() => { toast('回复已保存', 'success'); load() })
-                            .catch((err) => toast(errorMessage(err), 'error'))
+                          setReplyTarget(row)
+                          setReplyText(row.review.reply || '')
                         }}
                       >
                         回复
@@ -191,6 +202,31 @@ export const AdminReviews = () => {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {replyTarget ? (
+        <Modal
+          title="回复商品评价"
+          onClose={() => setReplyTarget(null)}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setReplyTarget(null)}>取消</button>
+              <button className="btn btn-primary" onClick={() => void saveReply()}>保存回复</button>
+            </>
+          }
+        >
+          <div className="field">
+            <label htmlFor="review-reply-text">回复内容</label>
+            <textarea
+              id="review-reply-text"
+              className="textarea"
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder="回复顾客的评价"
+            />
+          </div>
+          <p className="tiny muted">顾客商品详情会显示这条回复。</p>
+        </Modal>
       ) : null}
     </div>
   )
