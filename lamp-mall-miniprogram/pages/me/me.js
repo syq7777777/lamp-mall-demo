@@ -128,8 +128,10 @@ Page({
   removeAddress(e) {
     const id = e.currentTarget.dataset.id
     wx.showModal({
-      title: '删除地址？',
-      content: '删除后不影响历史订单的收货信息。',
+      title: this.data.lang === 'en' ? 'Delete this address?' : '删除地址？',
+      content: this.data.lang === 'en' ? 'Existing order delivery records will not be affected.' : '删除后不影响历史订单的收货信息。',
+      confirmText: this.data.lang === 'en' ? 'Delete' : '删除',
+      cancelText: this.data.lang === 'en' ? 'Cancel' : '取消',
       success: async (res) => {
         if (!res.confirm) return
         try {
@@ -160,8 +162,10 @@ Page({
 
   reset() {
     wx.showModal({
-      title: '重置演示数据？',
-      content: '会恢复初始商品、报价与订单，并退出登录。',
+      title: this.data.lang === 'en' ? 'Reset demo data?' : '重置演示数据？',
+      content: this.data.lang === 'en' ? 'This restores seed products, quotes and orders, and signs you out.' : '会恢复初始商品、报价与订单，并退出登录。',
+      confirmText: this.data.lang === 'en' ? 'Reset' : '重置',
+      cancelText: this.data.lang === 'en' ? 'Cancel' : '取消',
       success: (res) => {
         if (!res.confirm) return
         api.resetDemoData()
