@@ -1980,7 +1980,7 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
   const order: Order = {
     id: uid('ord'),
     no: `LM${at.slice(0, 10).replace(/-/g, '')}${String(db.orders.length + 1).padStart(4, '0')}`,
-    customerId: `admin-${input.customerPhone}`,
+    customerId: `phone-${input.customerPhone.trim()}`,
     customerName: input.customerName.trim(),
     customerPhone: input.customerPhone.trim(),
     merchantId: merchant.id,
