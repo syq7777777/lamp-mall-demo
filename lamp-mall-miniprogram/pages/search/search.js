@@ -83,7 +83,7 @@ Page({
       this.setData({ products: products || [], loading: false })
     } catch (e) {
       this.setData({ loading: false })
-      wx.showToast({ title: e.message || '搜索失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Search failed' : (e.message || '搜索失败'), icon: 'none' })
     }
   },
 

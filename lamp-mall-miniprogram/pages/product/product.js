@@ -88,7 +88,7 @@ Page({
       this.syncSku(0)
     } catch (e) {
       this.setData({ loading: false })
-      wx.showToast({ title: e.message || '加载失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load product' : (e.message || '加载失败'), icon: 'none' })
     }
   },
 

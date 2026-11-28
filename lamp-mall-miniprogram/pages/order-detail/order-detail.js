@@ -44,7 +44,7 @@ Page({
       this.setData({ order, reviewItem, loading: false })
     } catch (e) {
       this.setData({ loading: false })
-      wx.showToast({ title: e.message || '订单读取失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load order' : (e.message || '订单读取失败'), icon: 'none' })
     }
   },
 
@@ -59,7 +59,7 @@ Page({
           wx.showToast({ title: '订单已取消', icon: 'success' })
           this.load()
         } catch (e) {
-          wx.showToast({ title: e.message || '取消失败', icon: 'none' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Cancel failed' : (e.message || '取消失败'), icon: 'none' })
         }
       },
     })
@@ -76,7 +76,7 @@ Page({
           wx.showToast({ title: '已确认收货', icon: 'success' })
           this.load()
         } catch (e) {
-          wx.showToast({ title: e.message || '操作失败', icon: 'none' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Operation failed' : (e.message || '操作失败'), icon: 'none' })
         }
       },
     })
@@ -107,7 +107,7 @@ Page({
       this.load()
     } catch (e) {
       this.setData({ submitting: false })
-      wx.showToast({ title: e.message || '评价失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Review failed' : (e.message || '评价失败'), icon: 'none' })
     }
   },
 
