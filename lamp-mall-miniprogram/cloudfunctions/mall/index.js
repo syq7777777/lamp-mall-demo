@@ -298,6 +298,13 @@ async function requireMerchant(token, allowPending) {
     session = null
   }
   if (!session || session.expiresAt < Date.now()) throw new Error('登录已过期，请重新登录')
+  try {
+    await db.collection('merchant_sessions').doc(token).update({
+      data: { expiresAt: Date.now() + 30 * 24 * 3600 * 1000 },
+    })
+  } catch (e) {
+    // 会话续期失败不阻断当前请求
+  }
   const merchant = (await allDocs('merchants')).find((m) => m.id === session.merchantId)
   if (!merchant) throw new Error('商家档案不存在')
   if (!allowPending && merchant.status !== 'approved') throw new Error('商家资质未通过审核，暂时不能进入工作台')
@@ -828,7 +835,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       })
       const newToken = 'mt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
       await db.collection('merchant_sessions').doc(newToken).set({
-        data: { merchantId, createdAt: at, expiresAt: Date.now() + 24 * 3600 * 1000 },
+        data: { merchantId, createdAt: at, expiresAt: Date.now() + 30 * 24 * 3600 * 1000 },
       })
       return { token: newToken, merchantId, merchantName: shopName, contactName: legalPerson, status: 'pending' }
     }
@@ -851,7 +858,7 @@ async function handle(action, payload, openid, customerPhone, token) {
         data: {
           merchantId: merchant.id,
           createdAt: nowIso(),
-          expiresAt: Date.now() + 24 * 3600 * 1000,
+          expiresAt: Date.now() + 30 * 24 * 3600 * 1000,
         },
       })
       return {

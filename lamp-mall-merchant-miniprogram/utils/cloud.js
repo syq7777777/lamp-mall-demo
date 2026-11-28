@@ -5,6 +5,25 @@ const USER_KEY = 'lumina.mp.merchant.user.v1'
 
 let instance = null
 let ready = null
+let redirecting = false
+
+function handleExpired(message) {
+  if (redirecting) return
+  redirecting = true
+  clearSession()
+  wx.showModal({
+    title: '登录已过期',
+    content: message || '登录已过期，请重新登录',
+    showCancel: false,
+    confirmText: '重新登录',
+    success: () => {
+      wx.reLaunch({ url: '/pages/login/login' })
+    },
+    complete: () => {
+      redirecting = false
+    },
+  })
+}
 
 function getToken() {
   try {
@@ -72,6 +91,7 @@ function call(action, payload) {
             if (!result || !result.ok) {
               const err = new Error((result && result.message) || '云端服务暂不可用')
               err.code = (result && result.code) || 'CLOUD_ERROR'
+              if (err.message.indexOf('登录已过期') >= 0) handleExpired(err.message)
               reject(err)
               return
             }
