@@ -32,7 +32,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean; badge?:
 ]
 
 export const AdminLayout = () => {
-  const { user, logout } = useApp()
+  const { user, logout, toast } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
   const [unread, setUnread] = useState(0)
@@ -74,7 +74,7 @@ export const AdminLayout = () => {
                 to={link.to}
                 end={link.end}
                 onClick={(e) => {
-                  if (denied) e.preventDefault()
+                  if (denied) { e.preventDefault(); toast('当前账号没有该模块权限', 'error') }
                 }}
                 className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''} ${denied ? 'disabled' : ''}`}
               >
