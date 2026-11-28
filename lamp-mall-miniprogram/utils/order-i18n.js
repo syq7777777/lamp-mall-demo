@@ -1,3 +1,5 @@
+const { localizeTitle, localizeBrand } = require('./content-i18n')
+
 const EN = {
   pending_payment: { label: 'Unpaid', hint: 'The platform is confirming your order.' },
   pending_confirm: { label: 'To confirm', hint: 'Waiting for the merchant to confirm.' },
@@ -46,6 +48,11 @@ function localizeOrder(order, lang) {
     statusHint: meta ? meta.hint : order.statusHint,
     paymentLabel: order.paymentLabel ? (/微信|支付/.test(order.paymentLabel) ? 'WeChat Pay' : 'Platform payment') : '',
     cancelReason: order.cancelReason ? 'Order cancelled' : order.cancelReason,
+    merchantName: localizeBrand(order.merchantName, lang),
+    items: (order.items || []).map((item) => Object.assign({}, item, {
+      title: localizeTitle(item.title, lang),
+      merchantName: localizeBrand(item.merchantName, lang),
+    })),
     timelineView,
   })
 }

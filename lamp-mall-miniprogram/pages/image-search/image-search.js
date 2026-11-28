@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const { featureFromPixels, compare } = require('../../utils/image-features')
+const { localizeTitle } = require('../../utils/content-i18n')
 
 Page({
   data: {
@@ -96,6 +97,7 @@ Page({
         return Object.assign({}, h, {
           score: score,
           scoreText: Math.round(score * 100) + '%',
+          title: localizeTitle(h.title, this.data.lang),
           reason: this.data.lang === 'en' ? 'Visual match by color and outline' : '按颜色与轮廓匹配的相似款',
         })
       })

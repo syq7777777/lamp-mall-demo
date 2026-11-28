@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const fmt = require('../../utils/format')
+const { localizeSpu } = require('../../utils/content-i18n')
 
 Page({
   data: {
@@ -64,8 +65,9 @@ Page({
       }
       const spaceMap = { 客厅: 'Living room', 卧室: 'Bedroom', 餐厅: 'Dining room', 书房: 'Study', 玄关: 'Entryway', 户外: 'Outdoor' }
       const styleMap = { 现代简约: 'Modern minimal', 轻奢: 'Light luxury', 北欧: 'Nordic', 日式: 'Japanese', 工业风: 'Industrial' }
+      const localizedSpu = localizeSpu(data.spu, this.data.lang)
       this.setData({
-        product: Object.assign({}, data.spu, {
+        product: Object.assign({}, localizedSpu, {
           reviews,
           spaceText: this.data.lang === 'en' ? (spaceMap[data.spu.space] || data.spu.space) : data.spu.space,
           styleText: this.data.lang === 'en' ? (styleMap[data.spu.style] || data.spu.style) : data.spu.style,

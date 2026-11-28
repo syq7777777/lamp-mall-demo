@@ -5,7 +5,7 @@
   </view>
   <view class="body">
     <view class="meta">{{spaceText}} · {{styleText}}</view>
-    <view class="title">{{product.title}}</view>
+    <view class="title">{{titleText || product.title}}</view>
     <view class="foot">
       <view class="price">
         <text class="symbol">¥</text>{{product.platformPriceText || product.minPriceText}}<text class="range" wx:if="{{!product.platformPriceText && product.maxPrice > product.minPrice}}">–{{product.maxPriceText}}</text>
