@@ -12,3 +12,5 @@ deploy/*.zip
 !.env.example
 *.pem
 *.key
+
+settings-backup.json
