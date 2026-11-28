@@ -156,6 +156,36 @@ const EN_TO_ZH = {
   linear: '线性',
 }
 
+const MATERIALS = {
+  '铝合金': 'Aluminium',
+  '压铸铝': 'Die-cast aluminium',
+  '玻璃 + 铜': 'Glass + brass',
+  'ABS + 亚克力': 'ABS + acrylic',
+  '亚克力': 'Acrylic',
+  '实心黄铜': 'Solid brass',
+  '黄铜': 'Brass',
+  '布艺': 'Fabric',
+  '藤编': 'Rattan',
+  '钢': 'Steel',
+  '木质': 'Wood',
+  '陶瓷': 'Ceramic',
+  '水泥': 'Concrete',
+}
+
+function localizeSkuLabel(label, lang) {
+  if (!label || lang !== 'en') return label
+  let out = label
+  Object.keys(MATERIALS).forEach((key) => {
+    out = out.split(key).join(MATERIALS[key])
+  })
+  return out
+}
+
+function localizeMaterial(material, lang) {
+  if (!material || lang !== 'en') return material
+  return MATERIALS[material] || material
+}
+
 function mapSearchKeyword(keyword, lang) {
   if (!keyword || lang !== 'en') return keyword
   const lower = keyword.toLowerCase()
@@ -164,4 +194,4 @@ function mapSearchKeyword(keyword, lang) {
   return keys.map((key) => EN_TO_ZH[key]).join(' ')
 }
 
-module.exports = { localizeSpu, localizeTitle, localizeBrand, mapSearchKeyword }
+module.exports = { localizeSpu, localizeTitle, localizeBrand, localizeSkuLabel, localizeMaterial, mapSearchKeyword }

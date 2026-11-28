@@ -1,6 +1,6 @@
 const api = require('../../utils/api')
 const fmt = require('../../utils/format')
-const { localizeSpu } = require('../../utils/content-i18n')
+const { localizeSpu, localizeSkuLabel, localizeMaterial } = require('../../utils/content-i18n')
 
 Page({
   data: {
@@ -43,6 +43,8 @@ Page({
       const skus = data.skus.map((s, index) =>
         Object.assign({}, s, {
           idx: index,
+          labelText: localizeSkuLabel(s.sku.label, this.data.lang),
+          materialText: localizeMaterial(s.sku.spec && s.sku.spec.material, this.data.lang),
           minPriceText: fmt.money(s.minPrice),
           maxPriceText: fmt.money(s.maxPrice),
           offers: s.offers.map((o) =>

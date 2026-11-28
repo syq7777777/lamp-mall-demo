@@ -28,7 +28,7 @@
       <view class="card-title">{{lang === 'en' ? 'Choose spec' : '选择规格'}}</view>
       <view class="sku-list">
         <view class="sku-chip {{skuIndex === index ? 'on' : ''}}" wx:for="{{skus}}" wx:key="idx" data-index="{{index}}" bindtap="pickSku">
-          <text class="sku-label">{{item.sku.label}}</text>
+          <text class="sku-label">{{item.labelText || item.sku.label}}</text>
           <text class="sku-price">¥{{item.minPriceText}} {{lang === 'en' ? 'from' : '起'}}</text>
         </view>
       </view>
@@ -38,7 +38,7 @@
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Power' : '功率'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.power}}</text></view>
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Color temp' : '色温'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.colorTemp}}</text></view>
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Size' : '尺寸'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.size}}</text></view>
-        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Material' : '材质'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.material}}</text></view>
+        <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Material' : '材质'}}</text><text class="spec-val">{{skus[skuIndex].materialText || skus[skuIndex].sku.spec.material}}</text></view>
       </view>
     </view>
 
