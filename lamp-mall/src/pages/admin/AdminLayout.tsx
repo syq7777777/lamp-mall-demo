@@ -76,7 +76,7 @@ export const AdminLayout = () => {
                 onClick={(e) => {
                   if (denied) { e.preventDefault(); toast('当前账号没有该模块权限', 'error') }
                 }}
-                className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''} ${denied ? 'disabled' : ''}`}
+                className={({ isActive }) => `admin-nav-item ${isActive && !denied ? 'active' : ''} ${denied ? 'disabled' : ''}`}
               >
                 <Icon name={link.icon} size={18} />
                 <span>{link.label}</span>
