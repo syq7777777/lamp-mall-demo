@@ -20,6 +20,8 @@ Page({
     if (api.currentUser()) this.leave()
   },
 
+  pick(zh, en) { return this.data.lang === 'en' ? en : zh },
+
   onPhone(e) {
     this.setData({ phone: e.detail.value, error: '' })
   },
@@ -54,29 +56,29 @@ Page({
 
   async submitRegister() {
     if (this.data.busy) return
-    if (!this.data.phone || !this.data.password) return this.setData({ error: '请输入手机号和密码' })
-    if (this.data.password !== this.data.password2) return this.setData({ error: '两次密码不一致' })
+    if (!this.data.phone || !this.data.password) return this.setData({ error: this.pick('请输入手机号和密码', 'Enter phone and password') })
+    if (this.data.password !== this.data.password2) return this.setData({ error: this.pick('两次密码不一致', 'Passwords do not match') })
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.register(this.data.phone.trim(), this.data.password, this.data.code.trim())
-      wx.showToast({ title: '注册成功', icon: 'success' })
+      wx.showToast({ title: this.pick('注册成功', 'Registered'), icon: 'success' })
       setTimeout(() => this.leave(), 500)
       return user
     } catch (e) {
-      this.setData({ busy: false, error: e.message || '注册失败' })
+      this.setData({ busy: false, error: e.message || this.pick('注册失败', 'Registration failed') })
     }
   },
 
   async submitForgot() {
     if (this.data.busy) return
-    if (!this.data.phone || !this.data.password) return this.setData({ error: '请输入手机号和新密码' })
+    if (!this.data.phone || !this.data.password) return this.setData({ error: this.pick('请输入手机号和新密码', 'Enter phone and new password') })
     this.setData({ busy: true, error: '' })
     try {
       await api.resetPassword(this.data.phone.trim(), this.data.password, this.data.code.trim())
-      wx.showToast({ title: '密码已重置', icon: 'success' })
+      wx.showToast({ title: this.pick('密码已重置', 'Password reset'), icon: 'success' })
       this.setData({ busy: false, mode: 'login' })
     } catch (e) {
-      this.setData({ busy: false, error: e.message || '重置失败' })
+      this.setData({ busy: false, error: e.message || this.pick('重置失败', 'Reset failed') })
     }
   },
 
@@ -95,10 +97,10 @@ Page({
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.login()
-      wx.showToast({ title: '欢迎，' + user.name, icon: 'success' })
+      wx.showToast({ title: this.pick('欢迎，', 'Welcome, ') + user.name, icon: 'success' })
       setTimeout(() => this.leave(), 500)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || '登录失败' })
+      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
     }
   },
 
@@ -107,16 +109,16 @@ Page({
     const phone = this.data.phone.trim()
     const password = this.data.password
     if (!phone || !password) {
-      this.setData({ error: '请输入手机号与密码' })
+      this.setData({ error: this.pick('请输入手机号与密码', 'Enter phone and password') })
       return
     }
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.loginByPhone(phone, password)
-      wx.showToast({ title: '欢迎回来，' + user.name, icon: 'success' })
+      wx.showToast({ title: this.pick('欢迎回来，', 'Welcome back, ') + user.name, icon: 'success' })
       setTimeout(() => this.leave(), 450)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || '登录失败' })
+      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
     }
   },
 
@@ -127,10 +129,10 @@ Page({
       const phone = phoneValue || this.data.phone.trim()
       const password = passwordValue || this.data.password
       await api.login(phone, password)
-      wx.showToast({ title: '欢迎回来', icon: 'success' })
+      wx.showToast({ title: this.pick('欢迎回来', 'Welcome back'), icon: 'success' })
       setTimeout(() => this.leave(), 450)
     } catch (e) {
-      this.setData({ busy: false, error: e.message || '登录失败' })
+      this.setData({ busy: false, error: e.message || this.pick('登录失败', 'Sign-in failed') })
     }
   },
 
