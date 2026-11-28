@@ -21,7 +21,6 @@ Page({
         if (o.status === 'pending_ship') items.push({ id: 'ord-' + o.id, type: 'order', title: `新订单待发货：${o.no}`, note: o.items[0] ? o.items[0].title : '', status: '待发货' })
       })
       this.setData({ items, loading: false })
-      wx.setStorageSync('lumina.merchantRead', items.map((item) => item.id))
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: e.message || '加载失败', icon: 'none' })
@@ -31,6 +30,10 @@ Page({
   openItem(e) {
     const item = this.data.items[Number(e.currentTarget.dataset.index)]
     if (!item) return
+    const read = wx.getStorageSync('lumina.merchantRead') || []
+    if (read.indexOf(item.id) < 0) {
+      wx.setStorageSync('lumina.merchantRead', read.concat([item.id]))
+    }
     if (item.type === 'order') wx.navigateTo({ url: '/pages/order-detail/order-detail?id=' + item.id.slice(4) })
     else wx.navigateTo({ url: '/pages/offers/offers' })
   },
