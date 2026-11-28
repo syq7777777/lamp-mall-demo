@@ -2039,7 +2039,7 @@ export async function listProcurements(): Promise<ProcurementRow[]> {
   requireAdmin()
   const db = readDB()
   return db.orders
-    .filter((o) => o.source === 'admin')
+    .filter((o) => o.source === 'admin' && o.status !== 'cancelled')
     .map((order) => ({
       order,
       merchant: db.merchants.find((m) => m.id === order.merchantId) || null,
