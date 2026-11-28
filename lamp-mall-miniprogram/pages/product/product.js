@@ -25,7 +25,11 @@ Page({
   },
 
   onShow() {
-    this.setData({ logged: !!api.currentUser(), lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    const changed = lang !== this.data.lang
+    this.setData({ logged: !!api.currentUser(), lang }, () => {
+      if (changed) this.load()
+    })
   },
 
   async load() {
