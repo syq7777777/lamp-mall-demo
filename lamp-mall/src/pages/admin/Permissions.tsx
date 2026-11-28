@@ -5,7 +5,7 @@ import { Empty, Loading, Modal } from '../../components/ui'
 import { errorMessage, useApp } from '../../state/AppContext'
 
 export const AdminPermissions = () => {
-  const { toast } = useApp()
+  const { user, toast, refreshUser } = useApp()
   const [rows, setRows] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<User | null>(null)
@@ -31,6 +31,7 @@ export const AdminPermissions = () => {
     if (!editing) return
     try {
       await api.saveAdminPermissions(editing.id, checked, title)
+      if (user && editing.id === user.id) refreshUser()
       toast('权限已保存', 'success')
       setEditing(null)
       load()

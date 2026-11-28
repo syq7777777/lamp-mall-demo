@@ -23,6 +23,7 @@ interface AppState {
   ready: boolean
   login: (phone: string, password: string) => Promise<User>
   logout: () => Promise<void>
+  refreshUser: () => void
   toast: (text: string, kind?: ToastKind) => void
   toasts: ToastItem[]
   dismiss: (id: number) => void
@@ -64,9 +65,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     setUser(null)
   }, [])
 
+  const refreshUser = useCallback(() => {
+    setUser(api.currentUser())
+  }, [])
+
   const value = useMemo(
-    () => ({ user, ready, login, logout, toast, toasts, dismiss }),
-    [user, ready, login, logout, toast, toasts, dismiss],
+    () => ({ user, ready, login, logout, refreshUser, toast, toasts, dismiss }),
+    [user, ready, login, logout, refreshUser, toast, toasts, dismiss],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
