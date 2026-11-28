@@ -1835,8 +1835,9 @@ export async function createAdminAccount(input: {
 
 export async function saveAdminPermissions(id: string, permissions: string[], title?: string): Promise<User> {
   await latency()
-  requireAdmin()
+  const me = requireAdmin()
   if (!permissions.length) throw new ApiError('VALIDATION_ERROR', '至少选择一个权限模块')
+  if (id === me.id && !permissions.includes('users')) throw new ApiError('INVALID_STATE', '不能移除自己的权限管理权限')
   const db = readDB()
   const user = db.users.find((u) => u.id === id && u.role === 'admin')
   if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
