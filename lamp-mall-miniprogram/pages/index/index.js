@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const { localizeTitle } = require('../../utils/content-i18n')
 const navTitle = require('../../utils/nav-title')
 
 const spaces = [
@@ -62,12 +63,15 @@ Page({
       for (let i = 0; i < configured.length; i += 1) {
         if (configured[i].image) {
           hasConfiguredBanner = true
-          banners.push({ id: configured[i].id, image: configured[i].image, title: configured[i].link || '活动' })
+          const rawTitle = configured[i].link || ''
+          const isUrl = /^https?:\/\//i.test(rawTitle)
+          const fallbackTitle = this.data.lang === 'en' ? 'Featured' : '精选'
+          banners.push({ id: configured[i].id, image: configured[i].image, title: isUrl ? fallbackTitle : (localizeTitle(rawTitle, this.data.lang) || fallbackTitle) })
         }
       }
       if (!hasConfiguredBanner) {
         for (let i = 0; i < productList.length && i < 3; i += 1) {
-          banners.push({ id: productList[i].id, image: productList[i].image, title: productList[i].title })
+          banners.push({ id: productList[i].id, image: productList[i].image, title: localizeTitle(productList[i].title, this.data.lang) || productList[i].title })
         }
       }
       this.setData({
