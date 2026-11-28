@@ -92,7 +92,7 @@ export const AdminOrders = () => {
       <header className="admin-head">
         <div>
           <h1>订单管理</h1>
-          <p>查看全局订单状态，对异常订单做平台介入（取消并释放库存，已支付按模拟退款处理）。</p>
+          <p>查看全局订单状态，对异常订单做平台介入（取消并释放库存；如需退款按线下流程处理）。</p>
         </div>
         <div className="row">
           <input
@@ -202,7 +202,7 @@ export const AdminOrders = () => {
                   </div>
                 </dl>
 
-                <h4 className="review-subtitle">支付与收货</h4>
+                <h4 className="review-subtitle">履约与收货</h4>
                 <div className="kv-list" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
                   <div>
                     <dt>支付方式</dt>
