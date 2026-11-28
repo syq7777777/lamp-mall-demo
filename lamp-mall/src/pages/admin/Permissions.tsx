@@ -11,6 +11,9 @@ export const AdminPermissions = () => {
   const [editing, setEditing] = useState<User | null>(null)
   const [checked, setChecked] = useState<string[]>([])
   const [title, setTitle] = useState('')
+  const [createOpen, setCreateOpen] = useState(false)
+  const [newAccount, setNewAccount] = useState({ username: '', phone: '', name: '', password: '', title: '管理员' })
+  const [newChecked, setNewChecked] = useState<string[]>(api.PLATFORM_MODULES.map((m) => m.key))
 
   const load = () => {
     setLoading(true)
@@ -42,24 +45,18 @@ export const AdminPermissions = () => {
   }
 
   const create = async () => {
-    const username = window.prompt('账号名')
-    if (!username) return
-    const phone = window.prompt('手机号')
-    if (!phone) return
-    const name = window.prompt('姓名')
-    if (!name) return
-    const password = window.prompt('初始密码（至少 6 位）')
-    if (!password) return
     try {
       await api.createAdminAccount({
-        username,
-        phone,
-        name,
-        title: '管理员',
-        password,
-        permissions: api.PLATFORM_MODULES.map((m) => m.key),
+        username: newAccount.username,
+        phone: newAccount.phone,
+        name: newAccount.name,
+        title: newAccount.title || '管理员',
+        password: newAccount.password,
+        permissions: newChecked,
       })
       toast('管理账号已创建', 'success')
+      setCreateOpen(false)
+      setNewAccount({ username: '', phone: '', name: '', password: '', title: '管理员' })
       load()
     } catch (e) {
       toast(errorMessage(e), 'error')
@@ -70,7 +67,7 @@ export const AdminPermissions = () => {
     <div className="admin-page">
       <header className="admin-head"><div><h1>用户权限</h1><p>管理平台账号职务与可操作模块；未勾选的模块在侧边栏置灰。</p></div></header>
       <div className="row" style={{ marginBottom: 14 }}>
-        <button className="btn btn-primary" onClick={() => void create()}>新建权限账号</button>
+        <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>新建权限账号</button>
       </div>
       {loading ? <Loading text="正在读取账号" /> : rows.length ? (
         <div className="table-wrap"><table className="table">
@@ -95,6 +92,34 @@ export const AdminPermissions = () => {
           </label>
         ))}</div>
       </Modal> : null}
+      {createOpen ? (
+        <Modal
+          title="新建权限账号"
+          onClose={() => setCreateOpen(false)}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setCreateOpen(false)}>取消</button>
+              <button className="btn btn-primary" onClick={() => void create()}>创建账号</button>
+            </>
+          }
+        >
+          <div className="col" style={{ gap: 10 }}>
+            <div className="field"><label>账号名</label><input className="input" value={newAccount.username} onChange={(e) => setNewAccount({ ...newAccount, username: e.target.value })} /></div>
+            <div className="field"><label>手机号</label><input className="input" value={newAccount.phone} onChange={(e) => setNewAccount({ ...newAccount, phone: e.target.value })} /></div>
+            <div className="field"><label>姓名</label><input className="input" value={newAccount.name} onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })} /></div>
+            <div className="field"><label>初始密码（至少 6 位）</label><input className="input" type="password" value={newAccount.password} onChange={(e) => setNewAccount({ ...newAccount, password: e.target.value })} /></div>
+            <div className="field"><label>职务</label><input className="input" value={newAccount.title} onChange={(e) => setNewAccount({ ...newAccount, title: e.target.value })} /></div>
+            <div className="col" style={{ gap: 6 }}>
+              {api.PLATFORM_MODULES.map((m) => (
+                <label key={m.key} className="tiny" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input type="checkbox" checked={newChecked.includes(m.key)} onChange={() => setNewChecked((prev) => prev.includes(m.key) ? prev.filter((x) => x !== m.key) : [...prev, m.key])} />
+                  {m.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 }
