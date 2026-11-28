@@ -4,15 +4,15 @@
       <view class="brand-mark">灯</view>
       <view class="brand-text">
         <text class="brand-name">LUMINA</text>
-        <text class="brand-sub">灯具商城 · 顾客端</text>
+        <text class="brand-sub">{{lang === 'en' ? 'Lighting mall · Customer app' : '灯具商城 · 顾客端'}}</text>
       </view>
     </view>
 
     <view class="headline">
-      <text class="line">光，是家</text>
-      <text class="line">最后一件家具</text>
+      <text class="line">{{lang === 'en' ? 'Light is home' : '光，是家'}}</text>
+      <text class="line">{{lang === 'en' ? 'The last piece of furniture' : '最后一件家具'}}</text>
     </view>
-    <view class="sub">按空间、参数或一张图片找灯，比较不同商家的报价，在线支付并跟踪履约。</view>
+    <view class="sub">{{lang === 'en' ? 'Find lamps by space, specs or a photo, compare quotes from different merchants, and track fulfillment with customer service.' : '按空间、参数或一张图片找灯，比较不同商家的报价，联系客服咨询并跟踪履约。'}}</view>
   </view>
 
   <view class="panel">
@@ -61,9 +61,9 @@
     </block>
 
     <view class="quick" wx:if="{{!cloudMode}}" bindtap="quick">
-      <view class="quick-avatar">林</view>
+      <view class="quick-avatar">{{lang === 'en' ? 'L' : '林'}}</view>
       <view class="quick-main">
-        <text class="quick-name">演示账号 · 林小满</text>
+        <text class="quick-name">{{lang === 'en' ? 'Demo account · Lin Xiaoman' : '演示账号 · 林小满'}}</text>
         <text class="quick-phone">13800000001 / 123456</text>
       </view>
       <text class="quick-arrow">›</text>
