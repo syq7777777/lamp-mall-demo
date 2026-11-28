@@ -81,7 +81,7 @@ Page({
   async search(query) {
     try {
       const candidates = await api.getImageCandidates()
-      const scored = candidates
+      const scored = (candidates || [])
         .map((c) => {
           const result = compare(query, c.feature)
           return Object.assign({}, c, result)

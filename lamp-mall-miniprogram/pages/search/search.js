@@ -50,7 +50,7 @@ Page({
       sorts: lang === 'en' ? sortsEn : sorts,
     })
     api.getCategories().then((raw) => this.setData({
-      categories: raw.map((c) => Object.assign({}, c, {
+      categories: (raw || []).map((c) => Object.assign({}, c, {
         name: lang === 'en' ? (c.en || c.name) : c.name,
       })),
     }))
@@ -67,7 +67,7 @@ Page({
         colorTemp: this.data.colorTemp,
         sort: this.data.sort,
       })
-      this.setData({ products, loading: false })
+      this.setData({ products: products || [], loading: false })
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: e.message || '搜索失败', icon: 'none' })
