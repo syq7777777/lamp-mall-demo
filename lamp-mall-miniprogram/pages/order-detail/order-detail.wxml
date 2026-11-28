@@ -90,7 +90,11 @@
 
   <view class="action-bar" wx:if="{{order.status === 'pending_payment' || order.status === 'pending_confirm' || order.status === 'shipped'}}">
     <button class="btn btn-ghost" wx:if="{{order.status === 'pending_payment' || order.status === 'pending_confirm'}}" bindtap="cancel">{{lang === 'en' ? 'Cancel order' : '取消订单'}}</button>
+    <button class="btn btn-ghost" bindtap="goContact">{{lang === 'en' ? 'Contact service' : '联系客服'}}</button>
     <button class="btn btn-primary" wx:if="{{order.status === 'shipped'}}" bindtap="confirm">{{lang === 'en' ? 'Confirm receipt' : '确认收货'}}</button>
+  </view>
+  <view class="action-bar" wx:if="{{order.status === 'pending_ship'}}">
+    <button class="btn btn-ghost" bindtap="goContact">{{lang === 'en' ? 'Contact service' : '联系客服'}}</button>
   </view>
 </view>
 

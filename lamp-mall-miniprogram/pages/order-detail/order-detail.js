@@ -177,6 +177,10 @@ Page({
     return out
   },
 
+  goContact() {
+    wx.navigateTo({ url: '/pages/contact/contact' })
+  },
+
   removeMedia(e) {
     const { type, index } = e.currentTarget.dataset
     const key = type === 'video' ? 'videos' : 'images'
