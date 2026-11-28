@@ -10,6 +10,7 @@ export const AdminSettings = () => {
   const { toast } = useApp()
   const [settings, setSettings] = useState<PlatformSettings>({ customerBanners: [], merchantBanners: [], qrCodes: [], profitRate: 1.2 })
   const [uploading, setUploading] = useState(false)
+  const [formError, setFormError] = useState('')
 
   useEffect(() => {
     setSettings(api.getPlatformSettings())
@@ -34,11 +35,14 @@ export const AdminSettings = () => {
       toast('图片还在上传，请稍候再保存', 'error')
       return
     }
+    setFormError('')
     try {
       setSettings(await api.savePlatformSettings(settings))
       toast('设置已保存', 'success')
     } catch (e) {
-      toast(errorMessage(e), 'error')
+      const message = errorMessage(e)
+      setFormError(message)
+      toast(message, 'error')
     }
   }
 
@@ -111,7 +115,7 @@ export const AdminSettings = () => {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><div><h1>轮播图与客服二维码</h1><p>客户端/商家端轮播图各 1-6 张；微信客服二维码 1-6 个，二维码和客服名称必须成对。</p></div><button className="btn btn-primary" disabled={uploading} onClick={() => void save()}>{uploading ? '图片上传中…' : '保存设置'}</button></header>
+      <header className="admin-head"><div><h1>轮播图与客服二维码</h1><p>客户端/商家端轮播图各 1-6 张；微信客服二维码 1-6 个，二维码和客服名称必须成对。</p>{formError ? <p className="tiny" style={{ color: 'var(--red-600, #b42318)' }}>{formError}</p> : null}</div><button className="btn btn-primary" disabled={uploading} onClick={() => void save()}>{uploading ? '图片上传中…' : '保存设置'}</button></header>
       <div className="col" style={{ gap: 16 }}>
         <section className="panel">
           <h2 className="panel-title">利润率</h2>
