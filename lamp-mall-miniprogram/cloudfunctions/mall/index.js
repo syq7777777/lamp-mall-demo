@@ -542,7 +542,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (!spu || !offer) throw new Error('商品或报价不存在')
       let address
       try {
-        address = (await db.collection('addresses').doc(payload.addressId).get()).data
+        address = unwrapDoc((await db.collection('addresses').doc(payload.addressId).get()).data)
       } catch (e) {
         address = null
       }
@@ -754,7 +754,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (input.id) {
         let target
         try {
-          target = (await db.collection('addresses').doc(input.id).get()).data
+          target = unwrapDoc((await db.collection('addresses').doc(input.id).get()).data)
         } catch (e) {
           target = null
         }
@@ -791,7 +791,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await ensureReady()
       let target
       try {
-        target = (await db.collection('addresses').doc(payload.id).get()).data
+        target = unwrapDoc((await db.collection('addresses').doc(payload.id).get()).data)
       } catch (e) {
         target = null
       }
@@ -1238,7 +1238,7 @@ async function handle(action, payload, openid, customerPhone, token) {
     case 'merchantDeleteOffer': {
       const merchant = await requireMerchant(token)
       const id = String(payload.id || '')
-      const offer = unwrapDoc((await db.collection('offers').doc(id).get()).data)
+      const offer = unwrapDoc(unwrapDoc((await db.collection('offers').doc(id).get()).data))
       if (!offer || offer.merchantId !== merchant.id) throw new Error('无权删除该报价')
       const data = Object.assign({}, offer, { status: 'expired', deletedAt: nowIso() })
       delete data._id
