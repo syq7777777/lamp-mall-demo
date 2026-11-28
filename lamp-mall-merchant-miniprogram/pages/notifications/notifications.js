@@ -18,6 +18,7 @@ Page({
       })
       orders.forEach((o) => {
         if (o.status === 'pending_confirm') items.push({ id: 'ord-' + o.id, type: 'order', title: `新订单待确认：${o.no}`, note: o.items[0] ? o.items[0].title : '', status: '待处理' })
+        if (o.status === 'pending_ship') items.push({ id: 'ord-' + o.id, type: 'order', title: `新订单待发货：${o.no}`, note: o.items[0] ? o.items[0].title : '', status: '待发货' })
       })
       this.setData({ items, loading: false })
       wx.setStorageSync('lumina.merchantRead', items.map((item) => item.id))
