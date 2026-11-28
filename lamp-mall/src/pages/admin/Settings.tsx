@@ -93,6 +93,7 @@ export const AdminSettings = () => {
       {settings[key].length ? settings[key].map((b: BannerItem, i) => (
         <div key={b.id} className="row" style={{ gap: 8, marginTop: 10 }}>
           <input className="input" placeholder={`第 ${i + 1} 张图片地址`} value={b.image} onChange={(e) => setSettings((s) => ({ ...s, [key]: s[key].map((x) => x.id === b.id ? { ...x, image: e.target.value } : x) }))} />
+          {b.image ? <img src={b.image} alt="轮播图预览" style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 6 }} /> : null}
           <input type="file" accept="image/*" onChange={(e) => uploadImage(e, 'banner', key, b.id)} />
           <input className="input" placeholder="跳转链接（可空）" value={b.link} onChange={(e) => setSettings((s) => ({ ...s, [key]: s[key].map((x) => x.id === b.id ? { ...x, link: e.target.value } : x) }))} />
           <button className="icon-btn" onClick={() => setSettings((s) => ({ ...s, [key]: s[key].filter((x) => x.id !== b.id) }))}><Icon name="close" size={16} /></button>
@@ -117,6 +118,7 @@ export const AdminSettings = () => {
           {settings.qrCodes.length ? settings.qrCodes.map((q: QrCodeItem, i) => (
             <div key={q.id} className="row" style={{ gap: 8, marginTop: 10 }}>
               <input className="input" placeholder={`第 ${i + 1} 个二维码地址`} value={q.image} onChange={(e) => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.map((x) => x.id === q.id ? { ...x, image: e.target.value } : x) }))} />
+              {q.image ? <img src={q.image} alt="二维码预览" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} /> : null}
               <input type="file" accept="image/*" onChange={(e) => uploadImage(e, 'qr', 'qrCodes', q.id)} />
               <input className="input" placeholder="客服名称" value={q.name} onChange={(e) => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.map((x) => x.id === q.id ? { ...x, name: e.target.value } : x) }))} />
               <button className="icon-btn" onClick={() => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.filter((x) => x.id !== q.id) }))}><Icon name="close" size={16} /></button>
