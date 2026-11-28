@@ -133,6 +133,8 @@ server.post('/api/collect', async (req, res) => {
       },
     })
     if (!page.ok) throw new Error('目标页面返回 HTTP ' + page.status)
+    const finalHost = new URL(page.url).hostname
+    if (privateHost(finalHost)) throw new Error('目标页面重定向到内网地址，已拒绝')
     const type = page.headers.get('content-type') || ''
     if (!type.includes('text/html')) throw new Error('目标链接不是 HTML 商品页')
     const html = (await page.text()).slice(0, 800000)
@@ -169,7 +171,9 @@ server.post('/api/collect', async (req, res) => {
     const cloudImages = []
     for (let i = 0; i < images.length && cloudImages.length < 3; i += 1) {
       try {
-        const imageRes = await fetch(images[i], { signal: AbortSignal.timeout(8000) })
+        const imageTarget = new URL(images[i])
+        if (!/^https?:$/.test(imageTarget.protocol) || privateHost(imageTarget.hostname)) continue
+        const imageRes = await fetch(imageTarget.toString(), { signal: AbortSignal.timeout(8000) })
         if (!imageRes.ok) continue
         const buffer = Buffer.from(await imageRes.arrayBuffer())
         if (!buffer.length || buffer.length > 8 * 1024 * 1024) continue
