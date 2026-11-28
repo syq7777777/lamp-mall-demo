@@ -8,7 +8,7 @@
     <view class="title">{{product.title}}</view>
     <view class="foot">
       <view class="price">
-        <text class="symbol">¥</text>{{product.minPriceText}}<text class="range" wx:if="{{product.maxPrice > product.minPrice}}">–{{product.maxPriceText}}</text>
+        <text class="symbol">¥</text>{{product.platformPriceText || product.minPriceText}}<text class="range" wx:if="{{!product.platformPriceText && product.maxPrice > product.minPrice}}">–{{product.maxPriceText}}</text>
       </view>
       <text class="sku">{{product.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text>
     </view>

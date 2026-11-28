@@ -47,7 +47,7 @@
         <view class="hit-title">{{item.title}}</view>
         <view class="hit-reason">{{item.reason}}</view>
         <view class="hit-foot">
-          <text class="hit-price">¥{{item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
+          <text class="hit-price">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
           <view class="hit-score">
             <view class="score-bar"><view class="score-bar-in" style="width: {{item.scoreText}}"></view></view>
             <text>{{item.scoreText}}</text>

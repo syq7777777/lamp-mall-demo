@@ -201,7 +201,18 @@ function offerSellable(offer, merchants, now) {
   return (!from || from <= at) && (!to || to > at)
 }
 
-function buildCard(spu, offers, merchants) {
+async function currentProfitRate() {
+  try {
+    const res = await db.collection('settings').doc('platform').get()
+    const data = res && res.data
+    const settings = data && data.data ? data.data : data || {}
+    return Number(settings.profitRate) || 1.2
+  } catch (e) {
+    return 1.2
+  }
+}
+
+function buildCard(spu, offers, merchants, profitRate) {
   if (spu.status !== 'on_sale') return null
   const merchant = merchants.find((m) => m.id === spu.merchantId)
   if (!merchant || merchant.status !== 'approved') return null
@@ -226,6 +237,11 @@ function buildCard(spu, offers, merchants) {
   const colorTemps = skus.map((s) => s.colorTemp).filter((v, i, arr) => v && arr.indexOf(v) === i)
   const powers = skus.map((s) => s.power).filter((v, i, arr) => v && arr.indexOf(v) === i)
   const coverList = spu.miniImages && spu.miniImages.length ? spu.miniImages : spu.images
+  const minPrice = Math.min.apply(null, skus.map((s) => s.minPrice))
+  const maxPrice = Math.max.apply(null, skus.map((s) => s.maxPrice))
+  const initialPrice = Number(spu.initialPrice) || 0
+  const rate = Number(profitRate) || 1.2
+  const platformPrice = initialPrice > 0 ? Math.round(initialPrice * rate * 100) / 100 : 0
   return {
     id: spu.id,
     title: spu.title,
@@ -236,10 +252,12 @@ function buildCard(spu, offers, merchants) {
     space: spu.space,
     style: spu.style,
     categoryId: spu.categoryId,
-    minPrice: Math.min.apply(null, skus.map((s) => s.minPrice)),
-    maxPrice: Math.max.apply(null, skus.map((s) => s.maxPrice)),
-    minPriceText: money(Math.min.apply(null, skus.map((s) => s.minPrice))),
-    maxPriceText: money(Math.max.apply(null, skus.map((s) => s.maxPrice))),
+    minPrice,
+    maxPrice,
+    minPriceText: money(minPrice),
+    maxPriceText: money(maxPrice),
+    platformPrice,
+    platformPriceText: platformPrice > 0 ? money(platformPrice) : '',
     skuCount: skus.length,
     merchantCount: merchantIds.length,
     sales: spu.sales,
@@ -313,7 +331,8 @@ async function handle(action, payload, openid, customerPhone, token) {
     case 'search': {
       const query = payload || {}
       const catalog = await loadCatalog()
-      let cards = catalog.spus.map((s) => buildCard(s, catalog.offers, catalog.merchants)).filter(Boolean)
+      const profitRate = await currentProfitRate()
+      let cards = catalog.spus.map((s) => buildCard(s, catalog.offers, catalog.merchants, profitRate)).filter(Boolean)
       const kw = (query.keyword || '').trim()
       if (kw) {
         cards = cards.filter(
@@ -739,15 +758,17 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'imageCandidates': {
       const catalog = await loadCatalog()
+      const profitRate = await currentProfitRate()
       return catalog.spus
-        .map((s) => buildCard(s, catalog.offers, catalog.merchants))
+        .map((s) => buildCard(s, catalog.offers, catalog.merchants, profitRate))
         .filter(Boolean)
         .map((c) => ({
           name: c.imageName,
           spuId: c.id,
           title: c.title,
           image: c.image,
-          minPriceText: c.minPriceText,
+          minPriceText: c.platformPriceText || c.minPriceText,
+          platformPriceText: c.platformPriceText,
           skuCount: c.skuCount,
           space: c.space,
           style: c.style,
