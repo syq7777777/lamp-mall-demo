@@ -6,6 +6,8 @@ import { Empty, Loading } from '../../components/ui'
 import { dateTime, stars } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
+const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
+
 export const AdminReviews = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<api.AdminReviewRow[]>([])
@@ -148,6 +150,22 @@ export const AdminReviews = () => {
                 <span className="tiny muted">{dateTime(active.review.createdAt)}</span>
               </div>
               <p>{active.review.content}</p>
+              {active.review.images?.length ? (
+                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                  {active.review.images.map((src, index) => (
+                    <a key={`${src}-${index}`} href={mediaSrc(src)} target="_blank" rel="noreferrer">
+                      <img src={mediaSrc(src)} alt="评价图片" style={{ width: 88, height: 66, objectFit: 'cover', borderRadius: 6 }} />
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+              {active.review.videos?.length ? (
+                <div style={{ marginTop: 8 }}>
+                  {active.review.videos.map((src, index) => (
+                    <video key={`${src}-${index}`} src={mediaSrc(src)} controls style={{ width: 220, height: 140, borderRadius: 6, marginRight: 8 }} />
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div className="field" style={{ marginTop: 12 }}>
               <label htmlFor="review-hide-note">处置原因（写入审计日志）</label>
