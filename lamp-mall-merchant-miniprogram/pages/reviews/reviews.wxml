@@ -16,6 +16,9 @@
       <view class="media" wx:if="{{item.images.length}}">
         <image class="thumb" wx:for="{{item.images}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" data-src="{{img}}" bindtap="preview" />
       </view>
+      <view class="media" wx:if="{{item.videos.length}}">
+        <video class="video" wx:for="{{item.videos}}" wx:for-item="video" wx:key="*this" src="{{video}}" />
+      </view>
       <view class="reply" wx:if="{{item.reply}}">平台回复：{{item.reply}}</view>
     </view>
   </view>

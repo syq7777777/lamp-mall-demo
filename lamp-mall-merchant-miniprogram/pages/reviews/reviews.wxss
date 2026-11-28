@@ -13,3 +13,6 @@
 .thumb { width: 140rpx; height: 140rpx; border-radius: 10rpx; }
 .reply { margin-top: 12rpx; padding: 12rpx 14rpx; border-radius: 10rpx; background: #f7f1e6; color: #7a4a12; font-size: 22rpx; }
 .loading, .empty { padding: 100rpx 0; text-align: center; color: #999; font-size: 26rpx; }
+
+.video { width: 240rpx; height: 160rpx; border-radius: 10rpx; }
+
