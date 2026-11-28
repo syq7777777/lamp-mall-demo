@@ -63,7 +63,7 @@ Page({
       this.applyTab()
     } catch (e) {
       this.setData({ loading: false })
-      wx.showToast({ title: e.message || '加载失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load' : (e.message || '加载失败'), icon: 'none' })
     }
   },
 
