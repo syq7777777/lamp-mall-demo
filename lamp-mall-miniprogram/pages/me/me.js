@@ -28,7 +28,9 @@ Page({
   switchLang() {
     const lang = this.data.lang === 'en' ? 'zh' : 'en'
     wx.setStorageSync('lumina.lang', lang)
-    this.setData({ lang })
+    const user = this.data.user
+    const avatar = user ? (lang === 'en' && user.name === '微信用户' ? 'W' : user.name.charAt(0)) : '·'
+    this.setData({ lang, avatar }, () => navTitle.apply(lang))
     if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
   },
 

@@ -143,6 +143,7 @@ Page({
     const lang = this.data.lang === 'en' ? 'zh' : 'en'
     wx.setStorageSync('lumina.lang', lang)
     this.setData({ lang }, () => {
+      navTitle.apply(lang)
       if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
       this.load()
     })
