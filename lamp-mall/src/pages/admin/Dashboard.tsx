@@ -65,7 +65,7 @@ export const AdminDashboard = () => {
           <span className="stat-foot">通过后才会对顾客展示</span>
         </div> : null}
         {can('orders') ? <div className="stat-card stat-card-dark">
-          <span className="stat-label">平台成交额（已支付）</span>
+          <span className="stat-label">平台成交额（订单口径）</span>
           <strong className="stat-value">
             <span className="price-symbol">¥</span>
             {money(stats.gmv)}
