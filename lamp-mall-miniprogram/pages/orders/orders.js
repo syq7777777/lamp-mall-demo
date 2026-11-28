@@ -85,7 +85,7 @@ Page({
         if (!res.confirm) return
         try {
           await api.cancelOrder(id)
-          wx.showToast({ title: '订单已取消', icon: 'success' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Order cancelled' : '订单已取消', icon: 'success' })
           this.load()
         } catch (err) {
           wx.showToast({ title: this.data.lang === 'en' ? 'Cancel failed' : (err.message || '取消失败'), icon: 'none' })
@@ -103,7 +103,7 @@ Page({
         if (!res.confirm) return
         try {
           await api.confirmReceipt(id)
-          wx.showToast({ title: '已确认收货', icon: 'success' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Receipt confirmed' : '已确认收货', icon: 'success' })
           this.load()
         } catch (err) {
           wx.showToast({ title: this.data.lang === 'en' ? 'Operation failed' : (err.message || '操作失败'), icon: 'none' })

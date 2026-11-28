@@ -56,7 +56,7 @@ Page({
         if (!res.confirm) return
         try {
           await api.cancelOrder(this.data.order.id)
-          wx.showToast({ title: '订单已取消', icon: 'success' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Order cancelled' : '订单已取消', icon: 'success' })
           this.load()
         } catch (e) {
           wx.showToast({ title: this.data.lang === 'en' ? 'Cancel failed' : (e.message || '取消失败'), icon: 'none' })
@@ -73,7 +73,7 @@ Page({
         if (!res.confirm) return
         try {
           await api.confirmReceipt(this.data.order.id)
-          wx.showToast({ title: '已确认收货', icon: 'success' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Receipt confirmed' : '已确认收货', icon: 'success' })
           this.load()
         } catch (e) {
           wx.showToast({ title: this.data.lang === 'en' ? 'Operation failed' : (e.message || '操作失败'), icon: 'none' })
@@ -102,7 +102,7 @@ Page({
         images: this.data.images,
         videos: this.data.videos,
       })
-      wx.showToast({ title: '评价已发布', icon: 'success' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Review published' : '评价已发布', icon: 'success' })
       this.setData({ content: '', rating: 5, images: [], videos: [], imagePreviews: [], videoPreviews: [], submitting: false })
       this.load()
     } catch (e) {
