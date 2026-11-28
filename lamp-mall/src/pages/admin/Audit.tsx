@@ -47,6 +47,7 @@ export const AdminAudit = () => {
   )
 
   const exportCsv = () => {
+    if (!shown.length) return
     const escape = (value: string) => `"${String(value ?? '').replace(/"/g, '""')}"`
     const header = ['时间', '操作人', '动作', '对象类型', '对象', '变更前', '变更后', '备注']
     const rows = shown.map((log) => [
@@ -76,7 +77,7 @@ export const AdminAudit = () => {
           <h1>审计日志</h1>
           <p>记录审核、订单介入、账号与评价处置：操作者、时间、对象、前后状态与意见。</p>
         </div>
-        <div className="row"><span className="badge badge-gray">共 {logs.length} 条</span><button className="btn btn-ghost" onClick={exportCsv}>导出 CSV</button></div>
+        <div className="row"><span className="badge badge-gray">共 {logs.length} 条</span><button className="btn btn-ghost" disabled={!shown.length} onClick={exportCsv}>导出 CSV</button></div>
       </header>
 
       <div className="chip-row">
