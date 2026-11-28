@@ -6,7 +6,6 @@ import { Icon } from '../../components/Icon'
 import { Empty, Loading, Note, StatusBadge } from '../../components/ui'
 import { dateTime, money, orderStatusMeta } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
-
 const tabs: { key: OrderStatus | 'all'; label: string }[] = [
   { key: 'all', label: '全部订单' },
   { key: 'pending_payment', label: '待支付' },
@@ -16,6 +15,8 @@ const tabs: { key: OrderStatus | 'all'; label: string }[] = [
   { key: 'completed', label: '已完成' },
   { key: 'cancelled', label: '已取消' },
 ]
+
+const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
 
 export const AdminOrders = () => {
   const { toast } = useApp()
@@ -218,6 +219,19 @@ export const AdminOrders = () => {
                     </dd>
                   </div>
                 </div>
+                {active.ship ? (
+                  <div style={{ marginTop: 12 }}>
+                    <p className="tiny muted">物流：{active.ship.carrier} {active.ship.trackingNo}</p>
+                    {active.ship.voucher ? (
+                      <a href={mediaSrc(active.ship.voucher)} target="_blank" rel="noreferrer">
+                        <img src={mediaSrc(active.ship.voucher)} alt="发货凭证" style={{ width: 120, height: 80, objectFit: 'cover', borderRadius: 6 }} />
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
+                {active.procurementReceipt ? (
+                  <p className="tiny muted" style={{ marginTop: 8 }}>采购收据：{active.procurementReceipt.startsWith('data:image') || active.procurementReceipt.startsWith('/api/media') ? '已上传' : active.procurementReceipt}</p>
+                ) : null}
               </div>
 
               <div>
