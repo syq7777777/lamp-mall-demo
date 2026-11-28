@@ -346,14 +346,11 @@ async function handle(action, payload, openid, customerPhone, token) {
       let cards = catalog.spus.map((s) => buildCard(s, catalog.offers, catalog.merchants, profitRate)).filter(Boolean)
       const kw = (query.keyword || '').trim()
       if (kw) {
-        cards = cards.filter(
-          (p) =>
-            p.title.indexOf(kw) >= 0 ||
-            p.subtitle.indexOf(kw) >= 0 ||
-            p.brand.indexOf(kw) >= 0 ||
-            p.style.indexOf(kw) >= 0 ||
-            p.space.indexOf(kw) >= 0,
-        )
+        const tokens = kw.split(/\s+/).filter(Boolean)
+        cards = cards.filter((p) => {
+          const text = [p.title, p.subtitle, p.brand, p.style, p.space].join(' ')
+          return tokens.every((token) => text.indexOf(token) >= 0)
+        })
       }
       if (query.categoryId) cards = cards.filter((p) => p.categoryId === query.categoryId)
       if (query.space) cards = cards.filter((p) => p.space === query.space)
