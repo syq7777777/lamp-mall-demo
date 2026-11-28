@@ -74,7 +74,8 @@ const ERROR_EN = {
 const localizeCloudError = (message) => {
   const lang = wx.getStorageSync('lumina.lang') || 'zh'
   if (lang !== 'en') return message
-  return ERROR_EN[message] || message
+  if (ERROR_EN[message]) return ERROR_EN[message]
+  return /[\u4e00-\u9fff]/.test(message) ? 'Cloud request failed' : message
 }
 
 function call(action, payload) {
