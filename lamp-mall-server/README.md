@@ -1,6 +1,6 @@
-# LampMall 后端（CloudBase 同步 + 以图搜图代理）
+# LampMall 后端（CloudBase 同步 / 上传 / 采集）
 
-本后端解决 Web 三端与两个微信小程序共享同一份云数据的问题喵。
+为管理端 Web 和两个微信小程序提供共享数据、图片上传、媒体代理和商品采集接口。
 
 ## 启动
 
@@ -10,18 +10,20 @@ npm install
 npm start
 ```
 
-默认端口 `8000`，Web 的 Vite 开发服务器通过 `/api` 代理到它喵。
+默认端口 `8000`。管理端 Vite 会把 `/api`、`/media` 代理到这里。
 
 ## 配置
 
-复制 `.env.example` 为 `.env`，填写：
+复制 `.env.example` 为 `.env`：
 
 ```text
+PORT=8000
+CLOUDBASE_ENV=云环境 ID
 CLOUDBASE_APIKEY=服务端 API Key（不要提交）
-SEARCH_API_BASE=朋友以图搜图服务的地址（可选）
+SEARCH_API_BASE=可选，朋友的以图搜图服务地址
 ```
 
-没有 `SEARCH_API_BASE` 时，`/api/customer/search/image` 返回 503，不会伪造相似度喵。
+`SEARCH_API_BASE` 为空时，图搜代理接口返回 503，不会伪造相似度。
 
 ## 接口
 
@@ -30,19 +32,18 @@ SEARCH_API_BASE=朋友以图搜图服务的地址（可选）
 | GET | `/api/health` | 后端与云数据库状态 |
 | GET | `/api/sync/pull` | 拉取全部业务集合 |
 | GET | `/api/sync/pull/:collection` | 拉取单个集合 |
-| POST | `/api/sync/push` | 增量写回，body `{ collection, changes, deletedIds }`，changes 项为 `{ id, base, doc }` |
-| GET | `/api/customer/products` | 商品列表（朋友 handoff 约定） |
-| GET | `/api/customer/search/health` | 以图搜图服务状态 |
-| POST | `/api/customer/search/image` | 代理朋友的以图搜图服务 |
+| POST | `/api/sync/push` | 增量写入 `{ collection, changes, deletedIds }` |
+| POST | `/api/upload` | 上传管理端压缩图片到云存储 |
+| GET | `/api/media?fileId=` | 把云文件 ID 重定向到临时 URL |
+| POST | `/api/collect` | 抓取公网商品页标题、图片、描述、价格 |
+| GET | `/api/customer/products` | 商品列表 |
+| GET | `/api/customer/search/health` | 图搜服务状态 |
+| POST | `/api/customer/search/image` | 代理朋友的图搜服务（可选） |
 
-## 数据流
+## 说明
 
-- Web 启动：`GET /api/sync/pull` → 写入浏览器 localStorage → 页面继续用现有本地逻辑。
-- Web 任意写操作：localStorage 写入后自动 `POST /api/sync/push` 回云数据库。
-- 小程序：继续走 `mall` 云函数，与后端读写同一套集合。
-
-## 注意
-
-- 后端持有服务端 API Key，绝对不要放进前端或提交到 GitHub喵。
-- 同域部署时把 `/api` 反向代理到本服务；生产不要直接暴露 8000 端口喵。
-- 当前同步是「整集合 upsert」，适合课程演示；正式多用户场景需要加事务、冲突处理和鉴权喵。
+- 管理端同步：启动拉取云库 → 写浏览器 localStorage → 业务操作后自动增量 push。
+- 小程序继续走 `mall` 云函数，与后端读写同一套集合。
+- 顾客端无在线支付，订单由管理端创建。
+- 服务端 API Key 只放 `.env`，绝对不要放进前端或提交到 GitHub。
+- 当前同步是 upsert 模型，适合课程演示；生产需要事务、冲突处理和鉴权。
