@@ -9,6 +9,7 @@ const uid = () => Math.random().toString(36).slice(2, 8)
 export const AdminSettings = () => {
   const { toast } = useApp()
   const [settings, setSettings] = useState<PlatformSettings>({ customerBanners: [], merchantBanners: [], qrCodes: [], profitRate: 1.2 })
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     setSettings(api.getPlatformSettings())
@@ -29,6 +30,10 @@ export const AdminSettings = () => {
   }, [])
 
   const save = async () => {
+    if (uploading) {
+      toast('图片还在上传，请稍候再保存', 'error')
+      return
+    }
     try {
       setSettings(await api.savePlatformSettings(settings))
       toast('设置已保存', 'success')
@@ -43,6 +48,7 @@ export const AdminSettings = () => {
     const apply = async (dataUrl: string) => {
       let image = dataUrl
       let cloudImage = ''
+      setUploading(true)
       try {
         const res = await fetch('/api/upload', {
           method: 'POST',
@@ -63,6 +69,7 @@ export const AdminSettings = () => {
         }
         return { ...current, qrCodes: current.qrCodes.map((item) => item.id === id ? { ...item, image, cloudImage: cloudImage || item.cloudImage } : item) }
       })
+      setUploading(false)
     }
     const reader = new FileReader()
     reader.onload = () => {
@@ -104,7 +111,7 @@ export const AdminSettings = () => {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><div><h1>轮播图与客服二维码</h1><p>客户端/商家端轮播图各 1-6 张；微信客服二维码 1-6 个，二维码和客服名称必须成对。</p></div><button className="btn btn-primary" onClick={() => void save()}>保存设置</button></header>
+      <header className="admin-head"><div><h1>轮播图与客服二维码</h1><p>客户端/商家端轮播图各 1-6 张；微信客服二维码 1-6 个，二维码和客服名称必须成对。</p></div><button className="btn btn-primary" disabled={uploading} onClick={() => void save()}>{uploading ? '图片上传中…' : '保存设置'}</button></header>
       <div className="col" style={{ gap: 16 }}>
         <section className="panel">
           <h2 className="panel-title">利润率</h2>
