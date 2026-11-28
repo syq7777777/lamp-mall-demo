@@ -1859,12 +1859,14 @@ export interface BannerItem {
   id: string
   image: string
   link: string
+  cloudImage?: string
 }
 
 export interface QrCodeItem {
   id: string
   image: string
   name: string
+  cloudImage?: string
 }
 
 export interface PlatformSettings {

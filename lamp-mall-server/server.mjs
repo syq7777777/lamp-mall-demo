@@ -70,6 +70,37 @@ server.get('/api/health', async (_req, res) => {
   }
 })
 
+server.post('/api/upload', async (req, res) => {
+  const dataUrl = String((req.body && req.body.dataUrl) || '')
+  const match = /^data:image\/(png|jpeg|webp);base64,(.+)$/i.exec(dataUrl)
+  if (!match) return res.status(400).json({ code: 400, message: '只支持 PNG/JPEG/WebP 图片', data: null })
+  try {
+    const buffer = Buffer.from(match[2], 'base64')
+    if (!buffer.length || buffer.length > 8 * 1024 * 1024) throw new Error('图片大小需在 8MB 以内')
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase()
+    const result = await app.uploadFile({
+      cloudPath: `settings/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`,
+      fileContent: buffer,
+    })
+    res.json({ code: 200, message: 'ok', data: { fileID: result.fileID } })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '上传失败', data: null })
+  }
+})
+
+server.get('/api/media', async (req, res) => {
+  const fileId = String(req.query.fileId || '')
+  if (!fileId.startsWith('cloud://')) return res.status(400).send('invalid fileId')
+  try {
+    const result = await app.getTempFileURL({ fileList: [fileId] })
+    const item = result.fileList && result.fileList[0]
+    if (!item || !item.tempFileURL) return res.status(404).send('not found')
+    res.redirect(item.tempFileURL)
+  } catch (e) {
+    res.status(500).send(e.message || 'media unavailable')
+  }
+})
+
 function privateHost(hostname) {
   const host = String(hostname || '').toLowerCase()
   if (host === 'localhost' || host.endsWith('.local') || host === '::1') return true

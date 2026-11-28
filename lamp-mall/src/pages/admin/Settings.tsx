@@ -40,12 +40,28 @@ export const AdminSettings = () => {
   const uploadImage = (event: ChangeEvent<HTMLInputElement>, type: 'banner' | 'qr', key: string, id: string) => {
     const file = event.target.files && event.target.files[0]
     if (!file) return
-    const apply = (url: string) => {
+    const apply = async (dataUrl: string) => {
+      let image = dataUrl
+      let cloudImage = ''
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ dataUrl }),
+        })
+        const body = await res.json().catch(() => ({}))
+        if (res.ok && body.data && body.data.fileID) {
+          cloudImage = body.data.fileID
+          image = `/api/media?fileId=${encodeURIComponent(cloudImage)}`
+        }
+      } catch {
+        // 保持 data URL 兜底
+      }
       setSettings((current) => {
         if (type === 'banner') {
-          return { ...current, [key]: (current as any)[key].map((item: BannerItem) => item.id === id ? { ...item, image: url } : item) }
+          return { ...current, [key]: (current as any)[key].map((item: BannerItem) => item.id === id ? { ...item, image, cloudImage: cloudImage || item.cloudImage } : item) }
         }
-        return { ...current, qrCodes: current.qrCodes.map((item) => item.id === id ? { ...item, image: url } : item) }
+        return { ...current, qrCodes: current.qrCodes.map((item) => item.id === id ? { ...item, image, cloudImage: cloudImage || item.cloudImage } : item) }
       })
     }
     const reader = new FileReader()

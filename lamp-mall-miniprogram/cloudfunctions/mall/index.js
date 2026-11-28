@@ -320,7 +320,18 @@ async function handle(action, payload, openid, customerPhone, token) {
       try {
         const res = await db.collection('settings').doc('platform').get()
         const data = res && res.data
-        return data && data.data ? data.data : data || null
+        const settings = data && data.data ? data.data : data || null
+        if (!settings) return settings
+        for (const key of ['customerBanners', 'merchantBanners', 'qrCodes']) {
+          if (!Array.isArray(settings[key])) continue
+          for (const item of settings[key]) {
+            if (item && item.cloudImage) {
+              const urls = await resolveImages([item.cloudImage])
+              if (urls[0]) item.image = urls[0]
+            }
+          }
+        }
+        return settings
       } catch (e) {
         return null
       }
