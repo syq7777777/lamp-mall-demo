@@ -50,8 +50,10 @@ Page({
 
   cancel() {
     wx.showModal({
-      title: '取消订单？',
-      content: '取消后库存立即释放，订单不可恢复。',
+      title: this.data.lang === 'en' ? 'Cancel this order?' : '取消订单？',
+      content: this.data.lang === 'en' ? 'Stock is released immediately and the order cannot be restored.' : '取消后库存立即释放，订单不可恢复。',
+      confirmText: this.data.lang === 'en' ? 'Cancel order' : '取消订单',
+      cancelText: this.data.lang === 'en' ? 'Keep order' : '保留订单',
       success: async (res) => {
         if (!res.confirm) return
         try {
@@ -67,8 +69,10 @@ Page({
 
   confirm() {
     wx.showModal({
-      title: '确认收货？',
-      content: '确认后订单完成，就可以评价这盏灯了。',
+      title: this.data.lang === 'en' ? 'Confirm receipt?' : '确认收货？',
+      content: this.data.lang === 'en' ? 'The order will be completed and you can review the lamp.' : '确认后订单完成，就可以评价这盏灯了。',
+      confirmText: this.data.lang === 'en' ? 'Confirm' : '确认收货',
+      cancelText: this.data.lang === 'en' ? 'Not yet' : '暂不确认',
       success: async (res) => {
         if (!res.confirm) return
         try {
