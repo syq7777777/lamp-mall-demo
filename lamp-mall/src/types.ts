@@ -149,6 +149,10 @@ export interface Offer {
   validFrom: string
   validTo: string
   status: OfferStatus
+  /** 商家报价备注 */
+  note?: string
+  /** 报价图片（云文件 ID 或地址） */
+  image?: string
   reviewNote: string | null
   submittedAt: string | null
   reviewedAt: string | null

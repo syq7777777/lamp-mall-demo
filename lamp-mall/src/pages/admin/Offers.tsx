@@ -6,8 +6,9 @@ import { dateOnly, dateTime, money } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 import { ReviewModal } from './ReviewModal'
 
-type TabKey = 'pending' | 'active' | 'rejected' | 'all'
+const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
 
+type TabKey = 'pending' | 'active' | 'rejected' | 'all'
 const tabs: { key: TabKey; label: string }[] = [
   { key: 'pending', label: '待审核' },
   { key: 'active', label: '生效中' },
@@ -86,6 +87,7 @@ export const AdminOffers = () => {
               <tr>
                 <th>商品</th>
                 <th>SKU 规格</th>
+                <th>报价图</th>
                 <th>商家</th>
                 <th className="num">报价</th>
                 <th className="num">库存</th>
@@ -104,6 +106,7 @@ export const AdminOffers = () => {
                     </div>
                   </td>
                   <td className="tiny muted">{row.skuLabel}</td>
+                  <td>{row.offer.image ? <a href={mediaSrc(row.offer.image)} target="_blank" rel="noreferrer"><img src={mediaSrc(row.offer.image)} alt="报价图" style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 4 }} /></a> : '—'}</td>
                   <td className="tiny">{row.merchantName}</td>
                   <td className="num">¥{money(row.offer.price)}</td>
                   <td className="num">{row.offer.stock}</td>
