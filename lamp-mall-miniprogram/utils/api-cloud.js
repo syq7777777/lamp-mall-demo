@@ -85,8 +85,7 @@ function call(action, payload) {
       data: {
         action: action,
         payload: payload || {},
-        customerPhone:
-          (currentUser() && currentUser().mode === 'phone' && currentUser().phone) || '',
+        customerPhone: (currentUser() && currentUser().phone) || '',
       },
       success(res) {
         const result = res.result
