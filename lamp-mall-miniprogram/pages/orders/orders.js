@@ -32,13 +32,14 @@ Page({
   onShow() {
     const user = api.currentUser()
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
-    this.setData({ logged: !!user, lang, tabs: lang === 'en' ? tabsEn : tabs })
+    this.setData({ logged: !!user, lang, tabs: lang === 'en' ? tabsEn : tabs }, () => {
+      if (user) this.load()
+    })
     const wanted = wx.getStorageSync('lumina.mp.ordersTab')
     if (wanted) {
       wx.removeStorageSync('lumina.mp.ordersTab')
       this.setData({ tab: wanted })
     }
-    if (user) this.load()
   },
 
   async load() {
