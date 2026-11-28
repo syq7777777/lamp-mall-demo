@@ -52,6 +52,7 @@ Page({
           ),
         }),
       )
+      await this.resolveSkuImages(skus)
       const reviews = data.reviews.map((r) =>
         Object.assign({}, r, {
           stars: '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating),
@@ -87,8 +88,27 @@ Page({
     }
   },
 
-  async resolveMedia(reviews) {
+  async resolveSkuImages(skus) {
     if (!wx.cloud || !wx.cloud.getTempFileURL) return
+    const fileList = []
+    skus.forEach((entry) => {
+      const src = entry.sku && entry.sku.image
+      if (src && src.indexOf('cloud://') === 0 && fileList.indexOf(src) < 0) fileList.push(src)
+    })
+    if (!fileList.length) return
+    try {
+      const res = await wx.cloud.getTempFileURL({ fileList })
+      const map = {}
+      ;(res.fileList || []).forEach((f) => { if (f.fileID && f.tempFileURL) map[f.fileID] = f.tempFileURL })
+      skus.forEach((entry) => {
+        if (entry.sku && map[entry.sku.image]) entry.sku.image = map[entry.sku.image]
+      })
+    } catch (e) {
+      // 保留云文件 ID
+    }
+  },
+
+  async resolveMedia(reviews) {    if (!wx.cloud || !wx.cloud.getTempFileURL) return
     const fileList = []
     reviews.forEach((r) => {
       ;[...(r.images || []), ...(r.videos || [])].forEach((src) => {
