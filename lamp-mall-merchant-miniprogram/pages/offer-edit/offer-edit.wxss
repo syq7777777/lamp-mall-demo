@@ -40,3 +40,6 @@
 .footer-space {
   height: 60rpx;
 }
+
+.offer-preview { width: 180rpx; height: 180rpx; margin-top: 12rpx; border-radius: 12rpx; background: #f4f1ea; }
+

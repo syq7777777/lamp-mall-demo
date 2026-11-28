@@ -21,6 +21,7 @@ Page({
     saving: false,
     statuses: STATUSES,
     statusIndex: 0,
+    imagePreview: '',
     form: {
       price: '',
       stock: '',
@@ -60,6 +61,7 @@ Page({
           spuTitle: (data.spu && data.spu.title) || '',
           skuLabel: (data.sku && data.sku.label) || '',
           statusIndex,
+          imagePreview: offer.image || '',
           form: {
             price: String(offer.price || ''),
             stock: String(offer.stock || 0),
@@ -70,12 +72,24 @@ Page({
             image: offer.image || '',
           },
         })
+        this.resolveImage(offer.image)
       })
       .catch((e) => wx.showToast({ title: e.message || '加载失败', icon: 'none' }))
   },
 
   onField(e) {
     this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
+  },
+
+  async resolveImage(src) {
+    if (!src || src.indexOf('cloud://') !== 0 || !wx.cloud || !wx.cloud.getTempFileURL) return
+    try {
+      const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+      const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
+      if (url) this.setData({ imagePreview: url })
+    } catch (e) {
+      // 保留云文件 ID
+    }
   },
 
   onFrom(e) {
@@ -106,9 +120,9 @@ Page({
             cloudPath: `offers/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`,
             filePath: path,
           })
-          this.setData({ 'form.image': uploaded.fileID })
+          this.setData({ 'form.image': uploaded.fileID, imagePreview: path })
         } catch (e) {
-          this.setData({ 'form.image': path })
+          this.setData({ 'form.image': path, imagePreview: path })
         }
       },
     })

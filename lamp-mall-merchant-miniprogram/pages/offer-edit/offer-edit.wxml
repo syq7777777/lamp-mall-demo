@@ -34,6 +34,7 @@
         <text class="field-label">报价图片（可选）</text>
         <input class="input" value="{{form.image}}" data-field="image" bindinput="onField" placeholder="云文件 ID 或图片地址" placeholder-class="placeholder" />
         <button class="btn btn-ghost" bindtap="chooseImage">上传报价图片</button>
+        <image class="offer-preview" wx:if="{{imagePreview}}" src="{{imagePreview}}" mode="aspectFill" />
       </view>
       <view class="field">
         <text class="field-label">状态</text>
