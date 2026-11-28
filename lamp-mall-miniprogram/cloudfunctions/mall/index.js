@@ -447,7 +447,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const id = 'phone-' + phone
       let user = null
       try {
-        user = (await db.collection('users').doc(id).get()).data
+        user = unwrapDoc((await db.collection('users').doc(id).get()).data)
       } catch (e) {
         user = null
       }
@@ -484,7 +484,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
       const id = 'phone-' + phone
       try {
-        const existing = (await db.collection('users').doc(id).get()).data
+        const existing = unwrapDoc((await db.collection('users').doc(id).get()).data)
         if (existing && existing.password) throw new Error('该手机号已注册')
       } catch (e) {
         if (e.message === '该手机号已注册') throw e
@@ -503,7 +503,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const id = 'phone-' + phone
       let user = null
       try {
-        user = (await db.collection('users').doc(id).get()).data
+        user = unwrapDoc((await db.collection('users').doc(id).get()).data)
       } catch (e) {
         user = null
       }
@@ -613,7 +613,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await ensureReady()
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -625,7 +625,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await ensureReady()
       let order
       try {
-        order = (await db.collection('orders').doc(payload.orderId).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.orderId).get()).data)
       } catch (e) {
         order = null
       }
@@ -657,7 +657,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await ensureReady()
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -687,7 +687,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await ensureReady()
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -706,7 +706,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const user = await getUser(customerId)
       let order
       try {
-        order = (await db.collection('orders').doc(payload.orderId).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.orderId).get()).data)
       } catch (e) {
         order = null
       }
@@ -874,7 +874,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const merchant = merchants.find((m) => m.contactPhone === phone)
       let user = null
       try {
-        user = (await db.collection('users').doc('phone-' + phone).get()).data
+        user = unwrapDoc((await db.collection('users').doc('phone-' + phone).get()).data)
       } catch (e) {
         user = null
       }
@@ -1032,7 +1032,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const merchant = await requireMerchant(token)
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -1044,7 +1044,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const merchant = await requireMerchant(token)
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -1067,7 +1067,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (!reason) throw new Error('请填写拒绝原因')
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -1099,7 +1099,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (!carrier || !trackingNo) throw new Error('请填写物流公司与运单号')
       let order
       try {
-        order = (await db.collection('orders').doc(payload.id).get()).data
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
       } catch (e) {
         order = null
       }
@@ -1203,7 +1203,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const id = input.id ? String(input.id) : 'offer-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
       let existing = null
       try {
-        existing = unwrapDoc((await db.collection('offers').doc(id).get()).data)
+        existing = unwrapDoc(unwrapDoc((await db.collection('offers').doc(id).get()).data))
       } catch (e) {
         existing = null
       }
@@ -1238,7 +1238,7 @@ async function handle(action, payload, openid, customerPhone, token) {
     case 'merchantDeleteOffer': {
       const merchant = await requireMerchant(token)
       const id = String(payload.id || '')
-      const offer = (await db.collection('offers').doc(id).get()).data
+      const offer = unwrapDoc((await db.collection('offers').doc(id).get()).data)
       if (!offer || offer.merchantId !== merchant.id) throw new Error('无权删除该报价')
       const data = Object.assign({}, offer, { status: 'expired', deletedAt: nowIso() })
       delete data._id
