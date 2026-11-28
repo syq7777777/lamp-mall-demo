@@ -5,6 +5,28 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
+async function writeAudit(actor, action, targetType, targetId, targetLabel, before, after, note) {
+  try {
+    await db.collection('auditLogs').add({
+      data: {
+        id: 'log-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        at: nowIso(),
+        operatorId: actor.id,
+        operatorName: actor.brand || actor.name || actor.contactName || '商家',
+        action,
+        targetType,
+        targetId,
+        targetLabel,
+        before,
+        after,
+        note: note || '',
+      },
+    })
+  } catch (e) {
+    /* 审计失败不阻断业务 */
+  }
+}
+
 const PAY_TTL = 15 * 60 * 1000
 const MERCHANT_PASSWORDS = { '13900000001': '123456', '13900000002': '123456' }
 const COLLECTIONS = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses', 'merchant_sessions']
@@ -1036,6 +1058,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await db.collection('orders').doc(payload.id).update({
         data: { status: 'pending_ship', updatedAt: at, timeline },
       })
+      await writeAudit(merchant, '商家确认订单', 'order', order._id || order.id, order.no, order.status, 'pending_ship', '')
       return decorateOrder(Object.assign({}, order, { status: 'pending_ship', updatedAt: at, timeline }))
     }
     case 'merchantRejectOrder': {
@@ -1066,6 +1089,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await db.collection('orders').doc(payload.id).update({
         data: { status: 'cancelled', cancelReason, updatedAt: at, timeline },
       })
+      await writeAudit(merchant, '商家拒绝订单', 'order', order._id || order.id, order.no, order.status, 'cancelled', reason)
       return decorateOrder(Object.assign({}, order, { status: 'cancelled', cancelReason, updatedAt: at, timeline }))
     }
     case 'merchantShipOrder': {
@@ -1090,6 +1114,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       await db.collection('orders').doc(payload.id).update({
         data: { status: 'shipped', ship: _.set(ship), updatedAt: at, timeline },
       })
+      await writeAudit(merchant, '商家发货', 'order', order._id || order.id, order.no, order.status, 'shipped', carrier + ' ' + trackingNo)
       return decorateOrder(Object.assign({}, order, { status: 'shipped', ship, updatedAt: at, timeline }))
     }
 
