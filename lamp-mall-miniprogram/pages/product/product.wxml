@@ -73,7 +73,7 @@
         <view class="review-text">{{item.content}}</view>
         <view class="review-reply" wx:if="{{item.reply}}">{{lang === 'en' ? 'Reply' : '商家回复'}}：{{item.reply}}</view>
         <view class="review-media" wx:if="{{item.images.length || item.videos.length}}">
-          <image class="review-img" wx:for="{{item.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+          <image class="review-img" wx:for="{{item.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewReviewImage" />
           <video class="review-video" wx:for="{{item.videos}}" wx:key="*this" src="{{item}}" />
         </view>
       </view>

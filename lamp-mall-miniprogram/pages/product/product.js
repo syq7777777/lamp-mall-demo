@@ -168,6 +168,12 @@ Page({
     if (src) wx.previewImage({ current: src, urls: [src] })
   },
 
+  previewReviewImage(e) {
+    const src = e.currentTarget.dataset.src
+    const urls = (this.data.product && this.data.product.reviews || []).reduce((all, r) => all.concat(r.images || []), [])
+    if (src) wx.previewImage({ current: src, urls: urls.length ? urls : [src] })
+  },
+
   goImage() {
     wx.switchTab({ url: '/pages/image-search/image-search' })
   },
