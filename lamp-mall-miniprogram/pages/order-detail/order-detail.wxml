@@ -50,7 +50,7 @@
         <text class="info-key">{{lang === 'en' ? 'Shipping proof' : '发货凭证'}}</text>
         <image class="voucher-img" src="{{order.ship.voucher}}" mode="aspectFill" bindtap="previewVoucher" />
       </view>
-      <view class="info-row" wx:if="{{order.cancelReason}}"><text class="info-key">取消原因</text><text class="info-val">{{order.cancelReason}}</text></view>
+      <view class="info-row" wx:if="{{order.cancelReason}}"><text class="info-key">{{lang === 'en' ? 'Cancel reason' : '取消原因'}}</text><text class="info-val">{{order.cancelReason}}</text></view>
     </view>
 
     <view class="card review-card" wx:if="{{order.status === 'completed' && reviewItem}}">

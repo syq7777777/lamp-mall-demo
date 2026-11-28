@@ -7,11 +7,16 @@ Page({
     stage: 'idle',
     hits: [],
     error: '',
+    lang: 'zh',
     samples: [
-      { label: '锥形吊灯', path: '/assets/products/pendant-cone.jpg' },
-      { label: '蘑菇台灯', path: '/assets/products/table-mushroom.jpg' },
-      { label: '弧形落地灯', path: '/assets/products/floor-arc.jpg' },
+      { label: '锥形吊灯', labelEn: 'Cone pendant', path: '/assets/products/pendant-cone.jpg' },
+      { label: '蘑菇台灯', labelEn: 'Mushroom table lamp', path: '/assets/products/table-mushroom.jpg' },
+      { label: '弧形落地灯', labelEn: 'Arc floor lamp', path: '/assets/products/floor-arc.jpg' },
     ],
+  },
+
+  onLoad() {
+    this.setData({ lang: wx.getStorageSync('lumina.lang') || 'zh' })
   },
 
   chooseImage() {

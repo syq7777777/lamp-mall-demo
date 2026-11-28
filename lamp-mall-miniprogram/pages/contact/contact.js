@@ -4,9 +4,11 @@ Page({
   data: {
     qr: '/assets/service-qr.png',
     name: 'LUMINA 客服',
+    lang: 'zh',
   },
 
   onLoad() {
+    this.setData({ lang: wx.getStorageSync('lumina.lang') || 'zh' })
     api
       .getSettings()
       .then((settings) => {
@@ -19,7 +21,7 @@ Page({
   copy() {
     wx.setClipboardData({
       data: 'LUMINA_service',
-      success: () => wx.showToast({ title: '微信号已复制', icon: 'success' }),
+      success: () => wx.showToast({ title: this.data.lang === 'en' ? 'WeChat ID copied' : '微信号已复制', icon: 'success' }),
     })
   },
 })

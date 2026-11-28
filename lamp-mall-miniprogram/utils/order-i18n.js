@@ -18,13 +18,29 @@ const TIMELINE_EN = {
   cancelled: 'Order cancelled',
 }
 
+function inferStatus(node) {
+  if (node.status) return node.status
+  const text = node.text || ''
+  if (text.indexOf('提交') >= 0) return 'created'
+  if (text.indexOf('支付') >= 0) return 'paid'
+  if (text.indexOf('确认') >= 0) return 'pending_confirm'
+  if (text.indexOf('发货') >= 0) return 'shipped'
+  if (text.indexOf('完成') >= 0) return 'completed'
+  if (text.indexOf('取消') >= 0) return 'cancelled'
+  return ''
+}
+
 function localizeOrder(order, lang) {
   if (!order || lang !== 'en') return order
   const meta = EN[order.status]
-  const timelineView = (order.timelineView || []).map((node) => Object.assign({}, node, {
-    text: TIMELINE_EN[node.status] || node.text,
-    operator: node.operator === '顾客' ? 'Customer' : node.operator === '系统' ? 'System' : (node.operator ? 'Merchant' : 'System'),
-  }))
+  const timelineView = (order.timelineView || []).map((node) => {
+    const status = inferStatus(node)
+    return Object.assign({}, node, {
+      status,
+      text: TIMELINE_EN[status] || node.text,
+      operator: node.operator === '顾客' ? 'Customer' : node.operator === '系统' ? 'System' : (node.operator ? 'Merchant' : 'System'),
+    })
+  })
   return Object.assign({}, order, {
     statusLabel: meta ? meta.label : order.statusLabel,
     statusHint: meta ? meta.hint : order.statusHint,

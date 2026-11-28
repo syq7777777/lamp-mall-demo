@@ -5,11 +5,11 @@
         <view class="brand-mark">灯</view>
         <view class="brand-text">
           <text class="brand-name">LUMINA</text>
-          <text class="brand-sub">灯具商城</text>
+          <text class="brand-sub">{{lang === 'en' ? 'Lighting mall' : '灯具商城'}}</text>
         </view>
       </view>
       <view class="account" bindtap="goMe">
-        <text>{{user ? user.name : '登录'}}</text>
+        <text>{{user ? user.name : (lang === 'en' ? 'Sign in' : '登录')}}</text>
       </view>
       <view class="lang-switch" bindtap="onLang">{{lang === 'en' ? '中' : 'EN'}}</view>
     </view>
@@ -23,32 +23,32 @@
 
     <view class="search-bar">
       <text class="search-icon">⌕</text>
-      <input class="search-input" placeholder="搜「吊灯」「3000K」「中古」" placeholder-class="placeholder" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" />
-      <button class="search-btn" bindtap="onSearch">搜索</button>
+      <input class="search-input" placeholder="{{lang === 'en' ? 'Search pendant, 3000K, vintage…' : '搜「吊灯」「3000K」「中古」'}}" placeholder-class="placeholder" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" />
+      <button class="search-btn" bindtap="onSearch">{{lang === 'en' ? 'Search' : '搜索'}}</button>
     </view>
 
     <view class="camera-entry" bindtap="goImage">
       <view class="camera-icon">◉</view>
       <view class="camera-text">
-        <text class="camera-title">拍一张，找相似的灯</text>
-        <text class="camera-sub">按颜色与结构召回 Top 5，只展示在售款</text>
+        <text class="camera-title">{{lang === 'en' ? 'Snap a photo, find similar lamps' : '拍一张，找相似的灯'}}</text>
+        <text class="camera-sub">{{lang === 'en' ? 'Match color and structure, top 5 in-stock results' : '按颜色与结构召回 Top 5，只展示在售款'}}</text>
       </view>
       <text class="chev">›</text>
     </view>
 
     <view class="custom-entry" bindtap="goContact">
       <view>
-        <text class="custom-title">我要定制 / Custom</text>
-        <text class="custom-sub">联系客服，咨询尺寸、颜色和批发报价</text>
+        <text class="custom-title">{{lang === 'en' ? 'Custom request' : '我要定制 / Custom'}}</text>
+        <text class="custom-sub">{{lang === 'en' ? 'Ask about size, color and wholesale pricing' : '联系客服，咨询尺寸、颜色和批发报价'}}</text>
       </view>
-      <text class="custom-action">联系客服 ›</text>
+      <text class="custom-action">{{lang === 'en' ? 'Contact service ›' : '联系客服 ›'}}</text>
     </view>
 
     <view class="hero-stats">
-      <view class="stat"><text class="stat-num">{{stats.products}}</text><text class="stat-label">在售灯具</text></view>
-      <view class="stat"><text class="stat-num">{{stats.categories}}</text><text class="stat-label">灯具品类</text></view>
-      <view class="stat"><text class="stat-num">{{stats.brands}}</text><text class="stat-label">认证商家</text></view>
-      <view class="stat"><text class="stat-num">5</text><text class="stat-label">图搜候选</text></view>
+      <view class="stat"><text class="stat-num">{{stats.products}}</text><text class="stat-label">{{lang === 'en' ? 'On sale' : '在售灯具'}}</text></view>
+      <view class="stat"><text class="stat-num">{{stats.categories}}</text><text class="stat-label">{{lang === 'en' ? 'Categories' : '灯具品类'}}</text></view>
+      <view class="stat"><text class="stat-num">{{stats.brands}}</text><text class="stat-label">{{lang === 'en' ? 'Merchants' : '认证商家'}}</text></view>
+      <view class="stat"><text class="stat-num">5</text><text class="stat-label">{{lang === 'en' ? 'Image hits' : '图搜候选'}}</text></view>
     </view>
   </view>
 
@@ -62,8 +62,8 @@
   <view class="container">
     <view class="section">
       <view class="section-head">
-        <text class="section-title">按品类逛</text>
-        <text class="section-note" bindtap="goSearchAll">全部 ›</text>
+        <text class="section-title">{{lang === 'en' ? 'Shop by category' : '按品类逛'}}</text>
+        <text class="section-note" bindtap="goSearchAll">{{lang === 'en' ? 'All ›' : '全部 ›'}}</text>
       </view>
       <view class="cat-grid">
         <view class="cat-chip" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="goCategory">
@@ -75,8 +75,8 @@
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">按空间挑选</text>
-        <text class="section-note">4 个高频场景</text>
+        <text class="section-title">{{lang === 'en' ? 'Shop by space' : '按空间挑选'}}</text>
+        <text class="section-note">{{lang === 'en' ? '4 common spaces' : '4 个高频场景'}}</text>
       </view>
       <scroll-view class="space-scroll" scroll-x enable-flex>
         <view class="space-card" wx:for="{{spaces}}" wx:key="name" data-name="{{item.name}}" bindtap="goSpace">
@@ -92,26 +92,26 @@
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">挑一盏灯</text>
+        <text class="section-title">{{lang === 'en' ? 'Find a lamp' : '挑一盏灯'}}</text>
         <view class="tabs">
-          <view class="tab {{tab === 'recommend' ? 'on' : ''}}" data-key="recommend" bindtap="onTab">推荐</view>
-          <view class="tab {{tab === 'sales' ? 'on' : ''}}" data-key="sales" bindtap="onTab">热销</view>
-          <view class="tab {{tab === 'multi' ? 'on' : ''}}" data-key="multi" bindtap="onTab">多商家</view>
+          <view class="tab {{tab === 'recommend' ? 'on' : ''}}" data-key="recommend" bindtap="onTab">{{lang === 'en' ? 'Recommended' : '推荐'}}</view>
+          <view class="tab {{tab === 'sales' ? 'on' : ''}}" data-key="sales" bindtap="onTab">{{lang === 'en' ? 'Best sellers' : '热销'}}</view>
+          <view class="tab {{tab === 'multi' ? 'on' : ''}}" data-key="multi" bindtap="onTab">{{lang === 'en' ? 'Multi-merchant' : '多商家'}}</view>
         </view>
       </view>
 
-      <view class="loading" wx:if="{{loading}}">正在取灯…</view>
+      <view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Loading lamps…' : '正在取灯…'}}</view>
       <view class="grid" wx:else>
         <product-card wx:for="{{shown}}" wx:key="id" product="{{item}}" lang="{{lang}}" />
       </view>
       <view class="empty" wx:if="{{!loading && tab === 'multi' && shown.length === 0}}">
-        <text class="empty-text">暂时没有同时有多家商家报价的款式。</text>
+        <text class="empty-text">{{lang === 'en' ? 'No styles with multiple merchant quotes right now.' : '暂时没有同时有多家商家报价的款式。'}}</text>
       </view>
     </view>
 
     <view class="tail card">
-      <view class="tail-title">报价经平台审核才展示</view>
-      <view class="tail-text">前台只展示「商家资质有效 + 商品已上架 + 报价生效且未过期」的灯具。</view>
+      <view class="tail-title">{{lang === 'en' ? 'Quotes are shown after platform review' : '报价经平台审核才展示'}}</view>
+      <view class="tail-text">{{lang === 'en' ? 'Only lamps with an approved merchant, an on-sale product and a valid quote are shown.' : '前台只展示「商家资质有效 + 商品已上架 + 报价生效且未过期」的灯具。'}}</view>
     </view>
     <view class="footer-space"></view>
   </view>

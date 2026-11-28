@@ -1,28 +1,28 @@
 <view class="image-page">
   <view class="head">
-    <view class="title">以图搜图</view>
-    <view class="sub">上传一张灯具参考图，按颜色与结构找相似的在售款</view>
-    <view class="tag">颜色 + 纹理 + 轮廓布局 · 本地计算</view>
+    <view class="title">{{lang === 'en' ? 'Image search' : '以图搜图'}}</view>
+    <view class="sub">{{lang === 'en' ? 'Upload a reference lamp photo and find similar on-sale styles by color and structure.' : '上传一张灯具参考图，按颜色与结构找相似的在售款'}}</view>
+    <view class="tag">{{lang === 'en' ? 'Color + texture + outline · computed on device' : '颜色 + 纹理 + 轮廓布局 · 本地计算'}}</view>
   </view>
 
   <view class="stage">
     <view class="upload" wx:if="{{!preview}}" bindtap="chooseImage">
       <view class="upload-icon">◉</view>
-      <view class="upload-title">上传或拍摄参考图</view>
-      <view class="upload-hint">支持相册选择与拍照，图片只在本机分析</view>
+      <view class="upload-title">{{lang === 'en' ? 'Upload or take a reference photo' : '上传或拍摄参考图'}}</view>
+      <view class="upload-hint">{{lang === 'en' ? 'Choose from album or camera; the image is analyzed only on this device.' : '支持相册选择与拍照，图片只在本机分析'}}</view>
     </view>
 
     <view class="preview-wrap" wx:else>
       <image class="preview" src="{{preview}}" mode="aspectFill" />
       <view class="clear" bindtap="reset">×</view>
-      <view class="preview-state">{{stage === 'searching' ? '正在抽取特征并召回…' : '已提取颜色与纹理特征'}}</view>
+      <view class="preview-state">{{stage === 'searching' ? (lang === 'en' ? 'Extracting features and matching…' : '正在抽取特征并召回…') : (lang === 'en' ? 'Color and texture features extracted' : '已提取颜色与纹理特征')}}</view>
     </view>
 
     <view class="samples" wx:if="{{!preview}}">
-      <text class="samples-label">没有图片？试试示例：</text>
+      <text class="samples-label">{{lang === 'en' ? 'No photo? Try a sample:' : '没有图片？试试示例：'}}</text>
       <view class="sample" wx:for="{{samples}}" wx:key="path" data-path="{{item.path}}" bindtap="useSample">
         <image class="sample-icon" src="{{item.path}}" mode="aspectFill" />
-        <text>{{item.label}}</text>
+        <text>{{lang === 'en' ? item.labelEn : item.label}}</text>
       </view>
     </view>
 
@@ -30,16 +30,16 @@
   </view>
 
   <view class="steps" wx:if="{{!preview}}">
-    <view class="step"><text class="step-no">01</text><text class="step-title">输入校验</text><text class="step-desc">格式、大小与可解码性</text></view>
-    <view class="step"><text class="step-no">02</text><text class="step-title">特征提取</text><text class="step-desc">颜色 + 纹理 + 轮廓</text></view>
-    <view class="step"><text class="step-no">03</text><text class="step-title">相似召回</text><text class="step-desc">余弦相似度取 Top 5</text></view>
-    <view class="step"><text class="step-no">04</text><text class="step-title">业务过滤</text><text class="step-desc">仅保留在售有报价</text></view>
+    <view class="step"><text class="step-no">01</text><text class="step-title">{{lang === 'en' ? 'Validate input' : '输入校验'}}</text><text class="step-desc">{{lang === 'en' ? 'Format, size and decodability' : '格式、大小与可解码性'}}</text></view>
+    <view class="step"><text class="step-no">02</text><text class="step-title">{{lang === 'en' ? 'Extract features' : '特征提取'}}</text><text class="step-desc">{{lang === 'en' ? 'Color + texture + outline' : '颜色 + 纹理 + 轮廓'}}</text></view>
+    <view class="step"><text class="step-no">03</text><text class="step-title">{{lang === 'en' ? 'Similarity recall' : '相似召回'}}</text><text class="step-desc">{{lang === 'en' ? 'Cosine similarity, top 5' : '余弦相似度取 Top 5'}}</text></view>
+    <view class="step"><text class="step-no">04</text><text class="step-title">{{lang === 'en' ? 'Business filter' : '业务过滤'}}</text><text class="step-desc">{{lang === 'en' ? 'Only on-sale products with quotes' : '仅保留在售有报价'}}</text></view>
   </view>
 
   <view class="results" wx:if="{{stage === 'done'}}">
     <view class="results-head">
-      <text class="results-title">相似候选 Top {{hits.length}}</text>
-      <text class="results-note">仅包含已上架且有有效报价的灯具</text>
+      <text class="results-title">{{lang === 'en' ? 'Similar candidates' : '相似候选'}} Top {{hits.length}}</text>
+      <text class="results-note">{{lang === 'en' ? 'Only on-sale lamps with valid quotes' : '仅包含已上架且有有效报价的灯具'}}</text>
     </view>
     <view class="hit" wx:for="{{hits}}" wx:key="spuId" data-id="{{item.spuId}}" bindtap="goProduct">
       <image class="hit-img" src="{{item.image}}" mode="aspectFill" />
@@ -47,7 +47,7 @@
         <view class="hit-title">{{item.title}}</view>
         <view class="hit-reason">{{item.reason}}</view>
         <view class="hit-foot">
-          <text class="hit-price">¥{{item.minPriceText}}<text class="hit-price-note"> 起 · {{item.skuCount}} 个规格</text></text>
+          <text class="hit-price">¥{{item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
           <view class="hit-score">
             <view class="score-bar"><view class="score-bar-in" style="width: {{item.scoreText}}"></view></view>
             <text>{{item.scoreText}}</text>
@@ -55,12 +55,12 @@
         </view>
       </view>
     </view>
-    <view class="note">结果为按视觉相似度排序的「参考款」，不代表同款；相似度在同批候选中归一化，用于缩小范围。</view>
+    <view class="note">{{lang === 'en' ? 'Results are visually similar references, not the same product; scores are normalized within this batch to narrow the range.' : '结果为按视觉相似度排序的「参考款」，不代表同款；相似度在同批候选中归一化，用于缩小范围。'}}</view>
   </view>
 
   <view class="tail" wx:if="{{stage === 'idle' && !preview}}">
-    <view class="tail-text">图搜不可用时，文字与条件检索仍然可用。</view>
-    <button class="btn btn-ghost" bindtap="goSearch">改用文字搜索</button>
+    <view class="tail-text">{{lang === 'en' ? 'If image search is unavailable, text and filter search still work.' : '图搜不可用时，文字与条件检索仍然可用。'}}</view>
+    <button class="btn btn-ghost" bindtap="goSearch">{{lang === 'en' ? 'Use text search' : '改用文字搜索'}}</button>
   </view>
 
   <canvas type="2d" id="featureCanvas" class="feature-canvas"></canvas>

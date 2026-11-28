@@ -33,8 +33,8 @@
         <view class="order-foot">
           <view class="order-total">{{lang === 'en' ? 'Items' : '共'}} {{item.count}} {{lang === 'en' ? '' : '件'}} · {{lang === 'en' ? 'Total' : '合计'}} <text class="total">¥{{item.amountText}}</text></view>
           <view class="actions">
-            <button class="mini-btn primary" wx:if="{{item.status === 'shipped'}}" catchtap="confirm" data-id="{{item.id}}">确认收货</button>
-            <button class="mini-btn" wx:if="{{item.status === 'completed'}}" catchtap="goDetail" data-id="{{item.id}}">去评价</button>
+            <button class="mini-btn primary" wx:if="{{item.status === 'shipped'}}" catchtap="confirm" data-id="{{item.id}}">{{lang === 'en' ? 'Confirm receipt' : '确认收货'}}</button>
+            <button class="mini-btn" wx:if="{{item.status === 'completed'}}" catchtap="goDetail" data-id="{{item.id}}">{{lang === 'en' ? 'Review' : '去评价'}}</button>
           </view>
         </view>
       </view>
