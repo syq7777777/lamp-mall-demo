@@ -28,7 +28,21 @@ export const AdminProcurement = () => {
     if (!file) return
     try {
       const dataUrl = await fileToDataUrl(file)
-      await api.markProcurementPurchased(row.order.id, dataUrl)
+      let receipt = dataUrl
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ dataUrl }),
+        })
+        const body = await res.json().catch(() => ({}))
+        if (res.ok && body.data && body.data.fileID) {
+          receipt = `/api/media?fileId=${encodeURIComponent(body.data.fileID)}`
+        }
+      } catch {
+        // 后端上传失败时保留 data URL 兜底
+      }
+      await api.markProcurementPurchased(row.order.id, receipt)
       toast('收据已上传，采购已完成', 'success')
       load()
     } catch (e) {
@@ -54,7 +68,7 @@ export const AdminProcurement = () => {
               <td>{order.customerName}<div className="tiny muted">{order.customerPhone}</div></td>
               <td><span className={`badge ${order.procurementStatus === 'purchased' ? 'badge-green' : 'badge-amber'}`}>{order.procurementStatus === 'purchased' ? '已采购' : '未采购'}</span></td>
               <td className="tiny muted">{order.procurementReceipt ? (
-                order.procurementReceipt.startsWith('data:image') ? (
+                order.procurementReceipt.startsWith('data:image') || order.procurementReceipt.startsWith('/api/media') ? (
                   <a href={order.procurementReceipt} target="_blank" rel="noreferrer">
                     <img src={order.procurementReceipt} alt="采购收据" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
                   </a>
