@@ -296,7 +296,7 @@ server.post('/api/sync/push', async (req, res) => {
   }
   const list = Array.isArray(changes)
     ? changes
-    : (Array.isArray(docs) ? docs.map((doc) => ({ id: doc.id || doc._id, doc, base: null })) : null)
+    : (Array.isArray(docs) ? docs.map((doc) => ({ id: doc.id || doc._id, doc, base: null })) : (Array.isArray(deletedIds) ? [] : null))
   if (!list) {
     return res.status(400).json({ code: 400, message: 'docs/changes 必须是数组', data: null })
   }
