@@ -44,7 +44,7 @@ Page({
       .then(([offers, orders, products, categories, settings]) => {
         const read = wx.getStorageSync('lumina.merchantRead') || []
         const offerUnread = offers.filter((o) => (o.status === 'rejected' || o.status === 'pending_review') && read.indexOf('o-' + o.id) < 0).length
-        const orderUnread = orders.filter((o) => o.status === 'pending_confirm' && read.indexOf('ord-' + o.id) < 0).length
+        const orderUnread = orders.filter((o) => (o.status === 'pending_confirm' || o.status === 'pending_ship') && read.indexOf('ord-' + o.id) < 0).length
         const recs = products.slice(0, 4).map((p) => Object.assign({}, p, {
           priceText: p.minPrice === p.maxPrice ? fmt.money(p.minPrice) : `${fmt.money(p.minPrice)} - ${fmt.money(p.maxPrice)}`,
         }))
