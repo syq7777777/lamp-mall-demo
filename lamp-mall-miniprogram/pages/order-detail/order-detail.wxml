@@ -40,10 +40,11 @@
     </view>
 
     <view class="card info-card">
-      <view class="card-title">{{lang === 'en' ? 'Delivery & payment' : '收货与支付'}}</view>
+      <view class="card-title">{{lang === 'en' ? 'Delivery & fulfilment' : '收货与履约'}}</view>
       <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Receiver' : '收货人'}}</text><text class="info-val">{{order.address.receiver}} {{order.address.phone}}</text></view>
       <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Address' : '收货地址'}}</text><text class="info-val">{{order.address.region}} {{order.address.detail}}</text></view>
-      <view class="info-row"><text class="info-key">{{lang === 'en' ? 'Payment' : '支付方式'}}</text><text class="info-val">{{order.paymentLabel || (lang === 'en' ? 'Platform order' : '平台订单')}}</text></view>
+      <view class="info-row" wx:if="{{order.paymentLabel}}"><text class="info-key">{{lang === 'en' ? 'Payment' : '支付方式'}}</text><text class="info-val">{{order.paymentLabel}}</text></view>
+      <view class="info-row" wx:else><text class="info-key">{{lang === 'en' ? 'Payment' : '支付方式'}}</text><text class="info-val">{{lang === 'en' ? 'No online payment · platform order' : '无需在线支付 · 平台代客建单'}}</text></view>
       <view class="info-row" wx:if="{{order.paymentTime}}"><text class="info-key">{{lang === 'en' ? 'Paid at' : '支付时间'}}</text><text class="info-val">{{order.paymentTime}}</text></view>
       <view class="info-row" wx:if="{{order.ship}}"><text class="info-key">{{lang === 'en' ? 'Logistics' : '物流'}}</text><text class="info-val">{{order.ship.carrier}} {{order.ship.trackingNo}}</text></view>
       <view class="voucher" wx:if="{{order.ship.voucher}}">
