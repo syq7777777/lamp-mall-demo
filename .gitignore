@@ -6,3 +6,9 @@ __pycache__/
 *.pyc
 project.config.json.bak
 deploy/*.zip
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
