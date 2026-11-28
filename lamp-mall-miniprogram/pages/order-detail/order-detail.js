@@ -23,8 +23,8 @@ Page({
   },
 
   onShow() {
-    this.setData({ lang: wx.getStorageSync('lumina.lang') || 'zh' })
-    this.load()
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    this.setData({ lang }, () => this.load())
   },
 
   async load() {
