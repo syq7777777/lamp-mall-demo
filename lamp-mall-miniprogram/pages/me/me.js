@@ -40,7 +40,7 @@ Page({
         },
       })
     } catch (e) {
-      wx.showToast({ title: e.message || '加载失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load' : (e.message || '加载失败'), icon: 'none' })
     }
   },
 
@@ -58,13 +58,13 @@ Page({
 
   async saveName() {
     const username = (this.data.nameInput || '').trim()
-    if (username.length < 2) return wx.showToast({ title: '用户名至少 2 个字符', icon: 'none' })
+    if (username.length < 2) return wx.showToast({ title: this.data.lang === 'en' ? 'Username must be at least 2 characters' : '用户名至少 2 个字符', icon: 'none' })
     try {
       const user = await api.updateProfile(username)
       this.setData({ user, showName: false })
-      wx.showToast({ title: '用户名已保存', icon: 'success' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Username saved' : '用户名已保存', icon: 'success' })
     } catch (e) {
-      wx.showToast({ title: e.message || '保存失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Save failed' : (e.message || '保存失败'), icon: 'none' })
     }
   },
 
@@ -115,11 +115,11 @@ Page({
       const payload = Object.assign({}, this.data.form)
       if (this.data.editingId) payload.id = this.data.editingId
       await api.saveAddress(payload)
-      wx.showToast({ title: '地址已保存', icon: 'success' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Address saved' : '地址已保存', icon: 'success' })
       this.setData({ showForm: false, editingId: '' })
       this.load()
     } catch (e) {
-      wx.showToast({ title: e.message || '保存失败', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Save failed' : (e.message || '保存失败'), icon: 'none' })
     } finally {
       this.setData({ saving: false })
     }
@@ -136,7 +136,7 @@ Page({
           await api.removeAddress(id)
           this.load()
         } catch (err) {
-          wx.showToast({ title: err.message || '删除失败', icon: 'none' })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Delete failed' : (err.message || '删除失败'), icon: 'none' })
         }
       },
     })
@@ -155,7 +155,7 @@ Page({
         isDefault: true,
       })
       .then(() => this.load())
-      .catch((err) => wx.showToast({ title: err.message || '设置失败', icon: 'none' }))
+      .catch((err) => wx.showToast({ title: this.data.lang === 'en' ? 'Update failed' : (err.message || '设置失败'), icon: 'none' }))
   },
 
   reset() {
@@ -166,7 +166,7 @@ Page({
         if (!res.confirm) return
         api.resetDemoData()
         this.setData({ user: null, avatar: '·', addresses: [], showForm: false })
-        wx.showToast({ title: '已重置', icon: 'success' })
+        wx.showToast({ title: this.data.lang === 'en' ? 'Reset to demo data' : '已重置', icon: 'success' })
       },
     })
   },
@@ -174,7 +174,7 @@ Page({
   logout() {
     api.logout().then(() => {
       this.setData({ user: null, avatar: '·', addresses: [], showForm: false })
-      wx.showToast({ title: '已退出登录', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Signed out' : '已退出登录', icon: 'none' })
     })
   },
 
