@@ -132,4 +132,36 @@ function localizeBrand(brand, lang) {
   return BRANDS[brand] || brand
 }
 
-module.exports = { localizeSpu, localizeTitle, localizeBrand }
+const EN_TO_ZH = {
+  pendant: '吊灯',
+  chandelier: '吊灯',
+  table: '台灯',
+  desk: '台灯',
+  floor: '落地灯',
+  wall: '壁灯',
+  ceiling: '吸顶灯',
+  spot: '射灯',
+  spotlight: '射灯',
+  outdoor: '户外灯',
+  garden: '户外灯',
+  ambient: '氛围灯',
+  strip: '灯带',
+  rattan: '藤编',
+  brass: '黄铜',
+  glass: '玻璃',
+  ring: '环形',
+  cone: '锥形',
+  mushroom: '蘑菇',
+  fabric: '布艺',
+  linear: '线性',
+}
+
+function mapSearchKeyword(keyword, lang) {
+  if (!keyword || lang !== 'en') return keyword
+  const lower = keyword.toLowerCase()
+  const keys = Object.keys(EN_TO_ZH).filter((key) => lower.includes(key))
+  if (!keys.length) return keyword
+  return keys.map((key) => EN_TO_ZH[key]).join(' ')
+}
+
+module.exports = { localizeSpu, localizeTitle, localizeBrand, mapSearchKeyword }

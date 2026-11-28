@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const { mapSearchKeyword } = require('../../utils/content-i18n')
 
 const sorts = [
   { key: 'recommend', label: '综合' },
@@ -60,7 +61,7 @@ Page({
     this.setData({ loading: true })
     try {
       const products = await api.search({
-        keyword: this.data.keyword,
+        keyword: mapSearchKeyword(this.data.keyword, this.data.lang),
         categoryId: this.data.categoryId,
         space: this.data.space,
         colorTemp: this.data.colorTemp,
