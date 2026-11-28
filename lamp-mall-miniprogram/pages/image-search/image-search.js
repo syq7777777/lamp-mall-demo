@@ -78,7 +78,16 @@ Page({
     })
   },
 
+  onShow() {
+    const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    if (lang === this.data.lang) return
+    this.setData({ lang }, () => {
+      if (this.lastQuery && this.data.stage === 'done') this.search(this.lastQuery)
+    })
+  },
+
   async search(query) {
+    this.lastQuery = query
     try {
       const candidates = await api.getImageCandidates()
       const scored = (candidates || [])
