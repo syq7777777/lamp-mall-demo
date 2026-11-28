@@ -93,7 +93,11 @@ Page({
       const max = Math.max.apply(null, raw)
       const hits = scored.map((h) => {
         const score = max > min ? 0.45 + (0.55 * (h.score - min)) / (max - min) : 0.6
-        return Object.assign({}, h, { score: score, scoreText: Math.round(score * 100) + '%' })
+        return Object.assign({}, h, {
+          score: score,
+          scoreText: Math.round(score * 100) + '%',
+          reason: this.data.lang === 'en' ? 'Visual match by color and outline' : '按颜色与轮廓匹配的相似款',
+        })
       })
       this.setData({ hits, stage: 'done' })
     } catch (e) {
