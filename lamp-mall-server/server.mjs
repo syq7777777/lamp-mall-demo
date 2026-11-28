@@ -46,7 +46,10 @@ async function allDocs(name) {
   let skip = 0
   for (;;) {
     const res = await db.collection(name).skip(skip).limit(100).get()
-    out.push(...res.data.map((doc) => ({ ...(doc.data || {}), _id: doc._id })))
+    out.push(...res.data.map((doc) => {
+      const payload = doc.data && typeof doc.data === 'object' && !Array.isArray(doc.data) ? doc.data : doc
+      return { ...payload, _id: doc._id }
+    }))
     if (res.data.length < 100) break
     skip += 100
   }
