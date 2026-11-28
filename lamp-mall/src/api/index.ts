@@ -1966,7 +1966,7 @@ export interface AdminOrderInput {
 
 export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
   await latency()
-  requireAdmin()
+  const admin = requireAdmin()
   const db = readDB()
   const spu = db.spus.find((s) => s.id === input.spuId)
   const sku = spu?.skus.find((s) => s.id === input.skuId)
@@ -2023,6 +2023,15 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     procurementStatus: 'unpurchased',
     procurementReceipt: null,
   }
+  audit(db, admin, {
+    action: '管理端创建订单',
+    targetType: 'order',
+    targetId: order.id,
+    targetLabel: `${order.no}（${merchant.brand}）`,
+    before: '无',
+    after: '待发货',
+    note: input.note || '管理端代客建单',
+  })
   db.orders.push(order)
   writeDB(db)
   return order
