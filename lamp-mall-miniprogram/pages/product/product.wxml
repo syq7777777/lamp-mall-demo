@@ -32,7 +32,7 @@
           <text class="sku-price">¥{{item.minPriceText}} {{lang === 'en' ? 'from' : '起'}}</text>
         </view>
       </view>
-      <image class="sku-image" wx:if="{{skus[skuIndex].sku.image}}" src="{{skus[skuIndex].sku.image}}" mode="aspectFill" data-src="{{skus[skuIndex].sku.image}}" bindtap="previewImage" />
+      <image class="sku-image" wx:if="{{skus[skuIndex].sku.image}}" src="{{skus[skuIndex].sku.image}}" mode="aspectFill" bindtap="previewSkuImage" />
       <view class="divider"></view>
       <view class="spec-grid">
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Power' : '功率'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.power}}</text></view>

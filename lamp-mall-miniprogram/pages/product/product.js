@@ -151,6 +151,12 @@ Page({
     wx.previewImage({ current: e.currentTarget.dataset.src, urls })
   },
 
+  previewSkuImage() {
+    const sku = this.data.skus[this.data.skuIndex]
+    const src = sku && sku.sku && sku.sku.image
+    if (src) wx.previewImage({ current: src, urls: [src] })
+  },
+
   goImage() {
     wx.switchTab({ url: '/pages/image-search/image-search' })
   },
