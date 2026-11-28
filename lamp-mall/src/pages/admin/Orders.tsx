@@ -206,7 +206,7 @@ export const AdminOrders = () => {
                 <div className="kv-list" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
                   <div>
                     <dt>支付方式</dt>
-                    <dd>{active.payment ? active.payment.methodLabel : '未支付'}</dd>
+                    <dd>{active.payment ? active.payment.methodLabel : active.source === 'admin' ? '管理端代客建单，无需在线支付' : '未支付'}</dd>
                   </div>
                   <div>
                     <dt>交易号</dt>
@@ -217,6 +217,10 @@ export const AdminOrders = () => {
                     <dd>
                       {active.address.receiver} {active.address.phone} {active.address.phone ? <a className="link tiny" href={`tel:${active.address.phone}`}>拨打</a> : null}
                     </dd>
+                  </div>
+                  <div>
+                    <dt>收货地址</dt>
+                    <dd>{[active.address.region, active.address.detail].filter(Boolean).join(' ') || '未填写'}</dd>
                   </div>
                 </div>
                 {active.ship ? (
