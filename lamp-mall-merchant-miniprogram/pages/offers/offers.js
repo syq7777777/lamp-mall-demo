@@ -24,11 +24,12 @@ Page({
     this.setData({ loading: true })
     api
       .offers()
-      .then((list) => {
+      .then(async (list) => {
         const rows = list.map((item) => {
           const meta = fmt.offerMeta(item.status)
           return Object.assign({}, item, { statusLabel: meta.label, statusTone: meta.tone })
         })
+        await this.resolveImages(rows)
         const counts = { all: rows.length }
         rows.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1 })
         this.setData({ list: rows, counts, loading: false }, () => this.applyTab())
@@ -39,8 +40,21 @@ Page({
       })
   },
 
-  applyTab() {
-    const { tab, list } = this.data
+  async resolveImages(rows) {
+    if (!wx.cloud || !wx.cloud.getTempFileURL) return
+    const fileList = rows.map((r) => r.image).filter((src) => src && src.indexOf('cloud://') === 0)
+    if (!fileList.length) return
+    try {
+      const res = await wx.cloud.getTempFileURL({ fileList })
+      const map = {}
+      ;(res.fileList || []).forEach((f) => { if (f.fileID && f.tempFileURL) map[f.fileID] = f.tempFileURL })
+      rows.forEach((r) => { if (map[r.image]) r.image = map[r.image] })
+    } catch (e) {
+      // 保留云文件 ID
+    }
+  },
+
+  applyTab() {    const { tab, list } = this.data
     this.setData({ shown: tab === 'all' ? list : list.filter((item) => item.status === tab) })
   },
 

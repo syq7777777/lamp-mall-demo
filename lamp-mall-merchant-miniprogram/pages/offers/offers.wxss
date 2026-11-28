@@ -78,3 +78,6 @@
 .mini-btn { padding: 8rpx 20rpx; border-radius: 20rpx; background: #f4efe6; color: #7a4a12; font-size: 22rpx; line-height: 1.8; }
 .mini-btn.danger { color: #b33a3a; }
 
+
+.offer-image { width: 140rpx; height: 140rpx; margin-top: 10rpx; border-radius: 10rpx; background: #f4f1ea; }
+

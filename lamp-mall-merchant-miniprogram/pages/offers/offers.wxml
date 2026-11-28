@@ -23,6 +23,7 @@
         <text class="offer-valid">有效至 {{item.validToText}}</text>
       </view>
       <view class="offer-note" wx:if="{{item.note}}">备注：{{item.note}}</view>
+      <image class="offer-image" wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" />
       <view class="offer-note" wx:if="{{item.reviewNote}}">审核意见：{{item.reviewNote}}</view>
       <view class="offer-actions">
         <button class="mini-btn" data-id="{{item.id}}" data-spu="{{item.spuId}}" data-sku="{{item.skuId}}" bindtap="edit">编辑</button>
