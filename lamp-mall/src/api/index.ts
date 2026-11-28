@@ -1804,6 +1804,7 @@ export async function createAdminAccount(input: {
   if (!/^1[3-9]\d{9}$/.test(input.phone)) throw new ApiError('VALIDATION_ERROR', '手机号格式不正确')
   if (!input.username.trim() || !input.name.trim()) throw new ApiError('VALIDATION_ERROR', '请填写账号名和姓名')
   if (input.password.length < 6) throw new ApiError('VALIDATION_ERROR', '密码至少 6 位')
+  if (!input.permissions.length) throw new ApiError('VALIDATION_ERROR', '至少选择一个权限模块')
   const db = readDB()
   if (db.users.some((u) => u.phone === input.phone)) throw new ApiError('INVALID_STATE', '手机号已被使用')
   if (db.users.some((u) => u.username === input.username.trim())) throw new ApiError('INVALID_STATE', '账号名已存在')
@@ -1835,6 +1836,7 @@ export async function createAdminAccount(input: {
 export async function saveAdminPermissions(id: string, permissions: string[], title?: string): Promise<User> {
   await latency()
   requireAdmin()
+  if (!permissions.length) throw new ApiError('VALIDATION_ERROR', '至少选择一个权限模块')
   const db = readDB()
   const user = db.users.find((u) => u.id === id && u.role === 'admin')
   if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
