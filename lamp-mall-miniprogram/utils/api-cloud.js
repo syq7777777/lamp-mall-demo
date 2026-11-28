@@ -7,6 +7,37 @@ const features = require('../data/image-features')
 
 const USER_KEY = 'lumina.mp.cloud.user.v1'
 
+const ERROR_EN = {
+  '商品不存在或已下架': 'This product is unavailable or off shelf',
+  '商品不存在': 'Product not found',
+  '该规格暂无有效报价': 'No valid quote for this SKU',
+  '该报价已失效': 'This quote has expired',
+  '库存不足': 'Insufficient stock',
+  '订单不存在': 'Order not found',
+  '无权操作该订单': 'You are not allowed to operate this order',
+  '只有已支付待确认的订单可以确认': 'Only paid orders awaiting confirmation can be confirmed',
+  '只有待确认订单可以拒绝': 'Only orders awaiting confirmation can be rejected',
+  '只有待发货订单可以发货': 'Only orders awaiting shipment can be shipped',
+  '当前订单状态不支持确认收货': 'This order cannot be confirmed as received',
+  '订单完成后才能评价': 'You can review only after the order is completed',
+  '该商品已评价过了': 'This item has already been reviewed',
+  '请选择 1–5 星评分': 'Choose a rating between 1 and 5',
+  '评价内容至少 5 个字': 'Review must be at least 5 characters',
+  '请填写物流公司与运单号': 'Enter carrier and tracking number',
+  '请填写拒绝原因': 'Enter a rejection reason',
+  '账号已被平台禁用，请联系客服': 'This account is disabled. Please contact customer service.',
+  '手机号或密码错误': 'Incorrect phone or password',
+  '该手机号已注册': 'This phone number is already registered',
+  '该手机号尚未注册': 'This phone number is not registered',
+  '验证码错误': 'Incorrect verification code',
+}
+
+const localizeCloudError = (message) => {
+  const lang = wx.getStorageSync('lumina.lang') || 'zh'
+  if (lang !== 'en') return message
+  return ERROR_EN[message] || message
+}
+
 function call(action, payload) {
   return new Promise((resolve, reject) => {
     wx.cloud.callFunction({
