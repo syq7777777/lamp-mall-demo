@@ -48,33 +48,31 @@ export const AdminDashboard = () => {
         </div>
       </header>
 
-      {['merchants', 'products', 'offers', 'orders'].every(can) ? (
       <section className="stat-grid">
-        <div className="stat-card">
+        {can('merchants') ? <div className="stat-card">
           <span className="stat-label">待审商家资质</span>
           <strong className="stat-value">{stats.pendingMerchants}</strong>
           <span className="stat-foot">共 {stats.merchants} 家入驻商家</span>
-        </div>
-        <div className="stat-card">
+        </div> : null}
+        {can('products') ? <div className="stat-card">
           <span className="stat-label">待审商品</span>
           <strong className="stat-value">{stats.pendingProducts}</strong>
           <span className="stat-foot">含新品与修改后重提</span>
-        </div>
-        <div className="stat-card">
+        </div> : null}
+        {can('offers') ? <div className="stat-card">
           <span className="stat-label">待审报价</span>
           <strong className="stat-value">{stats.pendingOffers}</strong>
           <span className="stat-foot">通过后才会对顾客展示</span>
-        </div>
-        <div className="stat-card stat-card-dark">
+        </div> : null}
+        {can('orders') ? <div className="stat-card stat-card-dark">
           <span className="stat-label">平台成交额（已支付）</span>
           <strong className="stat-value">
             <span className="price-symbol">¥</span>
             {money(stats.gmv)}
           </strong>
           <span className="stat-foot">共 {stats.totalOrders} 笔订单 · {stats.customers} 位顾客</span>
-        </div>
+        </div> : null}
       </section>
-      ) : null}
 
       <div className="admin-two-col">
         <section className="panel">
