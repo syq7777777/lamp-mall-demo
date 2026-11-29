@@ -114,6 +114,7 @@ export interface Spu {
   title: string
   subtitle: string
   brand: string
+  serviceWechatId?: string
   categoryId: string
   space: string
   style: string

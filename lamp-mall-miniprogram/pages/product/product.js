@@ -185,7 +185,12 @@ Page({
   },
 
   goContact() {
-    wx.navigateTo({ url: '/pages/contact/contact' })
+    const product = this.data.product || {}
+    const query = []
+    if (product.id) query.push('spuId=' + encodeURIComponent(product.id))
+    if (product.serviceWechatId) query.push('wechatId=' + encodeURIComponent(product.serviceWechatId))
+    if (product.brand) query.push('merchant=' + encodeURIComponent(product.brand))
+    wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
   },
 
   onShareAppMessage() {

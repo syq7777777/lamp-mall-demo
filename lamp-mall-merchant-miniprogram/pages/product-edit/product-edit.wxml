@@ -14,6 +14,10 @@
         <input class="input" value="{{form.brand}}" data-field="brand" bindinput="onField" placeholder="例如：灯语 LUMIERE" placeholder-class="placeholder" />
       </view>
       <view class="field">
+        <text class="field-label">客服微信号（新商品必填）</text>
+        <input class="input" value="{{form.serviceWechatId}}" data-field="serviceWechatId" bindinput="onField" placeholder="例如：lumina_service" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
         <text class="field-label">品类</text>
         <picker mode="selector" range="{{categories}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategory">
           <view class="picker-value">{{categories[categoryIndex].label}}</view>

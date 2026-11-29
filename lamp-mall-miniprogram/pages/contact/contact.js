@@ -6,12 +6,26 @@ Page({
     qr: '/assets/service-qr.png',
     name: 'LUMINA 客服',
     wechatId: 'LUMINA_service',
+    merchantMode: false,
+    showQr: true,
     lang: 'zh',
   },
 
-  onLoad() {
+  onLoad(options) {
     navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
+    const merchantWechatId = decodeURIComponent(options.wechatId || '')
+    const merchantName = decodeURIComponent(options.merchant || '')
+    if (merchantWechatId) {
+      this.setData({
+        lang,
+        wechatId: merchantWechatId,
+        name: merchantName || (lang === 'en' ? 'Merchant service' : '商家客服'),
+        merchantMode: true,
+        showQr: false,
+      })
+      return
+    }
     this.setData({ lang, name: lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服' })
     api
       .getSettings()

@@ -38,6 +38,7 @@ Page({
       title: '',
       subtitle: '',
       brand: '',
+      serviceWechatId: '',
       description: '',
       imagesText: '/assets/products/pendant-cone.jpg',
       featuresText: '',
@@ -74,6 +75,7 @@ Page({
             title: spu.title || '',
             subtitle: spu.subtitle || '',
             brand: spu.brand || '',
+            serviceWechatId: spu.serviceWechatId || '',
             description: spu.description || '',
             imagesText: (spu.images || []).join('\n'),
             featuresText: (spu.features || []).join('\n'),
@@ -172,6 +174,10 @@ Page({
       wx.showToast({ title: '请填写商品名称', icon: 'none' })
       return
     }
+    if (!this.data.id && !form.serviceWechatId.trim()) {
+      wx.showToast({ title: '请填写客服微信号', icon: 'none' })
+      return
+    }
     this.setData({ saving: true })
     try {
       await api.saveProduct({
@@ -179,6 +185,7 @@ Page({
         title: form.title,
         subtitle: form.subtitle,
         brand: form.brand,
+        serviceWechatId: form.serviceWechatId.trim(),
         categoryId: CATEGORIES[this.data.categoryIndex].value,
         space: SPACES[this.data.spaceIndex],
         style: STYLES[this.data.styleIndex],

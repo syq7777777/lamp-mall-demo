@@ -1199,6 +1199,8 @@ async function handle(action, payload, openid, customerPhone, token) {
       const input = payload || {}
       const title = String(input.title || '').trim()
       if (!title) throw new Error('请填写商品名称')
+      const serviceWechatId = String(input.serviceWechatId || '').trim()
+      if (!input.id && !serviceWechatId) throw new Error('请填写客服微信号')
       const id = input.id ? String(input.id) : 'spu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
       let existing = null
       try {
@@ -1237,6 +1239,7 @@ async function handle(action, payload, openid, customerPhone, token) {
         title,
         subtitle: String(input.subtitle || '').trim(),
         brand: String(input.brand || merchant.brand || '').trim(),
+        serviceWechatId: serviceWechatId || (existing && existing.serviceWechatId) || '',
         categoryId: String(input.categoryId || 'pendant'),
         space: String(input.space || '客厅'),
         style: String(input.style || '现代简约'),
