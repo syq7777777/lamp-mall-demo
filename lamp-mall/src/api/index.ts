@@ -450,7 +450,23 @@ const applyOrderTimeouts = (db: DB) => {
   let changed = false
   const now = Date.now()
   const at = new Date(now).toISOString()
+  const log = (order: Order, before: string, after: string, action: string, note: string) => {
+    db.auditLogs.unshift({
+      id: uid('log'),
+      at,
+      operatorId: 'system',
+      operatorName: '系统',
+      action,
+      targetType: 'order',
+      targetId: order.id,
+      targetLabel: order.no,
+      before,
+      after,
+      note,
+    })
+  }
   const cancel = (order: Order, reason: string) => {
+    const before = order.status
     order.items.forEach((item) => {
       const offer = db.offers.find((o) => o.id === item.offerId)
       if (offer) offer.stock += item.qty
@@ -459,6 +475,7 @@ const applyOrderTimeouts = (db: DB) => {
     order.cancelReason = reason
     order.updatedAt = at
     order.timeline.push({ at, status: 'cancelled', text: reason, operator: '系统' })
+    log(order, before, 'cancelled', '订单超时自动取消', reason)
     changed = true
   }
   db.orders.forEach((order) => {
@@ -472,9 +489,11 @@ const applyOrderTimeouts = (db: DB) => {
       return
     }
     if (order.status === 'shipped' && ageMs(order.ship?.shippedAt || order.updatedAt, now) > ORDER_TIMEOUTS.receiptMs) {
+      const before = order.status
       order.status = 'completed'
       order.updatedAt = at
       order.timeline.push({ at, status: 'completed', text: '发货 7 天未确认收货，系统自动完成订单', operator: '系统' })
+      log(order, before, 'completed', '订单超时自动完成', '发货 7 天未确认收货')
       changed = true
     }
   })

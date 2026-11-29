@@ -230,6 +230,21 @@ async function applyOrderTimeouts() {
       await db.collection('orders').doc(order.id || order._id).update({
         data: { status: nextStatus, cancelReason: nextStatus === 'cancelled' ? reason : order.cancelReason, updatedAt: at, timeline },
       })
+      await db.collection('auditLogs').add({
+        data: {
+          id: 'log-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          at,
+          operatorId: 'system',
+          operatorName: '系统',
+          action: nextStatus === 'completed' ? '订单超时自动完成' : '订单超时自动取消',
+          targetType: 'order',
+          targetId: order.id || order._id,
+          targetLabel: order.no,
+          before: order.status,
+          after: nextStatus,
+          note: nextStatus === 'completed' ? '发货 7 天未确认收货' : reason,
+        },
+      })
     } catch (e) {
       /* ignore */
     }
