@@ -2047,9 +2047,9 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
       region: '',
       detail: input.customerAddress.trim(),
     },
-    status: 'pending_ship',
+    status: 'pending_confirm',
     timeline: [
-      { at, status: 'created', text: `管理端创建订单，对接客服：${input.serviceName || '—'}`, operator: '平台管理员' },
+      { at, status: 'created', text: `管理端创建订单，等待商家确认，对接客服：${input.serviceName || '—'}`, operator: '平台管理员' },
     ],
     ship: null,
     payment: null,
@@ -2068,7 +2068,7 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     targetId: order.id,
     targetLabel: `${order.no}（${merchant.brand}）`,
     before: '无',
-    after: '待发货',
+    after: '待确认',
     note: input.note || '管理端代客建单',
   })
   db.orders.push(order)
