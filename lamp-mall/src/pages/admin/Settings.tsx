@@ -132,6 +132,7 @@ export const AdminSettings = () => {
               {q.image ? <img src={q.image} alt="二维码预览" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 6 }} /> : null}
               <input type="file" accept="image/*" onChange={(e) => uploadImage(e, 'qr', 'qrCodes', q.id)} />
               <input className="input" placeholder="客服名称" value={q.name} onChange={(e) => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.map((x) => x.id === q.id ? { ...x, name: e.target.value } : x) }))} />
+              <input className="input" placeholder="客服微信号" value={q.wechatId || ''} onChange={(e) => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.map((x) => x.id === q.id ? { ...x, wechatId: e.target.value } : x) }))} />
               <button className="icon-btn" onClick={() => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.filter((x) => x.id !== q.id) }))}><Icon name="close" size={16} /></button>
             </div>
           )) : <p className="tiny muted">至少保留一个二维码喵。</p>}

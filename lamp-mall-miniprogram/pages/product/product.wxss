@@ -302,6 +302,8 @@
   bottom: 0;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
   padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
   background: rgba(250, 248, 244, 0.96);
   border-top: 1rpx solid rgba(23, 25, 31, 0.08);
@@ -324,9 +326,15 @@
 }
 
 .buy-btn {
-  width: 300rpx;
+  flex: 0 0 320rpx;
+  width: 320rpx;
   height: 84rpx;
-  line-height: 84rpx;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: normal;
   border-radius: 999rpx;
   background: linear-gradient(135deg, #f2b45c, #c47c22);
   color: #2a1a05;

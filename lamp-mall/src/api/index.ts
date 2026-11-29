@@ -1979,6 +1979,7 @@ export interface QrCodeItem {
   id: string
   image: string
   name: string
+  wechatId?: string
   cloudImage?: string
 }
 
