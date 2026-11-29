@@ -179,6 +179,63 @@ async function seedCollections() {
   }
 }
 
+
+const ORDER_TIMEOUTS = {
+  confirmMs: 24 * 60 * 60 * 1000,
+  shipMs: 48 * 60 * 60 * 1000,
+  receiptMs: 7 * 24 * 60 * 60 * 1000,
+}
+
+function ageMs(value, now) {
+  if (!value) return 0
+  const at = new Date(value).getTime()
+  return Number.isFinite(at) ? now - at : 0
+}
+
+async function applyOrderTimeouts() {
+  const orders = await allDocs('orders')
+  const now = Date.now()
+  const at = nowIso()
+  for (const order of orders) {
+    if (!order.timeoutEnabled || order.status === 'cancelled' || order.status === 'completed') continue
+    let nextStatus = ''
+    let reason = ''
+    if (order.status === 'pending_confirm' && ageMs(order.createdAt, now) > ORDER_TIMEOUTS.confirmMs) {
+      nextStatus = 'cancelled'
+      reason = '商家超时未确认，订单自动取消，库存已释放'
+    } else if (order.status === 'pending_ship' && ageMs(order.updatedAt, now) > ORDER_TIMEOUTS.shipMs) {
+      nextStatus = 'cancelled'
+      reason = '商家超时未发货，订单自动取消，库存已释放'
+    } else if (order.status === 'shipped' && ageMs((order.ship && order.ship.shippedAt) || order.updatedAt, now) > ORDER_TIMEOUTS.receiptMs) {
+      nextStatus = 'completed'
+    }
+    if (!nextStatus) continue
+    if (nextStatus === 'cancelled') {
+      for (const item of order.items || []) {
+        if (!item.offerId) continue
+        try {
+          await db.collection('offers').doc(item.offerId).update({ data: { stock: _.inc(item.qty) } })
+        } catch (e) {
+          /* ignore */
+        }
+      }
+    }
+    const timeline = (order.timeline || []).concat([{
+      at,
+      status: nextStatus,
+      text: nextStatus === 'completed' ? '发货 7 天未确认收货，系统自动完成订单' : reason,
+      operator: '系统',
+    }])
+    try {
+      await db.collection('orders').doc(order.id || order._id).update({
+        data: { status: nextStatus, cancelReason: nextStatus === 'cancelled' ? reason : order.cancelReason, updatedAt: at, timeline },
+      })
+    } catch (e) {
+      /* ignore */
+    }
+  }
+}
+
 async function ensureReady() {
   if (!readyPromise) {
     readyPromise = (async () => {
@@ -606,11 +663,13 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'listOrders': {
       await ensureReady()
+      await applyOrderTimeouts()
       const list = await allDocs('orders', { customerId: customerId })
       return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(decorateOrder)
     }
     case 'getOrder': {
       await ensureReady()
+      await applyOrderTimeouts()
       let order
       try {
         order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
@@ -1014,6 +1073,7 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'merchantOrders': {
       const merchant = await requireMerchant(token)
+      await applyOrderTimeouts()
       const orders = await allDocs('orders', { merchantId: merchant.id })
       return orders.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(decorateOrder)
     }
@@ -1030,6 +1090,7 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'merchantOrderDetail': {
       const merchant = await requireMerchant(token)
+      await applyOrderTimeouts()
       let order
       try {
         order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)

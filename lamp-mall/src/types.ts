@@ -256,6 +256,7 @@ export interface Order {
   customerPhone?: string
   note?: string
   source?: 'admin' | 'customer'
+  timeoutEnabled?: boolean
   procurementStatus?: 'unpurchased' | 'purchased'
   procurementReceipt?: string | null
 }

@@ -375,6 +375,7 @@ export async function payOrder(orderId: string, method: PaymentMethod): Promise<
   const user = requireCustomer()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const order = db.orders.find((o) => o.id === orderId)
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   if (order.customerId !== user.id) throw new ApiError('PERMISSION_DENIED', '只能支付自己的订单')
@@ -432,11 +433,60 @@ const expireUnpaidOrders = (db: DB) => {
   if (changed) writeDB(db)
 }
 
+/** 订单 SLA：待确认 24h、待发货 48h、已发货 7 天自动完成；仅对新流程订单生效 */
+const ORDER_TIMEOUTS = {
+  confirmMs: 24 * 60 * 60 * 1000,
+  shipMs: 48 * 60 * 60 * 1000,
+  receiptMs: 7 * 24 * 60 * 60 * 1000,
+}
+
+const ageMs = (value: string | null | undefined, now: number) => {
+  if (!value) return 0
+  const at = new Date(value).getTime()
+  return Number.isFinite(at) ? now - at : 0
+}
+
+const applyOrderTimeouts = (db: DB) => {
+  let changed = false
+  const now = Date.now()
+  const at = new Date(now).toISOString()
+  const cancel = (order: Order, reason: string) => {
+    order.items.forEach((item) => {
+      const offer = db.offers.find((o) => o.id === item.offerId)
+      if (offer) offer.stock += item.qty
+    })
+    order.status = 'cancelled'
+    order.cancelReason = reason
+    order.updatedAt = at
+    order.timeline.push({ at, status: 'cancelled', text: reason, operator: '系统' })
+    changed = true
+  }
+  db.orders.forEach((order) => {
+    if (!order.timeoutEnabled || order.status === 'cancelled' || order.status === 'completed') return
+    if (order.status === 'pending_confirm' && ageMs(order.createdAt, now) > ORDER_TIMEOUTS.confirmMs) {
+      cancel(order, '商家超时未确认，订单自动取消，库存已释放')
+      return
+    }
+    if (order.status === 'pending_ship' && ageMs(order.updatedAt, now) > ORDER_TIMEOUTS.shipMs) {
+      cancel(order, '商家超时未发货，订单自动取消，库存已释放')
+      return
+    }
+    if (order.status === 'shipped' && ageMs(order.ship?.shippedAt || order.updatedAt, now) > ORDER_TIMEOUTS.receiptMs) {
+      order.status = 'completed'
+      order.updatedAt = at
+      order.timeline.push({ at, status: 'completed', text: '发货 7 天未确认收货，系统自动完成订单', operator: '系统' })
+      changed = true
+    }
+  })
+  if (changed) writeDB(db)
+}
+
 export async function listMyOrders(): Promise<Order[]> {
   await latency()
   const user = requireCustomer()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   return db.orders
     .filter((o) => o.customerId === user.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -447,6 +497,7 @@ export async function getOrder(id: string): Promise<Order> {
   const user = requireUser()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const order = db.orders.find((o) => o.id === id)
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   if (user.role === 'customer' && order.customerId !== user.id)
@@ -461,6 +512,7 @@ export async function cancelOrder(id: string, reason = '顾客取消'): Promise<
   const user = requireCustomer()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const order = db.orders.find((o) => o.id === id)
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   if (order.customerId !== user.id) throw new ApiError('PERMISSION_DENIED', '无权操作该订单')
@@ -1018,6 +1070,7 @@ export async function listMerchantOrders(): Promise<Order[]> {
   const { merchant } = requireMerchant()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   return db.orders
     .filter((o) => o.merchantId === merchant.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -1109,6 +1162,7 @@ export async function getMerchantDashboard(): Promise<MerchantDashboard> {
   const { merchant } = requireMerchant()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const spus = db.spus.filter((s) => s.merchantId === merchant.id)
   const orders = db.orders.filter((o) => o.merchantId === merchant.id)
   const offers = db.offers.filter((o) => o.merchantId === merchant.id)
@@ -1550,6 +1604,7 @@ export async function listAdminOrders(): Promise<Order[]> {
   requireAdmin()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   return db.orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
@@ -1559,6 +1614,7 @@ export async function adminCancelOrder(id: string, reason: string): Promise<Orde
   if (!reason.trim()) throw new ApiError('VALIDATION_ERROR', '请填写平台介入原因')
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const order = db.orders.find((o) => o.id === id)
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   if (!['pending_payment', 'pending_confirm', 'pending_ship'].includes(order.status))
@@ -1610,6 +1666,7 @@ export async function getAdminStats(): Promise<AdminStats> {
   requireAdmin()
   const db = readDB()
   expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
   const validOrders = db.orders.filter((o) => o.status !== 'cancelled')
   const ordersByStatus: Record<string, number> = {}
   db.orders.forEach((o) => {
@@ -2059,6 +2116,7 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     updatedAt: at,
     source: 'admin',
     note: input.note || '',
+    timeoutEnabled: true,
     procurementStatus: 'unpurchased',
     procurementReceipt: null,
   }
