@@ -1987,6 +1987,7 @@ export interface PlatformSettings {
   customerBanners: BannerItem[]
   merchantBanners: BannerItem[]
   qrCodes: QrCodeItem[]
+  serviceWechatId?: string
   profitRate: number
 }
 
@@ -1999,7 +2000,7 @@ export function getPlatformSettings(): PlatformSettings {
   } catch {
     /* ignore */
   }
-  return { customerBanners: [], merchantBanners: [], qrCodes: [], profitRate: 1.2 }
+  return { customerBanners: [], merchantBanners: [], qrCodes: [], serviceWechatId: '', profitRate: 1.2 }
 }
 
 export async function savePlatformSettings(settings: PlatformSettings): Promise<PlatformSettings> {

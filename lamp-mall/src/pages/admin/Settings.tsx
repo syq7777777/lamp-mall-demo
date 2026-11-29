@@ -126,6 +126,7 @@ export const AdminSettings = () => {
         {bannerBlock('merchantBanners', '商家端轮播图')}
         <section className="panel">
           <div className="panel-title-row"><h2 className="panel-title">微信客服二维码</h2><button className="btn btn-ghost btn-sm" onClick={() => setSettings((s) => ({ ...s, qrCodes: [...s.qrCodes, { id: uid(), image: '', name: '' }] }))}>添加</button></div>
+          <input className="input" placeholder="客服微信号（客户端复制用）" value={settings.serviceWechatId || ''} onChange={(e) => setSettings((s) => ({ ...s, serviceWechatId: e.target.value }))} />
           {settings.qrCodes.length ? settings.qrCodes.map((q: QrCodeItem, i) => (
             <div key={q.id} className="row" style={{ gap: 8, marginTop: 10 }}>
               <input className="input" placeholder={`第 ${i + 1} 个二维码地址`} value={q.image} onChange={(e) => setSettings((s) => ({ ...s, qrCodes: s.qrCodes.map((x) => x.id === q.id ? { ...x, image: e.target.value } : x) }))} />
