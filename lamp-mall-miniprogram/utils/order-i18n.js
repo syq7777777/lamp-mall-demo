@@ -2,9 +2,9 @@ const { localizeTitle, localizeBrand, localizeSkuLabel } = require('./content-i1
 
 const EN = {
   pending_payment: { label: 'Unpaid', hint: 'The platform is confirming your order.' },
-  pending_confirm: { label: 'To confirm', hint: 'Waiting for the merchant to confirm.' },
-  pending_ship: { label: 'To ship', hint: 'The merchant is preparing your order.' },
-  shipped: { label: 'Shipped', hint: 'The merchant has shipped your order.' },
+  pending_confirm: { label: 'To confirm', hint: 'Waiting for the merchant to confirm. Auto-cancel after 24 hours.' },
+  pending_ship: { label: 'To ship', hint: 'The merchant is preparing your order. Auto-cancel after 48 hours without shipment.' },
+  shipped: { label: 'Shipped', hint: 'The merchant has shipped your order. Auto-complete after 7 days without confirmation.' },
   completed: { label: 'Completed', hint: 'Order completed. You can review the product.' },
   cancelled: { label: 'Cancelled', hint: 'Order cancelled.' },
   rejected: { label: 'Rejected', hint: 'The merchant rejected this order.' },

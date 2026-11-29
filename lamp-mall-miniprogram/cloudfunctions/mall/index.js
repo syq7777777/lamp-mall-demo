@@ -83,9 +83,9 @@ async function resolveImages(list) {
 
 const ORDER_META = {
   pending_payment: { label: '待支付', tone: 'amber', hint: '请在 15 分钟内完成支付，超时自动取消' },
-  pending_confirm: { label: '待确认', tone: 'blue', hint: '支付成功，等待商家确认订单' },
-  pending_ship: { label: '待发货', tone: 'blue', hint: '商家已确认，正在备货' },
-  shipped: { label: '已发货', tone: 'green', hint: '商家已提交发货凭证' },
+  pending_confirm: { label: '待确认', tone: 'blue', hint: '等待商家确认；超过 24 小时未确认将自动取消' },
+  pending_ship: { label: '待发货', tone: 'blue', hint: '商家正在备货；超过 48 小时未发货将自动取消' },
+  shipped: { label: '已发货', tone: 'green', hint: '商家已发货；超过 7 天未确认收货将自动完成' },
   completed: { label: '已完成', tone: 'gray', hint: '已确认收货，可评价商品' },
   cancelled: { label: '已取消', tone: 'red', hint: '订单已取消，库存已释放' },
 }
