@@ -6,6 +6,7 @@ const { localizeSpu, localizeSkuLabel, localizeMaterial } = require('../../utils
 Page({
   data: {
     id: '',
+    merchantName: '',
     loading: true,
     product: null,
     soldOut: false,
@@ -85,6 +86,7 @@ Page({
         ratingText: data.rating ? data.rating.toFixed(1) : '—',
         reviewCount,
         platformPriceText,
+        merchantName: (data.merchant && (data.merchant.brand || data.merchant.name)) || '',
         loading: false,
       })
       this.syncSku(0)
@@ -189,7 +191,8 @@ Page({
     const query = []
     if (product.id) query.push('spuId=' + encodeURIComponent(product.id))
     if (product.serviceWechatId) query.push('wechatId=' + encodeURIComponent(product.serviceWechatId))
-    if (product.brand) query.push('merchant=' + encodeURIComponent(product.brand))
+    const merchantName = this.data.merchantName || product.brand || ''
+    if (merchantName) query.push('merchant=' + encodeURIComponent(merchantName))
     wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
   },
 
