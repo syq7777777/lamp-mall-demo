@@ -86,3 +86,5 @@
 .footer-space {
   height: 60rpx;
 }
+
+.service-qr-preview { width: 220rpx; height: 220rpx; margin-top: 12rpx; border-radius: 12rpx; background: #f4f1ea; }

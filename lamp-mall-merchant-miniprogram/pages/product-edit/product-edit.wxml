@@ -18,6 +18,12 @@
         <input class="input" value="{{form.serviceWechatId}}" data-field="serviceWechatId" bindinput="onField" placeholder="例如：lumina_service" placeholder-class="placeholder" />
       </view>
       <view class="field">
+        <text class="field-label">客服二维码（可选）</text>
+        <button class="btn btn-ghost" bindtap="chooseServiceQr">上传客服二维码</button>
+        <image wx:if="{{serviceQrPreview}}" class="service-qr-preview" src="{{serviceQrPreview}}" mode="aspectFit" />
+        <text wx:if="{{form.serviceQrImage && !serviceQrPreview}}" class="tiny muted">已上传客服二维码</text>
+      </view>
+      <view class="field">
         <text class="field-label">品类</text>
         <picker mode="selector" range="{{categories}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategory">
           <view class="picker-value">{{categories[categoryIndex].label}}</view>

@@ -76,6 +76,7 @@ Page({
       const spaceMap = { 客厅: 'Living room', 卧室: 'Bedroom', 餐厅: 'Dining room', 书房: 'Study', 玄关: 'Entryway', 户外: 'Outdoor' }
       const styleMap = { 现代简约: 'Modern minimal', 轻奢: 'Light luxury', 北欧: 'Nordic', 日式: 'Japanese', 工业风: 'Industrial' }
       const localizedSpu = localizeSpu(data.spu, this.data.lang)
+      await this.resolveServiceQr(localizedSpu)
       this.setData({
         product: Object.assign({}, localizedSpu, {
           reviews,
@@ -86,6 +87,7 @@ Page({
         ratingText: data.rating ? data.rating.toFixed(1) : '—',
         reviewCount,
         platformPriceText,
+        serviceQrUrl: localizedSpu.serviceQrUrl || '',
         merchantName: (data.merchant && (data.merchant.brand || data.merchant.name)) || '',
         loading: false,
       })
@@ -93,6 +95,22 @@ Page({
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load product' : (e.message || '加载失败'), icon: 'none' })
+    }
+  },
+
+  async resolveServiceQr(product) {
+    const src = product.serviceQrImage || ''
+    if (!src) return
+    if (src.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+      try {
+        const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+        const first = res.fileList && res.fileList[0]
+        if (first && first.tempFileURL) product.serviceQrUrl = first.tempFileURL
+      } catch (e) {
+        product.serviceQrUrl = src
+      }
+    } else {
+      product.serviceQrUrl = src
     }
   },
 
@@ -192,6 +210,7 @@ Page({
     if (product.id) query.push('spuId=' + encodeURIComponent(product.id))
     if (product.serviceWechatId) query.push('wechatId=' + encodeURIComponent(product.serviceWechatId))
     const merchantName = this.data.merchantName || product.brand || ''
+    if (product.serviceQrUrl) query.push('qr=' + encodeURIComponent(product.serviceQrUrl))
     if (merchantName) query.push('merchant=' + encodeURIComponent(merchantName))
     wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
   },

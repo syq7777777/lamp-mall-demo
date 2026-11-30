@@ -39,6 +39,7 @@ Page({
       subtitle: '',
       brand: '',
       serviceWechatId: '',
+      serviceQrImage: '',
       description: '',
       imagesText: '/assets/products/pendant-cone.jpg',
       featuresText: '',
@@ -76,6 +77,7 @@ Page({
             subtitle: spu.subtitle || '',
             brand: spu.brand || '',
             serviceWechatId: spu.serviceWechatId || '',
+            serviceQrImage: spu.serviceQrImage || '',
             description: spu.description || '',
             imagesText: (spu.images || []).join('\n'),
             featuresText: (spu.features || []).join('\n'),
@@ -149,6 +151,30 @@ Page({
     })
   },
 
+  chooseServiceQr() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      success: async (res) => {
+        const path = res.tempFiles[0] && res.tempFiles[0].tempFilePath
+        if (!path) return
+        let fileID = path
+        if (wx.cloud && wx.cloud.uploadFile) {
+          try {
+            const uploaded = await wx.cloud.uploadFile({
+              cloudPath: 'service-qr/' + Date.now() + '.jpg',
+              filePath: path,
+            })
+            fileID = uploaded.fileID
+          } catch (e) {
+            fileID = path
+          }
+        }
+        this.setData({ 'form.serviceQrImage': fileID, serviceQrPreview: path })
+      },
+    })
+  },
+
   onSkuField(e) {    const index = Number(e.currentTarget.dataset.index)
     const field = e.currentTarget.dataset.field
     this.setData({ ['skus[' + index + '].' + field]: e.detail.value })
@@ -186,6 +212,7 @@ Page({
         subtitle: form.subtitle,
         brand: form.brand,
         serviceWechatId: form.serviceWechatId.trim(),
+        serviceQrImage: form.serviceQrImage,
         categoryId: CATEGORIES[this.data.categoryIndex].value,
         space: SPACES[this.data.spaceIndex],
         style: STYLES[this.data.styleIndex],

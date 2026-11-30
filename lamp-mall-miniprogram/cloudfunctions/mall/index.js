@@ -1240,6 +1240,7 @@ async function handle(action, payload, openid, customerPhone, token) {
         subtitle: String(input.subtitle || '').trim(),
         brand: String(input.brand || merchant.brand || '').trim(),
         serviceWechatId: serviceWechatId || (existing && existing.serviceWechatId) || '',
+        serviceQrImage: String(input.serviceQrImage || (existing && existing.serviceQrImage) || '').trim(),
         categoryId: String(input.categoryId || 'pendant'),
         space: String(input.space || '客厅'),
         style: String(input.style || '现代简约'),

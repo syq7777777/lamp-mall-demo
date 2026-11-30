@@ -16,13 +16,15 @@ Page({
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     const merchantWechatId = decodeURIComponent(options.wechatId || '')
     const merchantName = decodeURIComponent(options.merchant || '')
+    const merchantQr = decodeURIComponent(options.qr || '')
     if (merchantWechatId) {
       this.setData({
         lang,
         wechatId: merchantWechatId,
         name: merchantName || (lang === 'en' ? 'Merchant service' : '商家客服'),
         merchantMode: true,
-        showQr: false,
+        qr: merchantQr || this.data.qr,
+        showQr: !!merchantQr,
       })
       return
     }
