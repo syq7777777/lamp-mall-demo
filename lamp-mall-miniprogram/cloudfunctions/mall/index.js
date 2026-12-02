@@ -902,44 +902,41 @@ async function handle(action, payload, openid, customerPhone, token) {
     case 'merchantRegister': {
       const phone = String(payload.phone || '').trim()
       const password = String(payload.password || '')
-      const shopName = String(payload.shopName || '').trim()
-      const legalPerson = String(payload.legalPerson || '').trim()
-      const licenseNo = String(payload.licenseNo || '').trim()
-      const address = String(payload.address || '').trim()
+      const code = String(payload.code || '').trim()
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
       if (password.length < 6) throw new Error('密码至少 6 位')
-      if (!shopName || !legalPerson) throw new Error('请填写店铺名称和法人姓名')
+      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
       const merchants = await allDocs('merchants')
       if (merchants.some((m) => m.contactPhone === phone)) throw new Error('该手机号已注册商家')
       const merchantId = 'm-' + Date.now().toString(36)
       const at = nowIso()
       const merchant = {
         id: merchantId,
-        brand: shopName,
-        shopName,
-        contactName: legalPerson,
+        brand: '待完善商家',
+        shopName: '',
+        contactName: '',
         contactPhone: phone,
-        legalPerson,
-        address,
-        licenseNo,
+        legalPerson: '',
+        address: '',
+        licenseNo: '',
         licenseImage: 'business-license',
         categories: [],
         status: 'pending',
         submittedAt: at,
         reviewedAt: null,
         reviewNote: null,
-        history: [{ at, action: 'submit', operator: shopName, note: '商家注册提交' }],
+        history: [{ at, action: 'submit', operator: '商家注册', note: '商家注册，待完善资质' }],
       }
       await db.collection('merchants').doc(merchantId).set({ data: merchant })
       const userId = 'phone-' + phone
       await db.collection('users').doc(userId).set({
-        data: { id: userId, name: legalPerson, phone, role: 'merchant', merchantId, password, createdAt: at },
+        data: { id: userId, name: '商家' + phone.slice(-4), phone, role: 'merchant', merchantId, password, createdAt: at },
       })
       const newToken = 'mt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
       await db.collection('merchant_sessions').doc(newToken).set({
         data: { merchantId, createdAt: at, expiresAt: Date.now() + 30 * 24 * 3600 * 1000 },
       })
-      return { token: newToken, merchantId, merchantName: shopName, contactName: legalPerson, status: 'pending' }
+      return { token: newToken, merchantId, merchantName: merchant.brand, contactName: merchant.contactName, status: 'pending' }
     }
     case 'merchantLogin': {
       const phone = String(payload.phone || '').trim()
@@ -1328,19 +1325,19 @@ async function handle(action, payload, openid, customerPhone, token) {
     case 'merchantSaveQualification': {
       const merchant = await requireMerchant(token, true)
       const input = payload || {}
-      const brand = String(input.brand || '').trim()
-      const contactName = String(input.contactName || '').trim()
-      const contactPhone = String(input.contactPhone || '').trim()
-      if (!brand || !contactName || !contactPhone) throw new Error('请填写品牌、联系人与联系电话')
+      const shopName = String(input.shopName || input.brand || merchant.shopName || merchant.brand || '').trim()
+      const legalPerson = String(input.legalPerson || input.contactName || merchant.legalPerson || merchant.contactName || '').trim()
+      const contactPhone = String(input.contactPhone || merchant.contactPhone || '').trim()
+      if (!shopName || !legalPerson || !contactPhone) throw new Error('请填写店铺名称、法人和联系电话')
       const data = {
-        brand,
-        contactName,
+        brand: shopName,
+        shopName,
+        contactName: legalPerson,
         contactPhone,
         licenseNo: String(input.licenseNo || '').trim(),
         licenseImage: String(input.licenseImage || 'business-license').trim(),
-        legalPerson: String(input.legalPerson || '').trim(),
+        legalPerson,
         address: String(input.address || '').trim(),
-        shopName: String(input.shopName || brand).trim(),
         categories: Array.isArray(input.categories) ? input.categories : merchant.categories || [],
         updatedAt: nowIso(),
       }

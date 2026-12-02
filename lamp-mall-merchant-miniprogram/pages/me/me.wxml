@@ -37,7 +37,7 @@
         <text class="arrow">›</text>
       </view>
       <view class="menu" bindtap="goQualification">
-        <text>资质入驻</text>
+        <text>商家认证</text>
         <text class="arrow">›</text>
       </view>
     </view>

@@ -3,7 +3,7 @@
 
   <block wx:elif="{{merchant}}">
     <view class="head">
-      <view class="head-title">资质入驻</view>
+      <view class="head-title">商家认证</view>
       <view class="head-sub">审核由平台管理端完成；资质通过后才能发布商品与报价。</view>
     </view>
 
@@ -34,7 +34,7 @@
       <view class="muted tiny" wx:if="{{history.length === 0}}">还没有审核记录。</view>
     </view>
 
-    <button class="btn btn-ghost btn-block" bindtap="edit">编辑资质</button>
+    <button class="btn btn-ghost btn-block" bindtap="edit">编辑商家认证</button>
     <view class="tip">修改后可重新提交，审核仍由平台管理端完成。</view>
   </block>
 </view>

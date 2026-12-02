@@ -2,16 +2,18 @@
   <view class="container">
     <view class="head">
       <view class="title">商家注册</view>
-      <view class="sub">注册后进入资质审核；审核通过后才能报价和上架。</view>
+      <view class="sub">注册只填手机号、验证码、密码；店铺名称、法人、营业执照、联系电话和地址登录后在「我的-商家认证」完善。</view>
     </view>
     <view class="card">
       <view class="field"><text class="field-label">手机号</text><input class="input" type="number" maxlength="11" value="{{form.phone}}" data-field="phone" bindinput="onField" placeholder="商家登录手机号" /></view>
+      <view class="field">
+        <text class="field-label">验证码</text>
+        <view class="code-row">
+          <input class="input code-input" type="number" maxlength="6" value="{{form.code}}" data-field="code" bindinput="onField" placeholder="6 位验证码" />
+          <button class="btn btn-ghost code-btn" loading="{{codeBusy}}" bindtap="sendCode">{{codeText}}</button>
+        </view>
+      </view>
       <view class="field"><text class="field-label">密码</text><input class="input" password value="{{form.password}}" data-field="password" bindinput="onField" placeholder="至少 6 位" /></view>
-      <view class="field"><text class="field-label">再次输入密码</text><input class="input" password value="{{form.password2}}" data-field="password2" bindinput="onField" placeholder="再次输入密码" /></view>
-      <view class="field"><text class="field-label">店铺名称</text><input class="input" value="{{form.shopName}}" data-field="shopName" bindinput="onField" placeholder="例如：灯语家居" /></view>
-      <view class="field"><text class="field-label">法人姓名</text><input class="input" value="{{form.legalPerson}}" data-field="legalPerson" bindinput="onField" placeholder="法人姓名" /></view>
-      <view class="field"><text class="field-label">营业执照号</text><input class="input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="统一社会信用代码" /></view>
-      <view class="field"><text class="field-label">地址</text><input class="input" value="{{form.address}}" data-field="address" bindinput="onField" placeholder="经营地址" /></view>
     </view>
     <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="submit">提交注册</button>
     <view class="link" bindtap="goLogin">已有账号，返回登录</view>

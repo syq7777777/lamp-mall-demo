@@ -10,32 +10,20 @@
         <input class="input" value="{{form.legalPerson}}" data-field="legalPerson" bindinput="onField" placeholder="法人姓名" placeholder-class="placeholder" />
       </view>
       <view class="field">
-        <text class="field-label">地址</text>
-        <input class="input" value="{{form.address}}" data-field="address" bindinput="onField" placeholder="商家经营地址" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">商家名称</text>
-        <input class="input" value="{{form.brand}}" data-field="brand" bindinput="onField" placeholder="例如：灯语家居" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">联系人</text>
-        <input class="input" value="{{form.contactName}}" data-field="contactName" bindinput="onField" placeholder="沈予" placeholder-class="placeholder" />
+        <text class="field-label">营业执照号</text>
+        <input class="input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="统一社会信用代码" placeholder-class="placeholder" />
       </view>
       <view class="field">
         <text class="field-label">联系电话</text>
-        <input class="input" type="number" maxlength="11" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onField" placeholder="13900000001" placeholder-class="placeholder" />
+        <input class="input" type="number" maxlength="11" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onField" placeholder="商家联系电话" placeholder-class="placeholder" />
       </view>
       <view class="field">
-        <text class="field-label">统一社会信用代码</text>
-        <input class="input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="91330106MA2B7X5R1K" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">营业执照图片标识</text>
-        <input class="input" value="{{form.licenseImage}}" data-field="licenseImage" bindinput="onField" placeholder="business-license" placeholder-class="placeholder" />
+        <text class="field-label">地址</text>
+        <input class="input" value="{{form.address}}" data-field="address" bindinput="onField" placeholder="商家经营地址" placeholder-class="placeholder" />
       </view>
     </view>
 
-    <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="save">提交资质</button>
+    <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="save">提交商家认证</button>
     <view class="tip">提交后仍由平台管理端审核；商家端可以修改资料并重新提交。</view>
     <view class="footer-space"></view>
   </view>

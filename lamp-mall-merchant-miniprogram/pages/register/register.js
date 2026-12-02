@@ -3,24 +3,39 @@ const api = require('../../utils/api')
 Page({
   data: {
     saving: false,
-    form: { phone: '', password: '', password2: '', shopName: '', legalPerson: '', licenseNo: '', address: '' },
+    codeBusy: false,
+    codeText: '获取验证码',
+    form: { phone: '', code: '', password: '' },
   },
 
   onField(e) {
     this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
   },
 
+  sendCode() {
+    if (this.data.codeBusy) return
+    const phone = this.data.form.phone.trim()
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      wx.showToast({ title: '请先填写正确手机号', icon: 'none' })
+      return
+    }
+    this.setData({ codeBusy: true, codeText: '已发送' })
+    wx.showToast({ title: '演示验证码：123456', icon: 'none' })
+    setTimeout(() => this.setData({ codeBusy: false, codeText: '重新获取' }), 30000)
+  },
+
   async submit() {
     if (this.data.saving) return
     const f = this.data.form
-    if (!f.phone || !f.password) return wx.showToast({ title: '请填写手机号和密码', icon: 'none' })
-    if (f.password !== f.password2) return wx.showToast({ title: '两次密码不一致', icon: 'none' })
-    if (!f.shopName || !f.legalPerson) return wx.showToast({ title: '请填写店铺名称和法人', icon: 'none' })
+    const phone = f.phone.trim()
+    if (!/^1[3-9]\d{9}$/.test(phone)) return wx.showToast({ title: '手机号格式不正确', icon: 'none' })
+    if (!/^\d{6}$/.test(f.code.trim())) return wx.showToast({ title: '请填写 6 位验证码', icon: 'none' })
+    if (f.password.length < 6) return wx.showToast({ title: '密码至少 6 位', icon: 'none' })
     this.setData({ saving: true })
     try {
-      await api.registerMerchant(f)
-      wx.showToast({ title: '注册成功，待平台审核', icon: 'success' })
-      setTimeout(() => wx.redirectTo({ url: '/pages/qualification/qualification' }), 600)
+      await api.registerMerchant({ phone, code: f.code.trim(), password: f.password })
+      wx.showToast({ title: '注册成功，请完善商家认证', icon: 'success' })
+      setTimeout(() => wx.redirectTo({ url: '/pages/qualification-edit/qualification-edit' }), 600)
     } catch (e) {
       wx.showToast({ title: e.message || '注册失败', icon: 'none' })
     } finally {
