@@ -9,6 +9,8 @@ Page({
     password: '',
     password2: '',
     code: '',
+    codeBusy: false,
+    codeText: '获取验证码',
     mode: 'login',
     busy: false,
     error: '',
@@ -55,6 +57,34 @@ Page({
 
   onCode(e) {
     this.setData({ code: e.detail.value, error: '' })
+  },
+
+  async sendCode() {
+    if (this.data.codeBusy) return
+    const phone = this.data.phone.trim()
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      this.setData({ error: this.pick('请先填写正确手机号', 'Enter a valid phone first') })
+      return
+    }
+    this.setData({ codeBusy: true, codeText: this.pick('发送中…', 'Sending…'), error: '' })
+    try {
+      await api.sendSmsCode(phone)
+      wx.showToast({ title: this.pick('验证码已发送', 'Code sent'), icon: 'success' })
+      let left = 60
+      this.setData({ codeText: left + this.pick('s 后重发', 's') })
+      const timer = setInterval(() => {
+        left -= 1
+        if (left <= 0) {
+          clearInterval(timer)
+          this.setData({ codeBusy: false, codeText: this.pick('重新获取', 'Resend code') })
+        } else {
+          this.setData({ codeText: left + this.pick('s 后重发', 's') })
+        }
+      }, 1000)
+    } catch (e) {
+      this.setData({ codeBusy: false, codeText: this.pick('获取验证码', 'Send code') })
+      this.setData({ error: this.localizeError(e, '验证码发送失败', 'Could not send code') })
+    }
   },
 
   modeRegister() {

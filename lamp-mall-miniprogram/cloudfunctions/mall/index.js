@@ -215,6 +215,17 @@ async function sendTencentSms(phone, code) {
   return true
 }
 
+
+async function verifyCustomerSmsCode(phone, code) {
+  const aliyun = aliyunSmsConfig()
+  if (aliyun.accessKeyId && aliyun.accessKeySecret) {
+    const verified = await checkAliyunSmsCode(phone, code)
+    if (!verified) throw new Error('验证码不正确或已过期')
+    return
+  }
+  if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+}
+
 async function ensureSmsCollection() {
   try {
     await db.createCollection('sms_codes')
@@ -749,7 +760,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const code = String(payload.code || '')
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
       if (password.length < 6) throw new Error('密码至少 6 位')
-      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+      await verifyCustomerSmsCode(phone, code)
       const id = 'phone-' + phone
       try {
         const existing = unwrapDoc((await db.collection('users').doc(id).get()).data)
@@ -766,7 +777,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const phone = String(payload.phone || '').trim()
       const password = String(payload.password || '')
       const code = String(payload.code || '')
-      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+      await verifyCustomerSmsCode(phone, code)
       if (password.length < 6) throw new Error('密码至少 6 位')
       const id = 'phone-' + phone
       let user = null

@@ -126,6 +126,10 @@ async function loginByPhone(phone, password) {
   return user
 }
 
+async function sendSmsCode(phone) {
+  return call('sendSmsCode', { phone })
+}
+
 async function register(phone, password, code) {
   const user = await call('register', { phone, password, code })
   wx.setStorageSync(USER_KEY, user)
@@ -238,6 +242,7 @@ module.exports = {
   login,
   loginByPhone,
   register,
+  sendSmsCode,
   resetPassword,
   updateProfile,
   logout,

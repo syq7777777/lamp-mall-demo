@@ -36,8 +36,10 @@
     <block wx:if="{{mode === 'register' || mode === 'forgot'}}">
       <view class="field">
         <text class="field-label">{{lang === 'en' ? 'Verification code' : '验证码'}}</text>
-        <input class="input" value="{{code}}" bindinput="onCode" type="number" maxlength="6" placeholder="{{lang === 'en' ? 'Enter verification code' : '请输入验证码'}}" placeholder-class="placeholder" />
-        <view class="hint">{{lang === 'en' ? 'Demo verification code: 123456' : '演示验证码：123456'}}</view>
+        <view class="code-row">
+          <input class="input code-input" value="{{code}}" bindinput="onCode" type="number" maxlength="6" placeholder="{{lang === 'en' ? 'Enter verification code' : '请输入验证码'}}" placeholder-class="placeholder" />
+          <button class="btn btn-ghost code-btn" loading="{{codeBusy}}" bindtap="sendCode">{{codeText}}</button>
+        </view>
       </view>
       <view class="field" wx:if="{{mode === 'register'}}">
         <text class="field-label">{{lang === 'en' ? 'Confirm password' : '再次输入密码'}}</text>
