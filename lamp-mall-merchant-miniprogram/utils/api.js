@@ -12,6 +12,10 @@ async function registerMerchant(payload) {
   return data
 }
 
+async function sendSmsCode(payload) {
+  return cloud.call('sendSmsCode', payload)
+}
+
 async function logout() {
   try {
     await cloud.call('merchantLogout')
@@ -104,6 +108,7 @@ async function shipOrder(id, carrier, trackingNo, voucher) {
 module.exports = {
   login,
   registerMerchant,
+  sendSmsCode,
   logout,
   currentMerchant,
   dashboard,

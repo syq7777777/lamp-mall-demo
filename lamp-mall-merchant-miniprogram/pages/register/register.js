@@ -12,16 +12,32 @@ Page({
     this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
   },
 
-  sendCode() {
+  async sendCode() {
     if (this.data.codeBusy) return
     const phone = this.data.form.phone.trim()
     if (!/^1[3-9]\d{9}$/.test(phone)) {
       wx.showToast({ title: '请先填写正确手机号', icon: 'none' })
       return
     }
-    this.setData({ codeBusy: true, codeText: '已发送' })
-    wx.showToast({ title: '演示验证码：123456', icon: 'none' })
-    setTimeout(() => this.setData({ codeBusy: false, codeText: '重新获取' }), 30000)
+    this.setData({ codeBusy: true, codeText: '发送中…' })
+    try {
+      await api.sendSmsCode({ phone })
+      wx.showToast({ title: '验证码已发送', icon: 'success' })
+      let left = 60
+      this.setData({ codeText: left + 's 后重发' })
+      const timer = setInterval(() => {
+        left -= 1
+        if (left <= 0) {
+          clearInterval(timer)
+          this.setData({ codeBusy: false, codeText: '重新获取' })
+        } else {
+          this.setData({ codeText: left + 's 后重发' })
+        }
+      }, 1000)
+    } catch (e) {
+      this.setData({ codeBusy: false, codeText: '获取验证码' })
+      wx.showToast({ title: e.message || '验证码发送失败', icon: 'none' })
+    }
   },
 
   async submit() {

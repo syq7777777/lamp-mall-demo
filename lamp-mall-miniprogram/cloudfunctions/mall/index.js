@@ -1,3 +1,5 @@
+const crypto = require('crypto')
+const https = require('https')
 const cloud = require('wx-server-sdk')
 const seed = require('./seed.json')
 
@@ -24,6 +26,98 @@ async function writeAudit(actor, action, targetType, targetId, targetLabel, befo
     })
   } catch (e) {
     /* 审计失败不阻断业务 */
+  }
+}
+
+
+function smsConfig() {
+  return {
+    secretId: process.env.SMS_SECRET_ID || '',
+    secretKey: process.env.SMS_SECRET_KEY || '',
+    sdkAppId: process.env.SMS_SDK_APP_ID || '',
+    signName: process.env.SMS_SIGN_NAME || '',
+    templateId: process.env.SMS_TEMPLATE_ID || '',
+    region: process.env.SMS_REGION || 'ap-guangzhou',
+  }
+}
+
+function hmac256(key, text) {
+  return crypto.createHmac('sha256', key).update(text, 'utf8').digest()
+}
+
+function sha256Hex(text) {
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex')
+}
+
+async function sendTencentSms(phone, code) {
+  const cfg = smsConfig()
+  if (!cfg.secretId || !cfg.secretKey || !cfg.sdkAppId || !cfg.signName || !cfg.templateId) {
+    throw new Error('短信服务未配置，请联系平台管理员')
+  }
+  const host = 'sms.tencentcloudapi.com'
+  const payload = JSON.stringify({
+    PhoneNumberSet: ['+86' + phone],
+    SmsSdkAppId: cfg.sdkAppId,
+    SignName: cfg.signName,
+    TemplateId: cfg.templateId,
+    TemplateParamSet: [code],
+  })
+  const timestamp = Math.floor(Date.now() / 1000)
+  const date = new Date(timestamp * 1000).toISOString().slice(0, 10)
+  const canonicalHeaders = 'content-type:application/json; charset=utf-8\nhost:' + host + '\nx-tc-action:sendsms\n'
+  const signedHeaders = 'content-type;host;x-tc-action'
+  const canonicalRequest = 'POST\n/\n\n' + canonicalHeaders + '\n' + signedHeaders + '\n' + sha256Hex(payload)
+  const credentialScope = date + '/sms/tc3_request'
+  const stringToSign = 'TC3-HMAC-SHA256\n' + timestamp + '\n' + credentialScope + '\n' + sha256Hex(canonicalRequest)
+  const secretDate = hmac256('TC3' + cfg.secretKey, date)
+  const secretService = hmac256(secretDate, 'sms')
+  const secretSigning = hmac256(secretService, 'tc3_request')
+  const signature = crypto.createHmac('sha256', secretSigning).update(stringToSign, 'utf8').digest('hex')
+  const authorization = 'TC3-HMAC-SHA256 Credential=' + cfg.secretId + '/' + credentialScope + ', SignedHeaders=' + signedHeaders + ', Signature=' + signature
+  const body = await new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: host,
+      method: 'POST',
+      path: '/',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        Host: host,
+        Authorization: authorization,
+        'X-TC-Action': 'SendSms',
+        'X-TC-Version': '2021-01-11',
+        'X-TC-Timestamp': String(timestamp),
+        'X-TC-Region': cfg.region,
+      },
+    }, (res) => {
+      let raw = ''
+      res.on('data', (chunk) => { raw += chunk })
+      res.on('end', () => resolve(raw))
+    })
+    req.on('error', reject)
+    req.write(payload)
+    req.end()
+  })
+  let result
+  try {
+    result = JSON.parse(body)
+  } catch (e) {
+    throw new Error('短信服务返回异常')
+  }
+  if (result.Response && result.Response.Error) {
+    throw new Error('短信发送失败：' + result.Response.Error.Message)
+  }
+  const status = result.Response && result.Response.SendStatusSet && result.Response.SendStatusSet[0]
+  if (status && status.Code && status.Code !== 'Ok') {
+    throw new Error('短信发送失败：' + (status.Message || status.Code))
+  }
+  return true
+}
+
+async function ensureSmsCollection() {
+  try {
+    await db.createCollection('sms_codes')
+  } catch (e) {
+    /* already exists */
   }
 }
 
@@ -899,13 +993,45 @@ async function handle(action, payload, openid, customerPhone, token) {
       return { ok: true }
     }
 
+    case 'sendSmsCode': {
+      const phone = String(payload.phone || '').trim()
+      if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
+      const docId = 'sms-' + phone
+      let previous = null
+      try {
+        const res = await db.collection('sms_codes').doc(docId).get()
+        previous = res.data
+      } catch (e) {
+        previous = null
+      }
+      if (previous && previous.lastSentAt && Date.now() - previous.lastSentAt < 60 * 1000) {
+        throw new Error('验证码发送太频繁，请 60 秒后再试')
+      }
+      const code = String(Math.floor(100000 + Math.random() * 900000))
+      await sendTencentSms(phone, code)
+      await ensureSmsCollection()
+      const now = Date.now()
+      await db.collection('sms_codes').doc(docId).set({
+        data: { phone, code, createdAt: nowIso(), lastSentAt: now, expiresAt: now + 5 * 60 * 1000 },
+      })
+      return { ok: true, expiresIn: 300 }
+    }
     case 'merchantRegister': {
       const phone = String(payload.phone || '').trim()
       const password = String(payload.password || '')
       const code = String(payload.code || '').trim()
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
       if (password.length < 6) throw new Error('密码至少 6 位')
-      if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+      let codeRecord = null
+      try {
+        const res = await db.collection('sms_codes').doc('sms-' + phone).get()
+        codeRecord = res.data
+      } catch (e) {
+        codeRecord = null
+      }
+      if (!codeRecord || codeRecord.code !== code || Number(codeRecord.expiresAt) < Date.now()) {
+        throw new Error('验证码不正确或已过期')
+      }
       const merchants = await allDocs('merchants')
       if (merchants.some((m) => m.contactPhone === phone)) throw new Error('该手机号已注册商家')
       const merchantId = 'm-' + Date.now().toString(36)
@@ -927,6 +1053,7 @@ async function handle(action, payload, openid, customerPhone, token) {
         reviewNote: null,
         history: [{ at, action: 'submit', operator: '商家注册', note: '商家注册，待完善资质' }],
       }
+      await db.collection('sms_codes').doc('sms-' + phone).remove().catch(() => {})
       await db.collection('merchants').doc(merchantId).set({ data: merchant })
       const userId = 'phone-' + phone
       await db.collection('users').doc(userId).set({
