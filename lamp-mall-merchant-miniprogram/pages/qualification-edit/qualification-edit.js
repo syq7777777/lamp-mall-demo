@@ -56,6 +56,8 @@ Page({
         licenseNo: f.licenseNo.trim(),
         contactPhone: f.contactPhone.trim(),
         address: f.address.trim(),
+        brand: f.shopName.trim(),
+        contactName: f.legalPerson.trim(),
       })
       wx.showToast({ title: '商家认证已提交', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 500)

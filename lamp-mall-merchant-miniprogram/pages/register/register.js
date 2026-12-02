@@ -33,7 +33,13 @@ Page({
     if (f.password.length < 6) return wx.showToast({ title: '密码至少 6 位', icon: 'none' })
     this.setData({ saving: true })
     try {
-      await api.registerMerchant({ phone, code: f.code.trim(), password: f.password })
+      await api.registerMerchant({
+        phone,
+        code: f.code.trim(),
+        password: f.password,
+        shopName: '待完善商家',
+        legalPerson: '待完善',
+      })
       wx.showToast({ title: '注册成功，请完善商家认证', icon: 'success' })
       setTimeout(() => wx.redirectTo({ url: '/pages/qualification-edit/qualification-edit' }), 600)
     } catch (e) {
