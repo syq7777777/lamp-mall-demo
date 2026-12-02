@@ -2,11 +2,15 @@
   <view class="profile">
     <view class="profile-glow"></view>
     <view class="profile-row">
-      <view class="avatar">{{avatar}}</view>
+      <view class="avatar-wrap" bindtap="chooseAvatar">
+        <image wx:if="{{avatarUrl}}" class="avatar avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="avatar">{{avatar}}</view>
+        <view class="avatar-edit">✎</view>
+      </view>
       <view class="profile-main">
-        <view class="name">{{user ? (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name) : (lang === 'en' ? 'Not signed in' : '未登录')}}</view>
+        <view class="name" wx:if="{{!editingName}}" bindtap="startEditName">{{user ? displayName : (lang === 'en' ? 'Not signed in' : '未登录')}} <text class="edit-name" wx:if="{{user}}">✎</text></view>
+        <input wx:else class="name-input" value="{{nameDraft}}" focus="{{editingName}}" maxlength="16" bindinput="onNameInput" bindblur="saveName" bindconfirm="saveName" />
         <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
-        <view class="username" wx:if="{{user}}" bindtap="editName">{{lang === 'en' ? 'Username' : '用户名'}}：{{user.username || (lang === 'en' ? 'Not set' : '未设置')}} <text class="edit-name">{{lang === 'en' ? 'Edit' : '编辑'}}</text></view>
       </view>
       <button class="login-btn" wx:if="{{!user}}" bindtap="goLogin">{{lang === 'en' ? 'Sign in' : '登录'}}</button>
     </view>
@@ -85,18 +89,6 @@
       <view class="about-title">{{lang === 'en' ? 'Lighting Mall · Customer mini program' : '灯具商城 · 顾客端小程序'}}</view>
       <view class="about-text">{{lang === 'en' ? 'Browse, compare and contact customer service. Orders are created by the platform and tracked here.' : '顾客端用于浏览、比价与联系客服咨询；订单由平台管理端创建并跟踪履约。'}}</view>
     </view>
-    <view class="card form-card" wx:if="{{showName}}">
-      <view class="card-head">
-        <text class="card-title">{{lang === 'en' ? 'Change username' : '修改用户名'}}</text>
-        <text class="link" bindtap="editName">{{lang === 'en' ? 'Close' : '收起'}}</text>
-      </view>
-      <view class="field">
-        <text class="field-label">{{lang === 'en' ? 'Username (2-16 chars, unique)' : '用户名（2-16 个字符，唯一）'}}</text>
-        <input class="input" value="{{nameInput}}" bindinput="onNameInput" placeholder="{{lang === 'en' ? 'Enter username' : '输入用户名'}}" placeholder-class="placeholder" />
-      </view>
-      <button class="btn btn-primary btn-block" bindtap="saveName">{{lang === 'en' ? 'Save username' : '保存用户名'}}</button>
-    </view>
-
     <view class="footer-space"></view>
   </view>
 </view>

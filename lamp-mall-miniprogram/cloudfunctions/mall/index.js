@@ -743,13 +743,14 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'updateProfile': {
       const user = await getUser(customerId)
-      const username = String(payload.username || '').trim()
-      if (username.length < 2 || username.length > 16) throw new Error('用户名需要 2-16 个字符')
+      const username = String(payload.username !== undefined ? payload.username : (user.username || '')).trim()
+      const avatar = payload.avatar !== undefined ? String(payload.avatar || '').trim() : String(user.avatar || '')
+      if (username && (username.length < 2 || username.length > 16)) throw new Error('用户名需要 2-16 个字符')
       const users = await allDocs('users')
-      if (users.some((u) => u.username === username && u.id !== (user.id || customerId))) {
+      if (username && users.some((u) => u.username === username && u.id !== (user.id || customerId))) {
         throw new Error('用户名已被占用')
       }
-      const data = Object.assign({}, user, { username })
+      const data = Object.assign({}, user, { username, avatar })
       delete data._id
       await db.collection('users').doc(customerId).set({ data })
       return Object.assign({ id: customerId, name: user.name, phone: user.phone, role: 'customer' }, data)

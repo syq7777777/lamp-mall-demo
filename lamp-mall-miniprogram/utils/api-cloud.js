@@ -140,8 +140,8 @@ async function resetPassword(phone, password, code) {
   return call('resetPassword', { phone, password, code })
 }
 
-async function updateProfile(username) {
-  const user = await call('updateProfile', { username })
+async function updateProfile(username, avatar) {
+  const user = await call('updateProfile', { username, avatar })
   wx.setStorageSync(USER_KEY, user)
   return user
 }

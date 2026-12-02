@@ -5,13 +5,16 @@ Page({
   data: {
     user: null,
     avatar: '·',
+    avatarUrl: '',
+    displayName: '',
     addresses: [],
     showForm: false,
     editingId: '',
     form: { receiver: '', phone: '', region: '', detail: '' },
     saving: false,
-    showName: false,
-    nameInput: '',
+    editingName: false,
+    nameDraft: '',
+    savingName: false,
     lang: 'zh',
     orderStats: { pending: 0, shipped: 0, total: 0 },
   },
@@ -20,17 +23,41 @@ Page({
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     navTitle.apply(lang)
     const user = api.currentUser()
-    const avatar = user ? (lang === 'en' && user.name === '微信用户' ? 'W' : user.name.charAt(0)) : '·'
-    this.setData({ user, avatar, lang })
-    if (user) this.load()
+    const displayName = user ? (user.username || (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name)) : ''
+    const avatar = user ? (displayName.charAt(0) || '用') : '·'
+    this.setData({ user, avatar, displayName, lang, avatarUrl: '' })
+    if (user) {
+      this.resolveAvatar(user)
+      this.load()
+    }
+  },
+
+  async resolveAvatar(user) {
+    const src = (user && user.avatar) || ''
+    if (!src) {
+      this.setData({ avatarUrl: '' })
+      return
+    }
+    if (src.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+      try {
+        const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+        const first = res.fileList && res.fileList[0]
+        this.setData({ avatarUrl: (first && first.tempFileURL) || '' })
+        return
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    this.setData({ avatarUrl: src })
   },
 
   switchLang() {
     const lang = this.data.lang === 'en' ? 'zh' : 'en'
     wx.setStorageSync('lumina.lang', lang)
     const user = this.data.user
-    const avatar = user ? (lang === 'en' && user.name === '微信用户' ? 'W' : user.name.charAt(0)) : '·'
-    this.setData({ lang, avatar }, () => navTitle.apply(lang))
+    const displayName = user ? (user.username || (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name)) : ''
+    const avatar = user ? (displayName.charAt(0) || '用') : '·'
+    this.setData({ lang, avatar, displayName }, () => navTitle.apply(lang))
     if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
   },
 
@@ -54,24 +81,78 @@ Page({
     wx.navigateTo({ url: '/pages/login/login' })
   },
 
-  editName() {
-    this.setData({ showName: true, nameInput: (this.data.user && this.data.user.username) || '' })
+  startEditName() {
+    if (!this.data.user || this.data.savingName) return
+    this.setData({ editingName: true, nameDraft: this.data.user.username || this.data.user.name || '' })
   },
 
   onNameInput(e) {
-    this.setData({ nameInput: e.detail.value })
+    this.setData({ nameDraft: e.detail.value })
   },
 
   async saveName() {
-    const username = (this.data.nameInput || '').trim()
-    if (username.length < 2) return wx.showToast({ title: this.data.lang === 'en' ? 'Username must be at least 2 characters' : '用户名至少 2 个字符', icon: 'none' })
+    if (!this.data.editingName || this.data.savingName) return
+    const username = (this.data.nameDraft || '').trim()
+    const user = this.data.user
+    if (!user) {
+      this.setData({ editingName: false })
+      return
+    }
+    if (username.length < 2 || username.length > 16) {
+      this.setData({ editingName: false })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符', icon: 'none' })
+      return
+    }
+    this.setData({ savingName: true })
     try {
-      const user = await api.updateProfile(username)
-      this.setData({ user, showName: false })
+      const next = await api.updateProfile(username, user.avatar)
+      const displayName = next.username || next.name
+      this.setData({
+        user: next,
+        displayName,
+        avatar: displayName.charAt(0) || '用',
+        editingName: false,
+      })
       wx.showToast({ title: this.data.lang === 'en' ? 'Username saved' : '用户名已保存', icon: 'success' })
     } catch (e) {
+      this.setData({ editingName: false })
       wx.showToast({ title: this.data.lang === 'en' ? 'Save failed' : (e.message || '保存失败'), icon: 'none' })
+    } finally {
+      this.setData({ savingName: false })
     }
+  },
+
+  chooseAvatar() {
+    const user = this.data.user
+    if (!user) return
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      success: async (res) => {
+        const path = res.tempFiles[0] && res.tempFiles[0].tempFilePath
+        if (!path) return
+        let fileID = path
+        if (wx.cloud && wx.cloud.uploadFile) {
+          try {
+            const uploaded = await wx.cloud.uploadFile({
+              cloudPath: 'avatars/' + (user.id || 'user') + '-' + Date.now() + '.jpg',
+              filePath: path,
+            })
+            fileID = uploaded.fileID
+          } catch (e) {
+            wx.showToast({ title: this.data.lang === 'en' ? 'Avatar upload failed' : '头像上传失败', icon: 'none' })
+            return
+          }
+        }
+        try {
+          const next = await api.updateProfile(user.username || user.name, fileID)
+          this.setData({ user: next, avatarUrl: path })
+          wx.showToast({ title: this.data.lang === 'en' ? 'Avatar updated' : '头像已更新', icon: 'success' })
+        } catch (e) {
+          wx.showToast({ title: this.data.lang === 'en' ? 'Avatar save failed' : (e.message || '头像保存失败'), icon: 'none' })
+        }
+      },
+    })
   },
 
   goOrders(e) {
