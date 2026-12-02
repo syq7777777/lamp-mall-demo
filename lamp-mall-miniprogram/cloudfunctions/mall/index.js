@@ -148,7 +148,7 @@ async function checkAliyunSmsCode(phone, code) {
     CountryCode: '86',
   })
   const model = result.Model || {}
-  return model.VerifyResult === true || model.VerifyResult === 'true'
+  return model.VerifyResult === true || model.VerifyResult === 'true' || model.VerifyResult === 'PASS'
 }
 
 async function sendTencentSms(phone, code) {
