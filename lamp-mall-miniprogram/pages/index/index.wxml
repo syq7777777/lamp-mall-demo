@@ -9,7 +9,7 @@
         </view>
       </view>
       <view class="account" bindtap="goMe">
-        <text>{{user ? user.name : (lang === 'en' ? 'Sign in' : '登录')}}</text>
+        <text>{{user ? (user.username || user.name) : (lang === 'en' ? 'Sign in' : '登录')}}</text>
       </view>
       <view class="lang-switch" bindtap="onLang">{{lang === 'en' ? '中' : 'EN'}}</view>
     </view>

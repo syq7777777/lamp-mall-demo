@@ -146,7 +146,7 @@ Page({
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.login()
-      wx.showToast({ title: this.pick('欢迎，', 'Welcome, ') + user.name, icon: 'success' })
+      wx.showToast({ title: this.pick('欢迎，', 'Welcome, ') + (user.username || user.name), icon: 'success' })
       setTimeout(() => this.leave(), 500)
     } catch (e) {
       this.setData({ busy: false, error: this.localizeError(e, '登录失败', 'Sign-in failed') })
@@ -164,7 +164,7 @@ Page({
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.loginByPhone(phone, password)
-      wx.showToast({ title: this.pick('欢迎回来，', 'Welcome back, ') + user.name, icon: 'success' })
+      wx.showToast({ title: this.pick('欢迎回来，', 'Welcome back, ') + (user.username || user.name), icon: 'success' })
       setTimeout(() => this.leave(), 450)
     } catch (e) {
       this.setData({ busy: false, error: this.localizeError(e, '登录失败', 'Sign-in failed') })

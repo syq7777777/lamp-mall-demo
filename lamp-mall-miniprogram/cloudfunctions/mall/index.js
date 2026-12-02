@@ -747,7 +747,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const avatar = payload.avatar !== undefined ? String(payload.avatar || '').trim() : String(user.avatar || '')
       if (username && (username.length < 2 || username.length > 16)) throw new Error('用户名需要 2-16 个字符')
       const users = await allDocs('users')
-      if (username && users.some((u) => u.username === username && u.id !== (user.id || customerId))) {
+      if (username && users.some((u) => u.id !== (user.id || customerId) && (u.username === username || (!u.username && u.name === username)))) {
         throw new Error('用户名已被占用')
       }
       const data = Object.assign({}, user, { username, avatar })
