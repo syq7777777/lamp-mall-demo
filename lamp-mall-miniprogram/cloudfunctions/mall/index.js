@@ -49,6 +49,108 @@ function sha256Hex(text) {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex')
 }
 
+
+function aliyunSmsConfig() {
+  let local = {}
+  try {
+    local = require('./aliyun-sms.local')
+  } catch (e) {
+    local = {}
+  }
+  return {
+    accessKeyId: local.accessKeyId || process.env.ALIYUN_ACCESS_KEY_ID || '',
+    accessKeySecret: local.accessKeySecret || process.env.ALIYUN_ACCESS_KEY_SECRET || '',
+    signName: local.signName || process.env.ALIYUN_SMS_SIGN_NAME || '',
+    templateCode: local.templateCode || process.env.ALIYUN_SMS_TEMPLATE_CODE || '',
+    regionId: local.regionId || process.env.ALIYUN_SMS_REGION || 'cn-hangzhou',
+  }
+}
+
+function aliyunEncode(value) {
+  return encodeURIComponent(String(value))
+    .replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+}
+
+function aliyunRpc(params) {
+  const cfg = aliyunSmsConfig()
+  const payload = Object.assign({}, params, {
+    AccessKeyId: cfg.accessKeyId,
+    Format: 'JSON',
+    RegionId: cfg.regionId,
+    SignatureMethod: 'HMAC-SHA1',
+    SignatureNonce: crypto.randomBytes(16).toString('hex'),
+    SignatureVersion: '1.0',
+    Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    Version: '2017-05-25',
+  })
+  const canonical = Object.keys(payload)
+    .sort()
+    .map((key) => aliyunEncode(key) + '=' + aliyunEncode(payload[key]))
+    .join('&')
+  const stringToSign = 'POST&%2F&' + aliyunEncode(canonical)
+  const signature = crypto.createHmac('sha1', cfg.accessKeySecret + '&').update(stringToSign).digest('base64')
+  const body = canonical + '&Signature=' + aliyunEncode(signature)
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      hostname: 'dypnsapi.aliyuncs.com',
+      method: 'POST',
+      path: '/',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    }, (res) => {
+      let raw = ''
+      res.on('data', (chunk) => { raw += chunk })
+      res.on('end', () => {
+        let result
+        try {
+          result = JSON.parse(raw)
+        } catch (e) {
+          return reject(new Error('短信服务返回异常'))
+        }
+        if (!result || result.Code !== 'OK') {
+          return reject(new Error('短信发送失败：' + ((result && (result.Message || result.Code)) || '未知错误')))
+        }
+        resolve(result)
+      })
+    })
+    req.on('error', reject)
+    req.write(body)
+    req.end()
+  })
+}
+
+async function sendAliyunSmsCode(phone) {
+  const cfg = aliyunSmsConfig()
+  if (!cfg.accessKeyId || !cfg.accessKeySecret || !cfg.signName || !cfg.templateCode) {
+    throw new Error('短信服务未配置')
+  }
+  return aliyunRpc({
+    Action: 'SendSmsVerifyCode',
+    PhoneNumber: phone,
+    SignName: cfg.signName,
+    TemplateCode: cfg.templateCode,
+    TemplateParam: JSON.stringify({ code: '##code##', min: '5' }),
+    CodeLength: '6',
+    ValidTime: '300',
+    Interval: '60',
+  })
+}
+
+async function checkAliyunSmsCode(phone, code) {
+  const cfg = aliyunSmsConfig()
+  if (!cfg.accessKeyId || !cfg.accessKeySecret) throw new Error('短信服务未配置')
+  const result = await aliyunRpc({
+    Action: 'CheckSmsVerifyCode',
+    PhoneNumber: phone,
+    VerifyCode: code,
+    CountryCode: '86',
+  })
+  const model = result.Model || {}
+  return model.VerifyResult === true || model.VerifyResult === 'true'
+}
+
 async function sendTencentSms(phone, code) {
   const cfg = smsConfig()
   if (!cfg.secretId || !cfg.secretKey || !cfg.sdkAppId || !cfg.signName || !cfg.templateId) {
@@ -1007,6 +1109,11 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (previous && previous.lastSentAt && Date.now() - previous.lastSentAt < 60 * 1000) {
         throw new Error('验证码发送太频繁，请 60 秒后再试')
       }
+      const aliyun = aliyunSmsConfig()
+      if (aliyun.accessKeyId && aliyun.accessKeySecret) {
+        await sendAliyunSmsCode(phone)
+        return { ok: true, expiresIn: 300, provider: 'aliyun' }
+      }
       const code = String(Math.floor(100000 + Math.random() * 900000))
       await sendTencentSms(phone, code)
       await ensureSmsCollection()
@@ -1022,15 +1129,21 @@ async function handle(action, payload, openid, customerPhone, token) {
       const code = String(payload.code || '').trim()
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
       if (password.length < 6) throw new Error('密码至少 6 位')
-      let codeRecord = null
-      try {
-        const res = await db.collection('sms_codes').doc('sms-' + phone).get()
-        codeRecord = res.data
-      } catch (e) {
-        codeRecord = null
-      }
-      if (!codeRecord || codeRecord.code !== code || Number(codeRecord.expiresAt) < Date.now()) {
-        throw new Error('验证码不正确或已过期')
+      const aliyun = aliyunSmsConfig()
+      if (aliyun.accessKeyId && aliyun.accessKeySecret) {
+        const verified = await checkAliyunSmsCode(phone, code)
+        if (!verified) throw new Error('验证码不正确或已过期')
+      } else {
+        let codeRecord = null
+        try {
+          const res = await db.collection('sms_codes').doc('sms-' + phone).get()
+          codeRecord = res.data
+        } catch (e) {
+          codeRecord = null
+        }
+        if (!codeRecord || codeRecord.code !== code || Number(codeRecord.expiresAt) < Date.now()) {
+          throw new Error('验证码不正确或已过期')
+        }
       }
       const merchants = await allDocs('merchants')
       if (merchants.some((m) => m.contactPhone === phone)) throw new Error('该手机号已注册商家')
