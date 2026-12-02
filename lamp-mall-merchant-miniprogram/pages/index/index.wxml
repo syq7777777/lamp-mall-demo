@@ -91,9 +91,11 @@
           <view class="rec-grid">
             <view class="rec-card" wx:for="{{recommendations}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
               <image class="rec-img" src="{{item.image}}" mode="aspectFill" />
-              <view class="rec-title">{{item.title}}</view>
-              <view class="rec-price">¥{{item.priceText}} 起</view>
-              <view class="rec-meta">{{item.merchantCount}} 人报价 · {{item.skuCount}} 个规格</view>
+              <view class="rec-info">
+                <view class="rec-title">{{item.title}}</view>
+                <view class="rec-price">¥{{item.priceText}} 起</view>
+                <view class="rec-meta">{{item.merchantCount}} 人报价 · {{item.skuCount}} 个规格</view>
+              </view>
             </view>
           </view>
           <view class="empty" wx:if="{{recommendations.length === 0}}">
