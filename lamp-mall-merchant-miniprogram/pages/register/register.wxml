@@ -14,6 +14,7 @@
         </view>
       </view>
       <view class="field"><text class="field-label">密码</text><input class="input" password value="{{form.password}}" data-field="password" bindinput="onField" placeholder="至少 6 位" /></view>
+      <view class="field"><text class="field-label">再次输入密码</text><input class="input" password value="{{form.password2}}" data-field="password2" bindinput="onField" placeholder="再次输入密码" /></view>
     </view>
     <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="submit">提交注册</button>
     <view class="link" bindtap="goLogin">已有账号，返回登录</view>

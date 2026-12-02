@@ -5,7 +5,7 @@ Page({
     saving: false,
     codeBusy: false,
     codeText: '获取验证码',
-    form: { phone: '', code: '', password: '' },
+    form: { phone: '', code: '', password: '', password2: '' },
   },
 
   onField(e) {
@@ -31,6 +31,7 @@ Page({
     if (!/^1[3-9]\d{9}$/.test(phone)) return wx.showToast({ title: '手机号格式不正确', icon: 'none' })
     if (!/^\d{6}$/.test(f.code.trim())) return wx.showToast({ title: '请填写 6 位验证码', icon: 'none' })
     if (f.password.length < 6) return wx.showToast({ title: '密码至少 6 位', icon: 'none' })
+    if (f.password !== f.password2) return wx.showToast({ title: '两次密码不一致', icon: 'none' })
     this.setData({ saving: true })
     try {
       await api.registerMerchant({
