@@ -187,3 +187,5 @@ page {
 
 
 .hint { margin-top: 8rpx; font-size: 22rpx; color: #8f8478; }
+
+.brand-mark-img { width: 62rpx; height: 62rpx; border-radius: 18rpx; flex: none; }

@@ -1,5 +1,5 @@
 const TITLES = {
-  'pages/index/index': ['LUMINA 灯具商城', 'LUMINA Lighting Mall'],
+  'pages/index/index': ['灯具商城', 'Lighting Mall'],
   'pages/search/search': ['搜索灯具', 'Search lamps'],
   'pages/image-search/image-search': ['以图搜图', 'Image search'],
   'pages/product/product': ['灯具详情', 'Lamp details'],

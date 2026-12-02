@@ -18,7 +18,7 @@
     "pages/qualification-edit/qualification-edit"
   ],
   "window": {
-    "navigationBarTitleText": "LUMINA 商家工作台",
+    "navigationBarTitleText": "灯具商城-商家端",
     "navigationBarBackgroundColor": "#12141a",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#faf8f4",

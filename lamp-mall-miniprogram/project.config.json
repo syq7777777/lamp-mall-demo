@@ -1,5 +1,5 @@
 {
-  "description": "LUMINA 灯具商城 · 顾客端微信小程序",
+  "description": "灯具商城 · 顾客端微信小程序",
   "packOptions": {
     "ignore": [
       {
@@ -47,7 +47,7 @@
   "compileType": "miniprogram",
   "libVersion": "2.32.3",
   "appid": "wx2c749139b961f846",
-  "projectname": "lumina-lamp-mp",
+  "projectname": "灯具商城",
   "miniprogramRoot": "./",
   "condition": {},
   "cloudfunctionRoot": "cloudfunctions/",

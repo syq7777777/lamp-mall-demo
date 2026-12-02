@@ -82,7 +82,7 @@
     </view>
 
     <view class="about">
-      <view class="about-title">{{lang === 'en' ? 'LUMINA Lighting Mall · Customer mini program' : 'LUMINA 灯具商城 · 顾客端小程序'}}</view>
+      <view class="about-title">{{lang === 'en' ? 'Lighting Mall · Customer mini program' : '灯具商城 · 顾客端小程序'}}</view>
       <view class="about-text">{{lang === 'en' ? 'Browse, compare and contact customer service. Orders are created by the platform and tracked here.' : '顾客端用于浏览、比价与联系客服咨询；订单由平台管理端创建并跟踪履约。'}}</view>
     </view>
     <view class="card form-card" wx:if="{{showName}}">

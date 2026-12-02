@@ -28,12 +28,12 @@ Page({
     this.setData({
       title: lang === 'en' ? 'User Agreement' : '用户协议',
       sections: lang === 'en' ? [
-        { h: 'Service', p: 'LUMINA Lighting Mall provides product browsing, price comparison, customer service and order tracking.' },
+        { h: 'Service', p: 'Lighting Mall provides product browsing, price comparison, customer service and order tracking.' },
         { h: 'Account', p: 'Register with your own phone number. Usernames must not impersonate others or contain illegal content.' },
         { h: 'Transactions', p: 'The mall uses customer-service consultation and platform-created orders. Final price and lead time are confirmed by the platform.' },
         { h: 'Reviews', p: 'Only completed orders can be reviewed. Reviews must be genuine; the platform may hide violating content.' },
       ] : [
-        { h: '服务说明', p: 'LUMINA 灯具商城提供商品展示、比价、客服咨询与订单跟踪服务。' },
+        { h: '服务说明', p: '灯具商城提供商品展示、比价、客服咨询与订单跟踪服务。' },
         { h: '账号', p: '请使用本人手机号注册，用户名不得冒用他人或包含违法内容。' },
         { h: '交易', p: '本商城按客服咨询与平台代客下单流程处理，具体价格与交期以客服确认为准。' },
         { h: '评价', p: '仅已完成订单可评价，评价内容需真实，平台有权隐藏违规内容。' },

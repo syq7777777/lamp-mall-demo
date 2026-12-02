@@ -4,7 +4,7 @@ const navTitle = require('../../utils/nav-title')
 Page({
   data: {
     qr: '/assets/service-qr.png',
-    name: 'LUMINA 客服',
+    name: '灯具商城客服',
     wechatId: 'LUMINA_service',
     merchantMode: false,
     showQr: true,
@@ -28,14 +28,14 @@ Page({
       })
       return
     }
-    this.setData({ lang, name: lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服' })
+    this.setData({ lang, name: lang === 'en' ? 'Lighting Mall Service' : '灯具商城客服' })
     api
       .getSettings()
       .then((settings) => {
         const first = settings && settings.qrCodes && settings.qrCodes[0]
         const wechatId = (settings && settings.serviceWechatId) || (first && first.wechatId) || 'LUMINA_service'
         this.setData({ wechatId })
-        if (first && first.image) this.setData({ qr: first.image, name: first.name || (this.data.lang === 'en' ? 'LUMINA Service' : 'LUMINA 客服') })
+        if (first && first.image) this.setData({ qr: first.image, name: first.name || (this.data.lang === 'en' ? 'Lighting Mall Service' : '灯具商城客服') })
       })
       .catch(() => {})
   },

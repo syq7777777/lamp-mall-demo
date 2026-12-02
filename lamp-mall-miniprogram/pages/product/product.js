@@ -218,7 +218,7 @@ Page({
   onShareAppMessage() {
     const sku = this.data.skus[this.data.skuIndex]
     return {
-      title: this.data.product ? this.data.product.title : 'LUMINA 灯具商城',
+      title: this.data.product ? this.data.product.title : '灯具商城',
       path: `/pages/product/product?id=${this.data.id}${sku ? '&skuId=' + sku.sku.id : ''}`,
     }
   },

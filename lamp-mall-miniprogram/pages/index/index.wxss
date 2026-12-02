@@ -336,3 +336,5 @@
 
 .lang-switch { margin-left: 16rpx; padding: 4rpx 12rpx; border: 1rpx solid rgba(255,255,255,.35); border-radius: 20rpx; color: #fff; font-size: 20rpx; }
 
+
+.brand-mark-img { width: 58rpx; height: 58rpx; border-radius: 16rpx; flex: none; }

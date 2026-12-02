@@ -1,9 +1,9 @@
 <view class="login-page">
   <view class="stage">
     <view class="brand-row">
-      <view class="brand-mark">{{lang === 'en' ? 'L' : '灯'}}</view>
+      <image class="brand-mark-img" src="/assets/app-icon.png" mode="aspectFill" />
       <view class="brand-text">
-        <text class="brand-name">LUMINA</text>
+        <text class="brand-name">灯具商城</text>
         <text class="brand-sub">{{lang === 'en' ? 'Lighting mall · Customer app' : '灯具商城 · 顾客端'}}</text>
       </view>
     </view>

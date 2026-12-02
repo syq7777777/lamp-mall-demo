@@ -2,10 +2,10 @@
   <view class="hero">
     <view class="hero-top">
       <view class="brand">
-        <view class="brand-mark">{{lang === 'en' ? 'L' : '灯'}}</view>
+        <image class="brand-mark-img" src="/assets/app-icon.png" mode="aspectFill" />
         <view class="brand-text">
-          <text class="brand-name">LUMINA</text>
-          <text class="brand-sub">{{lang === 'en' ? 'Lighting mall' : '灯具商城'}}</text>
+          <text class="brand-name">灯具商城</text>
+          <text class="brand-sub">{{lang === 'en' ? 'Lighting mall' : 'LIGHTING MALL'}}</text>
         </view>
       </view>
       <view class="account" bindtap="goMe">

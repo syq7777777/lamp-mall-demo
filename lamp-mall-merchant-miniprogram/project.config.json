@@ -1,5 +1,5 @@
 {
-  "description": "LUMINA 灯具商城 · 商家端微信小程序（共享顾客端云环境）",
+  "description": "灯具商城 · 商家端微信小程序（共享顾客端云环境）",
   "packOptions": {
     "ignore": [
       {
@@ -47,7 +47,7 @@
   "compileType": "miniprogram",
   "libVersion": "2.32.3",
   "appid": "wx104ced6e665bd1f6",
-  "projectname": "lumina-lamp-merchant",
+  "projectname": "灯具商城-商家端",
   "miniprogramRoot": "./",
   "condition": {},
   "simulatorPluginLibVersion": {},
