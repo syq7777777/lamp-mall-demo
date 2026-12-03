@@ -107,12 +107,6 @@ export const AdminCatalog = () => {
     }
   }
 
-  const recycle = async (row: AdminCatalogRow, value: boolean) => {
-    await api.adminSetRecycled(row.spu.id, value)
-    toast(value ? '已移入回收站' : '已恢复商品', 'success')
-    await load()
-  }
-
   return (
     <div className="admin-page">
       <header className="admin-head">
@@ -197,9 +191,6 @@ export const AdminCatalog = () => {
                           ) : null}
                           <button className="btn btn-ghost btn-sm" onClick={() => openEdit(row)}>
                             编辑
-                          </button>
-                          <button className="btn btn-quiet btn-sm" onClick={() => void recycle(row, !row.spu.recycled)}>
-                            {row.spu.recycled ? '恢复' : '更多'}
                           </button>
                         </div>
                       </td>
