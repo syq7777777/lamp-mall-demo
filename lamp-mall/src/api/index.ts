@@ -1817,6 +1817,7 @@ export interface CustomerRow {
   user: User
   orderCount: number
   addressCount: number
+  defaultAddress?: Address
 }
 
 export interface CustomerOrderLookup {
@@ -1843,6 +1844,7 @@ export async function findCustomerByOrderNo(orderNo: string): Promise<CustomerOr
     user: customer,
     orderCount: db.orders.filter((o) => o.customerId === customer.id || o.customerId === `phone-${customer.phone}`).length,
     addressCount: db.addresses.filter((a) => a.customerId === customer.id).length,
+    defaultAddress: db.addresses.find((a) => a.customerId === customer.id && a.isDefault) || db.addresses.find((a) => a.customerId === customer.id),
   }
   return { order, customer, row }
 }
@@ -1857,6 +1859,7 @@ export async function listCustomers(): Promise<CustomerRow[]> {
       user,
       orderCount: db.orders.filter((o) => o.customerId === user.id || o.customerId === `phone-${user.phone}`).length,
       addressCount: db.addresses.filter((a) => a.customerId === user.id).length,
+      defaultAddress: db.addresses.find((a) => a.customerId === user.id && a.isDefault) || db.addresses.find((a) => a.customerId === user.id),
     }))
 }
 
@@ -2127,10 +2130,15 @@ export interface AdminOrderInput {
   qty: number
   price: number
   photo?: string
+  customerId?: string
   customerName: string
   customerPhone: string
   customerAddress: string
   serviceName: string
+  shippingStatus?: 'unshipped' | 'shipped'
+  trackingNo?: string
+  shippingVoucher?: string
+  procurementStatus?: 'unpurchased' | 'purchased'
   note?: string
 }
 
@@ -2143,16 +2151,41 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
   const merchant = db.merchants.find((m) => m.id === input.merchantId)
   if (!spu || !sku) throw new ApiError('NOT_FOUND', '商品或规格不存在')
   if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
-  if (!input.customerName.trim() || !input.customerPhone.trim()) throw new ApiError('VALIDATION_ERROR', '请填写客户名称和电话')
+
+  const customer = input.customerId
+    ? db.users.find((u) => u.id === input.customerId && u.role === 'customer')
+    : null
+  if (input.customerId && !customer) throw new ApiError('NOT_FOUND', '客户不存在')
+  const customerName = customer?.name || input.customerName.trim()
+  const customerPhone = customer?.phone || input.customerPhone.trim()
+  if (!customer && (!customerName || !customerPhone)) throw new ApiError('VALIDATION_ERROR', '请选择客户')
+
   if (!Number.isInteger(input.qty) || input.qty < 1) throw new ApiError('VALIDATION_ERROR', '数量至少为 1')
   if (!(input.price > 0)) throw new ApiError('VALIDATION_ERROR', '价格必须大于 0')
+
+  const shipped = input.shippingStatus === 'shipped'
+  if (shipped && (!input.trackingNo?.trim() || !input.shippingVoucher)) {
+    throw new ApiError('VALIDATION_ERROR', '已发货需要填写快递单号并上传发货凭证')
+  }
+  const purchased = input.procurementStatus === 'purchased'
   const at = nowIso()
+  const timeline: Order['timeline'] = [
+    { at, status: 'created', text: `管理端创建订单，对接客服：${input.serviceName || '—'}`, operator: '平台管理员' },
+  ]
+  if (shipped) {
+    timeline.push({
+      at,
+      status: 'shipped',
+      text: `管理端创建订单时标记已发货，快递单号：${input.trackingNo?.trim()}`,
+      operator: '平台管理员',
+    })
+  }
   const order: Order = {
     id: uid('ord'),
     no: `LM${at.slice(0, 10).replace(/-/g, '')}${String(db.orders.length + 1).padStart(4, '0')}`,
-    customerId: `phone-${input.customerPhone.trim()}`,
-    customerName: input.customerName.trim(),
-    customerPhone: input.customerPhone.trim(),
+    customerId: customer?.id || `phone-${customerPhone}`,
+    customerName,
+    customerPhone,
     merchantId: merchant.id,
     merchantName: merchant.brand,
     items: [
@@ -2173,16 +2206,21 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     ],
     amount: input.price * input.qty,
     address: {
-      receiver: input.customerName.trim(),
-      phone: input.customerPhone.trim(),
+      receiver: customerName,
+      phone: customerPhone,
       region: '',
       detail: input.customerAddress.trim(),
     },
-    status: 'pending_confirm',
-    timeline: [
-      { at, status: 'created', text: `管理端创建订单，等待商家确认，对接客服：${input.serviceName || '—'}`, operator: '平台管理员' },
-    ],
-    ship: null,
+    status: shipped ? 'shipped' : 'pending_confirm',
+    timeline,
+    ship: shipped
+      ? {
+          carrier: '平台代发',
+          trackingNo: input.trackingNo!.trim(),
+          voucher: input.shippingVoucher!,
+          shippedAt: at,
+        }
+      : null,
     payment: null,
     payDeadline: null,
     cancelReason: null,
@@ -2191,7 +2229,7 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     source: 'admin',
     note: input.note || '',
     timeoutEnabled: true,
-    procurementStatus: 'unpurchased',
+    procurementStatus: purchased ? 'purchased' : 'unpurchased',
     procurementReceipt: null,
   }
   audit(db, admin, {
@@ -2200,8 +2238,8 @@ export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
     targetId: order.id,
     targetLabel: `${order.no}（${merchant.brand}）`,
     before: '无',
-    after: '待确认',
-    note: input.note || '管理端代客建单',
+    after: shipped ? '已发货' : '待确认',
+    note: `${input.note || '管理端代客建单'}；采购：${purchased ? '已采购' : '未采购'}`,
   })
   db.orders.push(order)
   writeDB(db)
