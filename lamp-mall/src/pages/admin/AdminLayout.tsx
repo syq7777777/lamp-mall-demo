@@ -10,20 +10,21 @@ const moduleForPath = (path: string) => {
   return key
 }
 
-const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [  { to: '/', label: '审核概览', icon: 'grid', end: true },
-  { to: '/merchants', label: '商家资质', icon: 'shield' },
+const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', label: '审核概览', icon: 'grid', end: true },
+  { to: '/permissions', label: '账号权限', icon: 'lock' },
+  { to: '/customers', label: '客户管理', icon: 'user' },
   { to: '/catalog', label: '商品管理', icon: 'box' },
+  { to: '/merchants', label: '商家资质', icon: 'shield' },
+  { to: '/products', label: '商品审核', icon: 'check' },
   { to: '/categories', label: '商品分类', icon: 'tag' },
   { to: '/specs', label: '商品规格', icon: 'sliders' },
-  { to: '/products', label: '商品审核', icon: 'check' },
+  { to: '/reviews', label: '商品评论', icon: 'star' },
   { to: '/offers', label: '报价审核', icon: 'tag' },
-  { to: '/sku-review', label: 'SKU审核', icon: 'check' },
   { to: '/quotes', label: '报价提醒', icon: 'alert' },
+  { to: '/sku-review', label: 'SKU审核', icon: 'check' },
   { to: '/orders', label: '订单管理', icon: 'receipt' },
   { to: '/procurement', label: '采购管理', icon: 'truck' },
-  { to: '/reviews', label: '商品评论', icon: 'star' },
-  { to: '/customers', label: '客户管理', icon: 'user' },
-  { to: '/permissions', label: '账号权限', icon: 'lock' },
   { to: '/settings', label: '轮播/二维码', icon: 'camera' },
   { to: '/audit', label: '审计日志', icon: 'file' },
 ]
