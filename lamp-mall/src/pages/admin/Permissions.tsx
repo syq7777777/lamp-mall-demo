@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import * as api from '../../api'
 import type { User } from '../../types'
-import { Empty, Loading, Modal } from '../../components/ui'
+import { Modal } from '../../components/ui'
 import { AdminUsers } from './Users'
 import { errorMessage, useApp } from '../../state/AppContext'
 
 export const AdminPermissions = () => {
   const { user, toast, refreshUser } = useApp()
-  const [rows, setRows] = useState<User[]>([])
-  const [loading, setLoading] = useState(true)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [editing, setEditing] = useState<User | null>(null)
   const [checked, setChecked] = useState<string[]>([])
   const [title, setTitle] = useState('')
@@ -20,12 +19,6 @@ export const AdminPermissions = () => {
   const [passwordBusy, setPasswordBusy] = useState(false)
   const [newAccount, setNewAccount] = useState({ username: '', phone: '', name: '', password: '', title: '管理员' })
   const [newChecked, setNewChecked] = useState<string[]>(api.PLATFORM_MODULES.map((m) => m.key))
-
-  const load = () => {
-    setLoading(true)
-    api.listAdminAccounts().then(setRows).catch((e) => toast(errorMessage(e), 'error')).finally(() => setLoading(false))
-  }
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [])
 
   const open = (user: User) => {
     setEditing(user)
@@ -40,7 +33,7 @@ export const AdminPermissions = () => {
       if (user && editing.id === user.id) refreshUser()
       toast('权限已保存', 'success')
       setEditing(null)
-      load()
+      setRefreshKey((n) => n + 1)
     } catch (e) {
       toast(errorMessage(e), 'error')
     }
@@ -48,7 +41,7 @@ export const AdminPermissions = () => {
 
   const remove = async (user: User) => {
     if (!window.confirm(`删除管理账号「${user.name}」？`)) return
-    try { await api.removeAdminAccount(user.id); toast('已删除', 'success'); load() } catch (e) { toast(errorMessage(e), 'error') }
+    try { await api.removeAdminAccount(user.id); toast('已删除', 'success'); setRefreshKey((n) => n + 1) } catch (e) { toast(errorMessage(e), 'error') }
   }
 
   const submitPassword = async () => {
@@ -84,7 +77,7 @@ export const AdminPermissions = () => {
       toast('管理账号已创建', 'success')
       setCreateOpen(false)
       setNewAccount({ username: '', phone: '', name: '', password: '', title: '管理员' })
-      load()
+      setRefreshKey((n) => n + 1)
     } catch (e) {
       toast(errorMessage(e), 'error')
     }
@@ -97,21 +90,6 @@ export const AdminPermissions = () => {
         <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>新建权限账号</button>
         <button className="btn btn-ghost" onClick={() => setPasswordOpen(true)}>修改我的密码</button>
       </div>
-      {loading ? <Loading text="正在读取账号" /> : rows.length ? (
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>职务</th><th>昵称</th><th>电话</th><th>姓名</th><th>权限模块</th><th>操作</th></tr></thead>
-          <tbody>{rows.map((u) => (
-            <tr key={u.id}>
-              <td>{u.title || '管理员'}</td>
-              <td>{u.name}</td>
-              <td>{u.phone}</td>
-              <td>{u.username || u.name}</td>
-              <td className="tiny muted">{u.permissions?.length ? `${u.permissions.length} 个模块` : '全部模块'}</td>
-              <td><div className="row-actions"><button className="btn btn-ghost btn-sm" onClick={() => open(u)}>编辑权限</button><button className="btn btn-quiet btn-sm" onClick={() => void remove(u)}>删除</button></div></td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      ) : <Empty title="没有管理账号" text="当前只有登录账号。" />}
       {editing ? <Modal title={`编辑权限 · ${editing.name}`} onClose={() => setEditing(null)} footer={<><button className="btn btn-ghost" onClick={() => setEditing(null)}>取消</button><button className="btn btn-primary" onClick={() => void save()}>保存</button></>}>
         <div className="field"><label>职务</label><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <div className="col" style={{ gap: 8, marginTop: 12 }}>{api.PLATFORM_MODULES.map((m) => (
@@ -167,7 +145,7 @@ export const AdminPermissions = () => {
         </Modal>
       ) : null}
       <h2 className="panel-title" style={{ marginTop: 28 }}>全部平台账号</h2>
-      <AdminUsers embedded />
+      <AdminUsers embedded refreshToken={refreshKey} onEditAdmin={open} onDeleteAdmin={remove} />
     </div>
   )
 }

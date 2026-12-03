@@ -17,7 +17,7 @@ const roleTone: Record<User['role'], string> = {
   admin: 'badge-amber',
 }
 
-export const AdminUsers = ({ embedded = false }: { embedded?: boolean }) => {
+export const AdminUsers = ({ embedded = false, refreshToken = 0, onEditAdmin, onDeleteAdmin }: { embedded?: boolean; refreshToken?: number; onEditAdmin?: (user: User) => void; onDeleteAdmin?: (user: User) => void }) => {
   const { toast } = useApp()
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
@@ -37,7 +37,7 @@ export const AdminUsers = ({ embedded = false }: { embedded?: boolean }) => {
   useEffect(() => {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [refreshToken])
 
   const toggle = async () => {
     if (!active) return
@@ -107,7 +107,10 @@ export const AdminUsers = ({ embedded = false }: { embedded?: boolean }) => {
                   </td>
                   <td>
                     {u.role === 'admin' ? (
-                      <span className="tiny muted">平台账号不可禁用</span>
+                      <div className="row-actions">
+                        <button className="btn btn-ghost btn-sm" onClick={() => onEditAdmin && onEditAdmin(u)}>编辑权限</button>
+                        <button className="btn btn-quiet btn-sm" onClick={() => onDeleteAdmin && onDeleteAdmin(u)}>删除</button>
+                      </div>
                     ) : (
                       <button className="btn btn-quiet btn-sm" onClick={() => setActive(u)}>
                         {(u.status ?? 'active') === 'active' ? '禁用账号' : '恢复账号'}
