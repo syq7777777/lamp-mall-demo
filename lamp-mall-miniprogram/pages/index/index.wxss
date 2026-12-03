@@ -338,3 +338,22 @@
 
 
 .brand-mark-img { width: 58rpx; height: 58rpx; border-radius: 16rpx; flex: none; }
+
+/* compact hero */
+.hero { padding: 24rpx 28rpx 26rpx; }
+.eyebrow { margin-top: 20rpx; font-size: 16rpx; letter-spacing: 4rpx; }
+.hero-title { margin-top: 10rpx; font-size: 44rpx; line-height: 1.2; }
+.hero-sub { margin-top: 10rpx; font-size: 21rpx; line-height: 1.5; }
+.search-bar { margin-top: 18rpx; padding: 6rpx 6rpx 6rpx 20rpx; }
+.search-btn { width: 128rpx; height: 58rpx; line-height: 58rpx; font-size: 23rpx; }
+.camera-entry { margin-top: 12rpx; padding: 12rpx 18rpx; }
+.camera-icon { width: 52rpx; height: 52rpx; border-radius: 14rpx; font-size: 24rpx; margin-right: 14rpx; }
+.camera-title { font-size: 23rpx; }
+.camera-sub { font-size: 18rpx; }
+.custom-entry { margin-top: 12rpx; padding: 16rpx 20rpx; }
+.custom-title { font-size: 25rpx; }
+.custom-sub { margin-top: 4rpx; font-size: 20rpx; }
+.custom-action { font-size: 22rpx; }
+.hero-stats { margin-top: 20rpx; padding-top: 18rpx; }
+.stat-num { font-size: 32rpx; }
+.stat-label { font-size: 17rpx; }
