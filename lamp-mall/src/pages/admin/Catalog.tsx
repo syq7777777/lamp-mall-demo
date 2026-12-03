@@ -14,10 +14,9 @@ export const AdminCatalog = () => {
   const [merchants, setMerchants] = useState<Merchant[]>([])
   const [loading, setLoading] = useState(true)
   const [keyword, setKeyword] = useState('')
-  const [selected, setSelected] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string | null>(null)
   const [boards, setBoards] = useState<Record<string, SkuOfferBoardRow[]>>({})
-  const [modal, setModal] = useState<'add' | 'edit' | 'bulk' | 'collect' | null>(null)
+  const [modal, setModal] = useState<'add' | 'edit' | null>(null)
   const [editing, setEditing] = useState<AdminCatalogRow | null>(null)
   const [form, setForm] = useState({ title: '', categoryId: '', merchantId: '', price: '', stock: '', url: '' })
   const [busy, setBusy] = useState(false)
@@ -51,10 +50,6 @@ export const AdminCatalog = () => {
       .filter((r) => !kw || `${r.spu.id} ${r.spu.title} ${r.merchantName}`.toLowerCase().includes(kw))
       .sort((a, b) => (b.spu.sort || 0) - (a.spu.sort || 0) || b.spu.updatedAt.localeCompare(a.spu.updatedAt))
   }, [rows, keyword])
-
-  const toggleSelect = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-  const allChecked = filtered.length > 0 && filtered.every((r) => selected.includes(r.spu.id))
 
   const toggleExpanded = async (id: string) => {
     if (expanded === id) {
@@ -112,80 +107,6 @@ export const AdminCatalog = () => {
     }
   }
 
-  const collect = async () => {
-    if (!form.url.trim()) {
-      toast('请粘贴商品链接', 'error')
-      return
-    }
-    setBusy(true)
-    try {
-      const res = await fetch('/api/collect', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url: form.url.trim() }),
-      })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error((body && body.message) || '采集失败')
-      const info = body.data || {}
-      await api.adminSaveProduct({
-        title: info.title || `采集商品 ${new Date().toLocaleString()}`,
-        subtitle: '采集自商品页',
-        categoryId: categories[0]?.id || '',
-        merchantId: merchants[0]?.id || '',
-        price: info.price > 0 ? info.price : 999,
-        stock: 10,
-        images: Array.isArray(info.images) ? info.images : [],
-        miniImages: Array.isArray(info.cloudImages) ? info.cloudImages : [],
-        description: info.description || '',
-      })
-      toast(`已采集「${info.title || '商品'}」，请核对图文与价格`, 'success')
-      setModal(null)
-      await load()
-    } catch (err) {
-      toast(errorMessage(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const bulkOff = async () => {
-    if (!selected.length) return
-    const count = await api.adminBulkSetOnSale(selected, false)
-    toast(`已下架 ${count} 个商品`, 'success')
-    setSelected([])
-    await load()
-  }
-
-  const bulkCategory = async () => {
-    if (!selected.length) return
-    const count = await api.adminBulkSetCategory(selected, form.categoryId)
-    toast(`已修改 ${count} 个商品的分类`, 'success')
-    setModal(null)
-    setSelected([])
-    await load()
-  }
-
-  const exportCsv = () => {
-    const header = ['商品ID', '商品名称', '商家', '分类', '最低价', '销量', '库存', '状态']
-    const lines = filtered.map((r) => [
-      r.spu.id,
-      r.spu.title,
-      r.merchantName,
-      categories.find((c) => c.id === r.spu.categoryId)?.name || r.spu.categoryId,
-      r.minPrice ?? '',
-      r.spu.sales,
-      r.totalStock,
-      r.spu.status,
-    ])
-    const csv = [header, ...lines].map((line) => line.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `商品列表-${Date.now()}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
-
   const recycle = async (row: AdminCatalogRow, value: boolean) => {
     await api.adminSetRecycled(row.spu.id, value)
     toast(value ? '已移入回收站' : '已恢复商品', 'success')
@@ -212,19 +133,6 @@ export const AdminCatalog = () => {
         <button className="btn btn-primary" onClick={openAdd}>
           <Icon name="plus" size={16} /> 添加商品
         </button>
-        <button className="btn btn-ghost" onClick={() => setModal('collect')}>
-          商品采集
-        </button>
-        <button className="btn btn-ghost" disabled={!selected.length} onClick={() => setModal('bulk')}>
-          批量修改
-        </button>
-        <button className="btn btn-ghost" disabled={!selected.length} onClick={() => void bulkOff()}>
-          批量下架
-        </button>
-        <button className="btn btn-ghost" onClick={exportCsv}>
-          导出
-        </button>
-        {selected.length ? <span className="tiny muted">已选 {selected.length} 个</span> : null}
       </div>
 
       {loading ? (
@@ -234,15 +142,6 @@ export const AdminCatalog = () => {
           <table className="table product-table">
             <thead>
               <tr>
-                <th style={{ width: 36 }}>
-                  <input
-                    type="checkbox"
-                    checked={allChecked}
-                    onChange={(e) =>
-                      setSelected(e.target.checked ? filtered.map((r) => r.spu.id) : [])
-                    }
-                  />
-                </th>
                 <th style={{ width: 40 }} />
                 <th>商品ID</th>
                 <th>商品图</th>
@@ -262,13 +161,6 @@ export const AdminCatalog = () => {
                 return (
                   <Fragment key={row.spu.id}>
                     <tr className={open ? 'row-open' : ''}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(row.spu.id)}
-                          onChange={() => toggleSelect(row.spu.id)}
-                        />
-                      </td>
                       <td>
                         <button className="icon-btn" onClick={() => void toggleExpanded(row.spu.id)} aria-label="展开 SKU">
                           <Icon name="chevronDown" size={16} className={open ? 'rotated' : ''} />
@@ -314,7 +206,7 @@ export const AdminCatalog = () => {
                     </tr>
                     {open ? (
                       <tr>
-                        <td colSpan={12}>
+                        <td colSpan={11}>
                           <div className="sku-board">
                             {(boards[row.spu.id] || []).map((boardRow) => (
                               <div key={boardRow.sku.id} className="sku-board-row">
@@ -384,40 +276,7 @@ export const AdminCatalog = () => {
         </Modal>
       ) : null}
 
-      {modal === 'bulk' ? (
-        <Modal
-          title="批量修改分类"
-          onClose={() => setModal(null)}
-          footer={
-            <>
-              <button className="btn btn-ghost" onClick={() => setModal(null)}>取消</button>
-              <button className="btn btn-primary" onClick={() => void bulkCategory()}>应用到 {selected.length} 个商品</button>
-            </>
-          }
-        >
-          <div className="field"><label>目标分类</label>
-            <select className="input" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-        </Modal>
-      ) : null}
 
-      {modal === 'collect' ? (
-        <Modal
-          title="商品采集"
-          onClose={() => setModal(null)}
-          footer={
-            <>
-              <button className="btn btn-ghost" onClick={() => setModal(null)}>取消</button>
-              <button className="btn btn-primary" disabled={busy} onClick={() => void collect()}>采集</button>
-            </>
-          }
-        >
-          <div className="field"><label>商品链接</label><input className="input" placeholder="https://..." value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></div>
-          <p className="tiny muted">输入公网商品页链接，自动读取标题、主图、描述与价格；采集后请人工核对。</p>
-        </Modal>
-      ) : null}
     </div>
   )
 }
