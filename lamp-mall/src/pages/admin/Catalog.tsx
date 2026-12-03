@@ -27,6 +27,7 @@ export const AdminCatalog = () => {
   const [merchants, setMerchants] = useState<Merchant[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<TabKey>('on_sale')
+  const [keyword, setKeyword] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string | null>(null)
   const [boards, setBoards] = useState<Record<string, SkuOfferBoardRow[]>>({})
@@ -67,8 +68,10 @@ export const AdminCatalog = () => {
       if (key === 'low_stock') return alive.filter((r) => r.totalStock > 0 && r.totalStock <= LOW_STOCK)
       return rows.filter((r) => r.spu.recycled)
     }
-    return byTab(tab).sort((a, b) => (b.spu.sort || 0) - (a.spu.sort || 0) || b.spu.updatedAt.localeCompare(a.spu.updatedAt))
-  }, [rows, tab])
+    const kw = keyword.trim().toLowerCase()
+    const searched = byTab(tab).filter((r) => !kw || `${r.spu.id} ${r.spu.title} ${r.merchantName}`.toLowerCase().includes(kw))
+    return searched.sort((a, b) => (b.spu.sort || 0) - (a.spu.sort || 0) || b.spu.updatedAt.localeCompare(a.spu.updatedAt))
+  }, [rows, tab, keyword])
 
   const toggleSelect = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -221,6 +224,9 @@ export const AdminCatalog = () => {
           <Icon name="refresh" size={16} /> 刷新
         </button>
       </header>
+      <div className="row" style={{ marginBottom: 14 }}>
+        <input className="input" style={{ maxWidth: 320 }} placeholder="搜索商品名称 / 商品ID / 商家" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+      </div>
 
       <div className="tabs admin-tabs">
         {tabs.map((t) => (
