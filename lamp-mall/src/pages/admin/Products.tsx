@@ -8,22 +8,12 @@ import { categories } from '../../data/seed'
 import { errorMessage, useApp } from '../../state/AppContext'
 import { ReviewModal } from './ReviewModal'
 
-type TabKey = 'pending' | 'approved' | 'rejected' | 'all'
-
-const tabs: { key: TabKey; label: string }[] = [
-  { key: 'pending', label: '待审核' },
-  { key: 'approved', label: '已批准 / 在售' },
-  { key: 'rejected', label: '已驳回' },
-  { key: 'all', label: '全部商品' },
-]
-
 const catName = (id: string) => categories.find((c) => c.id === id)?.name ?? id
 
 export const AdminProducts = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<api.AdminProductRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('pending')
   const [active, setActive] = useState<api.AdminProductRow | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -41,11 +31,7 @@ export const AdminProducts = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const shown = rows.filter((row) => {
-    if (tab === 'all') return true
-    if (tab === 'approved') return ['approved', 'on_sale'].includes(row.spu.status)
-    return row.spu.status === tab
-  })
+  const shown = rows
 
   const review = async (pass: boolean, note: string) => {
     if (!active) return
@@ -74,22 +60,6 @@ export const AdminProducts = () => {
         </button>
       </header>
 
-      <div className="tabs admin-tabs">
-        {tabs.map((t) => (
-          <button key={t.key} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-            {t.label}
-            <span className="tab-count">
-              {t.key === 'all'
-                ? rows.length
-                : rows.filter((r) =>
-                    t.key === 'approved'
-                      ? ['approved', 'on_sale'].includes(r.spu.status)
-                      : r.spu.status === t.key,
-                  ).length}
-            </span>
-          </button>
-        ))}
-      </div>
 
       {loading ? (
         <Loading text="正在读取商品" />
@@ -145,7 +115,7 @@ export const AdminProducts = () => {
           </table>
         </div>
       ) : (
-        <Empty icon="box" title="当前分组没有商品" text="切换上方分组查看其他状态的商品。" />
+        <Empty icon="box" title="暂无商品" text="还没有商家上传商品。" />
       )}
 
       {active ? (

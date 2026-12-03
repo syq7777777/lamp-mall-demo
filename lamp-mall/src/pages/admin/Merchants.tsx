@@ -7,20 +7,10 @@ import { dateTime } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 import { ReviewModal } from './ReviewModal'
 
-type TabKey = 'pending' | 'approved' | 'rejected' | 'all'
-
-const tabs: { key: TabKey; label: string }[] = [
-  { key: 'pending', label: '待审核' },
-  { key: 'approved', label: '已通过' },
-  { key: 'rejected', label: '已驳回' },
-  { key: 'all', label: '全部商家' },
-]
-
 export const AdminMerchants = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<Merchant[]>([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('pending')
   const [active, setActive] = useState<Merchant | null>(null)
   const [busy, setBusy] = useState(false)
   const [keyword, setKeyword] = useState('')
@@ -39,7 +29,7 @@ export const AdminMerchants = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const shown = (tab === 'all' ? rows : rows.filter((m) => m.status === tab)).filter((m) => {
+  const shown = rows.filter((m) => {
     const kw = keyword.trim().toLowerCase()
     if (!kw) return true
     return `${m.brand} ${m.contactName} ${m.contactPhone}`.toLowerCase().includes(kw)
@@ -75,16 +65,6 @@ export const AdminMerchants = () => {
         </div>
       </header>
 
-      <div className="tabs admin-tabs">
-        {tabs.map((t) => (
-          <button key={t.key} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-            {t.label}
-            <span className="tab-count">
-              {t.key === 'all' ? rows.length : rows.filter((m) => m.status === t.key).length}
-            </span>
-          </button>
-        ))}
-      </div>
 
       {loading ? (
         <Loading text="正在读取商家资质" />
@@ -156,7 +136,7 @@ export const AdminMerchants = () => {
           </table>
         </div>
       ) : (
-        <Empty icon="shield" title="当前分组没有商家" text="切换上方分组查看其他状态的商家。" />
+        <Empty icon="shield" title="暂无商家" text="还没有商家提交资质。" />
       )}
 
       {active ? (
