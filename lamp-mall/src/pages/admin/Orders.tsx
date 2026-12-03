@@ -53,7 +53,8 @@ export const AdminOrders = () => {
         o.customerName.toLowerCase().includes(kw) ||
         (o.customerPhone || '').includes(kw) ||
         (o.note || '').toLowerCase().includes(kw) ||
-        o.merchantName.toLowerCase().includes(kw)
+        o.merchantName.toLowerCase().includes(kw) ||
+        (o.timeline || []).some((node) => String(node.text || '').toLowerCase().includes(kw))
       )
     })
   }, [orders, tab, keyword])
@@ -100,7 +101,7 @@ export const AdminOrders = () => {
             style={{ width: 220 }}
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索订单号 / 顾客 / 商家"
+            placeholder="搜索订单号 / 客服 / 顾客 / 商家"
           />
           <button className="btn btn-ghost" onClick={load}>
             <Icon name="refresh" size={16} /> 刷新

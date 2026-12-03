@@ -62,6 +62,10 @@ export const AdminCustomers = () => {
               <div className="tiny muted" style={{ marginTop: 4 }}>
                 用户名：{orderLookup.customer.username || '未设置'} · 订单数：{orderLookup.row.orderCount} · 地址数：{orderLookup.row.addressCount}
               </div>
+              <div className="tiny muted" style={{ marginTop: 4 }}>
+                收货地址：{orderLookup.order.address ? [orderLookup.order.address.region, orderLookup.order.address.detail].filter(Boolean).join(' ') || '未填写' : '未填写'}
+                {orderLookup.order.address?.receiver ? ` · ${orderLookup.order.address.receiver} ${orderLookup.order.address.phone || ''}` : ''}
+              </div>
             </div>
             <button className="btn btn-ghost btn-sm" onClick={() => setKeyword(orderLookup.customer.phone || orderLookup.customer.name)}>在列表中定位</button>
           </div>
