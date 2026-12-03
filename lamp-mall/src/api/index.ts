@@ -1819,6 +1819,34 @@ export interface CustomerRow {
   addressCount: number
 }
 
+export interface CustomerOrderLookup {
+  order: Order
+  customer: User
+  row: CustomerRow
+}
+
+export async function findCustomerByOrderNo(orderNo: string): Promise<CustomerOrderLookup> {
+  await latency()
+  requireAdmin()
+  const key = orderNo.trim()
+  if (!key) throw new ApiError('VALIDATION_ERROR', '请输入订单号')
+  const db = readDB()
+  expireUnpaidOrders(db)
+  applyOrderTimeouts(db)
+  const order = db.orders.find((o) => String(o.no || '').toLowerCase() === key.toLowerCase())
+  if (!order) throw new ApiError('NOT_FOUND', '未找到该订单号')
+  const customer = db.users.find(
+    (u) => u.id === order.customerId || (u.role === 'customer' && u.phone && u.phone === order.customerPhone),
+  )
+  if (!customer) throw new ApiError('NOT_FOUND', '该订单未关联客户账号')
+  const row: CustomerRow = {
+    user: customer,
+    orderCount: db.orders.filter((o) => o.customerId === customer.id || o.customerId === `phone-${customer.phone}`).length,
+    addressCount: db.addresses.filter((a) => a.customerId === customer.id).length,
+  }
+  return { order, customer, row }
+}
+
 export async function listCustomers(): Promise<CustomerRow[]> {
   await latency()
   requireAdmin()
