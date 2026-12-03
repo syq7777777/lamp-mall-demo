@@ -8,19 +8,10 @@ import { ReviewModal } from './ReviewModal'
 
 const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
 
-type TabKey = 'pending' | 'active' | 'rejected' | 'all'
-const tabs: { key: TabKey; label: string }[] = [
-  { key: 'pending', label: '待审核' },
-  { key: 'active', label: '生效中' },
-  { key: 'rejected', label: '已驳回' },
-  { key: 'all', label: '全部报价' },
-]
-
 export const AdminOffers = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<api.AdminOfferRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('pending')
   const [active, setActive] = useState<api.AdminOfferRow | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -38,7 +29,7 @@ export const AdminOffers = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const shown = tab === 'all' ? rows : rows.filter((r) => r.offer.status === tab)
+  const shown = rows
 
   const review = async (pass: boolean, note: string) => {
     if (!active) return
@@ -67,16 +58,6 @@ export const AdminOffers = () => {
         </button>
       </header>
 
-      <div className="tabs admin-tabs">
-        {tabs.map((t) => (
-          <button key={t.key} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-            {t.label}
-            <span className="tab-count">
-              {t.key === 'all' ? rows.length : rows.filter((r) => r.offer.status === t.key).length}
-            </span>
-          </button>
-        ))}
-      </div>
 
       {loading ? (
         <Loading text="正在读取报价" />
@@ -131,7 +112,7 @@ export const AdminOffers = () => {
           </table>
         </div>
       ) : (
-        <Empty icon="tag" title="当前分组没有报价" text="切换上方分组查看其他状态的报价。" />
+        <Empty icon="tag" title="暂无报价" text="还没有商家提交报价。" />
       )}
 
       {active ? (

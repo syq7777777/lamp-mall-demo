@@ -94,9 +94,7 @@ export const AdminProducts = () => {
                     {catName(row.spu.categoryId)} · {row.spu.space}
                   </td>
                   <td>{row.spu.skus.length}</td>
-                  <td>
-                    <StatusBadge kind="spu" status={row.spu.status} />
-                  </td>
+                  <td><StatusBadge kind="spu" status={row.spu.status} /></td>
                   <td className="tiny muted nowrap">{dateTime(row.spu.updatedAt)}</td>
                   <td>
                     {row.spu.status === 'pending' ? (

@@ -99,9 +99,7 @@ export const AdminMerchants = () => {
                     <p className="tiny muted">{m.contactPhone}</p>
                   </td>
                   <td className="mono tiny">{m.licenseNo}</td>
-                  <td>
-                    <StatusBadge kind="merchant" status={m.status} />
-                  </td>
+                  <td><StatusBadge kind="merchant" status={m.status} /></td>
                   <td className="tiny muted nowrap">{m.submittedAt ? dateTime(m.submittedAt) : '—'}</td>
                   <td className="tiny muted nowrap">{m.reviewedAt ? dateTime(m.reviewedAt) : '—'}</td>
                   <td>
