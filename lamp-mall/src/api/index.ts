@@ -1708,6 +1708,114 @@ export async function getAdminStats(): Promise<AdminStats> {
   }
 }
 
+export async function seedAuditSamples(): Promise<AuditLog[]> {
+  await latency()
+  const admin = requireAdmin()
+  const db = readDB()
+  const now = Date.now()
+  const at = (hoursAgo: number) => new Date(now - hoursAgo * 60 * 60 * 1000).toISOString()
+  const samples: AuditLog[] = [
+    {
+      id: 'sample-audit-1',
+      at: at(1),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '通过商家资质',
+      targetType: 'merchant',
+      targetId: 'm-01',
+      targetLabel: '灯语家居',
+      before: '待审核',
+      after: '已通过',
+      note: '示例记录：资料齐全，主体与营业执照一致。',
+    },
+    {
+      id: 'sample-audit-2',
+      at: at(3),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '商品审核通过',
+      targetType: 'product',
+      targetId: 'spu-01',
+      targetLabel: '蘑菇台灯 · 奶油黄',
+      before: '待审核',
+      after: '已通过',
+      note: '示例记录：图文与参数符合上架要求。',
+    },
+    {
+      id: 'sample-audit-3',
+      at: at(6),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '报价审核通过',
+      targetType: 'offer',
+      targetId: 'offer-01',
+      targetLabel: '极简锥形吊灯 · 哑光黑',
+      before: '待审核',
+      after: '生效中',
+      note: '示例记录：报价低于初始价，允许生效。',
+    },
+    {
+      id: 'sample-audit-4',
+      at: at(12),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '管理端创建订单',
+      targetType: 'order',
+      targetId: 'ord-01',
+      targetLabel: 'LM202611280007',
+      before: '无',
+      after: '待确认',
+      note: '示例记录：平台代客下单，采购记录已生成。',
+    },
+    {
+      id: 'sample-audit-5',
+      at: at(24),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '调整管理权限',
+      targetType: 'user',
+      targetId: 'u-adm-2',
+      targetLabel: '测试管理员（13755556666）',
+      before: '全部模块',
+      after: '商品、订单、报价',
+      note: '示例记录：按岗位收窄可操作模块。',
+    },
+    {
+      id: 'sample-audit-6',
+      at: at(36),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '回复商品评论',
+      targetType: 'review',
+      targetId: 'rev-01',
+      targetLabel: '双头壁灯 · 阅读壁灯',
+      before: '未回复',
+      after: '已回复',
+      note: '示例记录：已向顾客说明安装预留暗盒。',
+    },
+    {
+      id: 'sample-audit-7',
+      at: at(48),
+      operatorId: admin.id,
+      operatorName: admin.name,
+      action: '更新平台设置',
+      targetType: 'settings',
+      targetId: 'settings-platform',
+      targetLabel: '客户端轮播图 / 客服二维码',
+      before: '旧配置',
+      after: '新配置',
+      note: '示例记录：轮播图与客服二维码已更新。',
+    },
+  ]
+  const existing = new Set(db.auditLogs.map((log) => log.id))
+  const missing = samples.filter((sample) => !existing.has(sample.id) && !db.auditLogs.some((log) => log.note === sample.note))
+  if (missing.length) {
+    db.auditLogs = missing.concat(db.auditLogs)
+    writeDB(db)
+  }
+  return db.auditLogs.slice().sort((a, b) => b.at.localeCompare(a.at))
+}
+
 export async function listAuditLogs(): Promise<AuditLog[]> {
   await latency()
   requireAdmin()

@@ -34,7 +34,7 @@ export const AdminAudit = () => {
 
   useEffect(() => {
     api
-      .listAuditLogs()
+      .seedAuditSamples()
       .then(setLogs)
       .catch((err) => toast(errorMessage(err), 'error'))
       .finally(() => setLoading(false))
