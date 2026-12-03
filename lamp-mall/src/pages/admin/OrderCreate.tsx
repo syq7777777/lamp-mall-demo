@@ -127,7 +127,7 @@ export const AdminOrderCreate = () => {
           <p className="tiny muted">
             {customer
               ? (addressText ? `默认收货地址：${addressText}` : '该客户还没有收货地址，订单地址将留空。')
-              : '只能选择已注册客户；客户需先在顾客端注册。'}
+              : null}
           </p>
         </div>
         <div className="field"><label>对接客服</label><input className="input" value={form.serviceName} onChange={(e) => setForm({ ...form, serviceName: e.target.value })} /></div>
