@@ -17,7 +17,7 @@ const roleTone: Record<User['role'], string> = {
   admin: 'badge-amber',
 }
 
-export const AdminUsers = () => {
+export const AdminUsers = ({ embedded = false }: { embedded?: boolean }) => {
   const { toast } = useApp()
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,16 +57,18 @@ export const AdminUsers = () => {
   }
 
   return (
-    <div className="admin-page">
-      <header className="admin-head">
-        <div>
-          <h1>账号权限</h1>
-          <p>按角色管理平台账号；禁用/恢复账号会写入审计日志，不提供删除操作。</p>
-        </div>
-        <button className="btn btn-ghost" onClick={load}>
-          <Icon name="refresh" size={16} /> 刷新
-        </button>
-      </header>
+    <div className={embedded ? '' : 'admin-page'}>
+      {!embedded ? (
+        <header className="admin-head">
+          <div>
+            <h1>账号权限</h1>
+            <p>按角色管理平台账号；禁用/恢复账号会写入审计日志，不提供删除操作。</p>
+          </div>
+          <button className="btn btn-ghost" onClick={load}>
+            <Icon name="refresh" size={16} /> 刷新
+          </button>
+        </header>
+      ) : null}
 
       {loading ? (
         <Loading text="正在读取账号" />

@@ -1,8 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
 import { Icon, type IconName } from '../../components/Icon'
 import { useApp } from '../../state/AppContext'
-import * as api from '../../api'
 
 const moduleForPath = (path: string) => {
   const key = path.replace(/^\//, '').split('/')[0]
@@ -12,7 +10,7 @@ const moduleForPath = (path: string) => {
   return key
 }
 
-const links: { to: string; label: string; icon: IconName; end?: boolean; badge?: boolean }[] = [  { to: '/', label: '审核概览', icon: 'grid', end: true },
+const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [  { to: '/', label: '审核概览', icon: 'grid', end: true },
   { to: '/merchants', label: '商家资质', icon: 'shield' },
   { to: '/catalog', label: '商品管理', icon: 'box' },
   { to: '/categories', label: '商品分类', icon: 'tag' },
@@ -23,10 +21,9 @@ const links: { to: string; label: string; icon: IconName; end?: boolean; badge?:
   { to: '/quotes', label: '报价提醒', icon: 'alert' },
   { to: '/orders', label: '订单管理', icon: 'receipt' },
   { to: '/procurement', label: '采购管理', icon: 'truck' },
-  { to: '/reviews', label: '商品评论', icon: 'star', badge: true },
+  { to: '/reviews', label: '商品评论', icon: 'star' },
   { to: '/customers', label: '客户管理', icon: 'user' },
-  { to: '/users', label: '账号权限', icon: 'lock' },
-  { to: '/permissions', label: '权限管理', icon: 'lock' },
+  { to: '/permissions', label: '账号权限', icon: 'lock' },
   { to: '/settings', label: '轮播/二维码', icon: 'camera' },
   { to: '/audit', label: '审计日志', icon: 'file' },
 ]
@@ -35,12 +32,6 @@ export const AdminLayout = () => {
   const { user, logout, toast } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
-  const [unread, setUnread] = useState(0)
-
-  useEffect(() => {
-    api.listAdminReviews().then((rows) => setUnread(rows.length)).catch(() => setUnread(0))
-  }, [])
-
   return (
     <div className="admin admin-platform">
       <aside className="admin-side">
@@ -80,7 +71,6 @@ export const AdminLayout = () => {
               >
                 <Icon name={link.icon} size={18} />
                 <span>{link.label}</span>
-                {link.badge && unread > 0 ? <span className="nav-badge">{unread}</span> : null}
               </NavLink>
             )
           })}

@@ -13,7 +13,6 @@ import { AdminOffers } from '../pages/admin/Offers'
 import { AdminSkuReview } from '../pages/admin/SkuReview'
 import { AdminOrders } from '../pages/admin/Orders'
 import { AdminReviews } from '../pages/admin/Reviews'
-import { AdminUsers } from '../pages/admin/Users'
 import { AdminCustomers } from '../pages/admin/Customers'
 import { AdminPermissions } from '../pages/admin/Permissions'
 import { AdminQuotes } from '../pages/admin/Quotes'
@@ -52,7 +51,7 @@ export const AdminApp = () => {
           <Route path="procurement" element={<AdminProcurement />} />
           <Route path="reviews" element={<AdminReviews />} />
           <Route path="customers" element={<AdminCustomers />} />
-          <Route path="users" element={<AdminUsers />} />
+          <Route path="users" element={<Navigate to="/permissions" replace />} />
           <Route path="permissions" element={<AdminPermissions />} />
           <Route path="settings" element={<AdminSettings />} />
           <Route path="audit" element={<AdminAudit />} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as api from '../../api'
 import type { User } from '../../types'
 import { Empty, Loading, Modal } from '../../components/ui'
+import { AdminUsers } from './Users'
 import { errorMessage, useApp } from '../../state/AppContext'
 
 export const AdminPermissions = () => {
@@ -91,7 +92,7 @@ export const AdminPermissions = () => {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><div><h1>用户权限</h1><p>管理平台账号职务与可操作模块；未勾选的模块在侧边栏置灰。</p></div></header>
+      <header className="admin-head"><div><h1>账号权限</h1><p>统一管理平台账号状态、管理账号职务与可操作模块。</p></div></header>
       <div className="row" style={{ marginBottom: 14 }}>
         <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>新建权限账号</button>
         <button className="btn btn-ghost" onClick={() => setPasswordOpen(true)}>修改我的密码</button>
@@ -165,6 +166,8 @@ export const AdminPermissions = () => {
           </div>
         </Modal>
       ) : null}
+      <h2 className="panel-title" style={{ marginTop: 28 }}>全部平台账号</h2>
+      <AdminUsers embedded />
     </div>
   )
 }
