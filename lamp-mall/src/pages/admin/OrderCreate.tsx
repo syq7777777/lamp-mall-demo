@@ -20,7 +20,6 @@ export const AdminOrderCreate = () => {
     skuId: '',
     qty: '1',
     price: '',
-    photo: '',
     customerId: '',
     serviceName: '',
     note: '',
@@ -83,7 +82,6 @@ export const AdminOrderCreate = () => {
         skuId: form.skuId,
         qty: Number(form.qty),
         price: Number(form.price),
-        photo: form.photo,
         customerId: customer.user.id,
         customerName: customer.user.name,
         customerPhone: customer.user.phone || '',
@@ -132,7 +130,6 @@ export const AdminOrderCreate = () => {
         </div>
         <div className="field"><label>对接客服</label><input className="input" value={form.serviceName} onChange={(e) => setForm({ ...form, serviceName: e.target.value })} /></div>
         <div className="field"><label>订单备注</label><input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-        <div className="field"><label>订单照片地址（可选）</label><input className="input" value={form.photo} onChange={(e) => setForm({ ...form, photo: e.target.value })} /></div>
 
         <div className="field">
           <label>发货状态</label>

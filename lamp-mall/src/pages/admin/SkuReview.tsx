@@ -11,6 +11,7 @@ export const AdminSkuReview = () => {
   const [rows, setRows] = useState<api.AdminOfferRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'active' | 'rejected'>('all')
 
   const load = () => {
     setLoading(true)
@@ -40,7 +41,8 @@ export const AdminSkuReview = () => {
   }
 
   const grouped = new Map<string, api.AdminOfferRow[]>()
-  rows.forEach((row) => {
+  const visibleRows = statusFilter === 'all' ? rows : rows.filter((row) => row.offer.status === statusFilter)
+  visibleRows.forEach((row) => {
     const key = `${row.spu.id}__${row.offer.skuId}`
     grouped.set(key, [...(grouped.get(key) || []), row])
   })
@@ -69,7 +71,20 @@ export const AdminSkuReview = () => {
                 <th>商家</th>
                 <th className="num">报价</th>
                 <th className="num">库存</th>
-                <th>状态</th>
+                <th>
+                  <select
+                    aria-label="按状态筛选 SKU 报价"
+                    className="input"
+                    style={{ width: 110, padding: '3px 6px', fontSize: 12 }}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                  >
+                    <option value="all">全部状态</option>
+                    <option value="pending">待审核</option>
+                    <option value="active">生效中</option>
+                    <option value="rejected">已驳回</option>
+                  </select>
+                </th>
                 <th style={{ width: 160 }}>操作</th>
               </tr>
             </thead>
@@ -109,7 +124,7 @@ export const AdminSkuReview = () => {
           </table>
         </div>
       ) : (
-        <Empty title="还没有 SKU 报价" text="商家提交报价后会出现在这里。" />
+        <Empty title="当前状态没有 SKU 报价" text="切换状态筛选或等待商家提交报价。" />
       )}
     </div>
   )
