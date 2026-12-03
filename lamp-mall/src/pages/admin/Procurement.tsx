@@ -14,6 +14,7 @@ export const AdminProcurement = () => {
   const [loading, setLoading] = useState(true)
   const [purchaseTarget, setPurchaseTarget] = useState<ProcurementRow | null>(null)
   const [purchaseReceipt, setPurchaseReceipt] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'unpurchased' | 'purchased'>('all')
 
   const load = () => {
     setLoading(true)
@@ -71,10 +72,22 @@ export const AdminProcurement = () => {
   return (
     <div className="admin-page">
       <header className="admin-head"><div><h1>采购管理</h1><p>管理端创建订单后自动生成采购记录；上传收据后标记已采购。</p></div></header>
-      {loading ? <Loading text="正在读取采购单" /> : rows.length ? (
+      {loading ? <Loading text="正在读取采购单" /> : (statusFilter === 'all' ? rows : rows.filter((r) => r.order.procurementStatus === statusFilter)).length ? (
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>订单号</th><th>商家</th><th>商品/规格</th><th className="num">数量</th><th className="num">金额</th><th>客户</th><th>采购状态</th><th>收据</th><th>操作</th></tr></thead>
-          <tbody>{rows.map(({ order, merchant }) => (
+          <thead><tr><th>订单号</th><th>商家</th><th>商品/规格</th><th className="num">数量</th><th className="num">金额</th><th>客户</th><th>
+            <select
+              aria-label="按采购状态筛选"
+              className="input"
+              style={{ width: 110, padding: '3px 6px', fontSize: 12 }}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+            >
+              <option value="all">全部状态</option>
+              <option value="unpurchased">未采购</option>
+              <option value="purchased">已采购</option>
+            </select>
+          </th><th>收据</th><th>操作</th></tr></thead>
+          <tbody>{(statusFilter === 'all' ? rows : rows.filter((r) => r.order.procurementStatus === statusFilter)).map(({ order, merchant }) => (
             <tr key={order.id}>
               <td className="tiny muted">{order.no}</td>
               <td>{merchant?.brand || order.merchantName}<div className="tiny muted">{merchant?.contactPhone}</div></td>
