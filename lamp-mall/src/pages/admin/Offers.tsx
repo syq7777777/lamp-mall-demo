@@ -14,6 +14,7 @@ export const AdminOffers = () => {
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState<api.AdminOfferRow | null>(null)
   const [busy, setBusy] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'active' | 'rejected'>('all')
 
   const load = () => {
     setLoading(true)
@@ -29,7 +30,7 @@ export const AdminOffers = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const shown = rows
+  const shown = statusFilter === 'all' ? rows : rows.filter((r) => r.offer.status === statusFilter)
 
   const review = async (pass: boolean, note: string) => {
     if (!active) return
@@ -73,7 +74,20 @@ export const AdminOffers = () => {
                 <th className="num">报价</th>
                 <th className="num">库存</th>
                 <th>有效期</th>
-                <th>状态</th>
+                <th>
+                  <select
+                    aria-label="按状态筛选报价"
+                    className="input"
+                    style={{ width: 110, padding: '3px 6px', fontSize: 12 }}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                  >
+                    <option value="all">全部状态</option>
+                    <option value="pending">待审核</option>
+                    <option value="active">生效中</option>
+                    <option value="rejected">已驳回</option>
+                  </select>
+                </th>
                 <th style={{ width: 120 }}>操作</th>
               </tr>
             </thead>

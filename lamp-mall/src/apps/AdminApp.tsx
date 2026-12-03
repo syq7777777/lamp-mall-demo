@@ -15,7 +15,6 @@ import { AdminOrders } from '../pages/admin/Orders'
 import { AdminReviews } from '../pages/admin/Reviews'
 import { AdminCustomers } from '../pages/admin/Customers'
 import { AdminPermissions } from '../pages/admin/Permissions'
-import { AdminQuotes } from '../pages/admin/Quotes'
 import { AdminSettings } from '../pages/admin/Settings'
 import { AdminProcurement } from '../pages/admin/Procurement'
 import { AdminOrderCreate } from '../pages/admin/OrderCreate'
@@ -45,7 +44,7 @@ export const AdminApp = () => {
           <Route path="products" element={<AdminProducts />} />
           <Route path="offers" element={<AdminOffers />} />
           <Route path="sku-review" element={<AdminSkuReview />} />
-          <Route path="quotes" element={<AdminQuotes />} />
+          <Route path="quotes" element={<Navigate to="/offers" replace />} />
           <Route path="orders" element={<AdminOrders />} />
           <Route path="orders/new" element={<AdminOrderCreate />} />
           <Route path="procurement" element={<AdminProcurement />} />

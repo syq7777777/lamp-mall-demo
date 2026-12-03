@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from '../../components/Icon'
 import { useApp } from '../../state/AppContext'
+import * as api from '../../api'
 
 const moduleForPath = (path: string) => {
   const key = path.replace(/^\//, '').split('/')[0]
@@ -21,7 +23,6 @@ const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/specs', label: '商品规格', icon: 'sliders' },
   { to: '/reviews', label: '商品评论', icon: 'star' },
   { to: '/offers', label: '报价审核', icon: 'tag' },
-  { to: '/quotes', label: '报价提醒', icon: 'alert' },
   { to: '/sku-review', label: 'SKU审核', icon: 'check' },
   { to: '/orders', label: '订单管理', icon: 'receipt' },
   { to: '/procurement', label: '采购管理', icon: 'truck' },
@@ -33,6 +34,28 @@ export const AdminLayout = () => {
   const { user, logout, toast } = useApp()
   const location = useLocation()
   const navigate = useNavigate()
+  const [quoteNotice, setQuoteNotice] = useState(0)
+  const lastQuoteCount = useRef(0)
+
+  useEffect(() => {
+    let cancelled = false
+    const check = () => {
+      if (!user) return
+      api.listAdminOffers().then((rows) => {
+        if (cancelled) return
+        const pending = rows.filter((row) => row.offer.status === 'pending').length
+        if (pending > lastQuoteCount.current) setQuoteNotice(pending)
+        lastQuoteCount.current = pending
+      }).catch(() => {})
+    }
+    check()
+    const timer = window.setInterval(check, 30000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [user])
+
   return (
     <div className="admin admin-platform">
       <aside className="admin-side">
@@ -101,6 +124,41 @@ export const AdminLayout = () => {
       </aside>
 
       <div className="admin-main">
+        {quoteNotice > 0 ? (
+          <div
+            role="status"
+            style={{
+              position: 'fixed',
+              top: 16,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 200,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 16px',
+              borderRadius: 12,
+              border: '1px solid #f0c27a',
+              background: '#fff7e8',
+              boxShadow: '0 12px 32px rgba(40, 28, 8, .16)',
+              color: '#7a4a12',
+              fontSize: 13,
+            }}
+          >
+            <Icon name="alert" size={17} />
+            <strong>有 {quoteNotice} 条新报价待审核</strong>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setQuoteNotice(0)
+                navigate('/offers')
+              }}
+            >
+              去审核
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setQuoteNotice(0)}>稍后</button>
+          </div>
+        ) : null}
         {user?.permissions?.length && moduleForPath(location.pathname) && !user.permissions.includes(moduleForPath(location.pathname)) ? (
           <div className="admin-page">
             <h1>无权限访问</h1>
