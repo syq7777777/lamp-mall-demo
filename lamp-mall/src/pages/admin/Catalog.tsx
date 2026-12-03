@@ -7,26 +7,12 @@ import { Empty, Loading, Modal, StatusBadge } from '../../components/ui'
 import { money, dateOnly } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
-type TabKey = 'on_sale' | 'warehouse' | 'sold_out' | 'low_stock' | 'recycle'
-
-const tabs: { key: TabKey; label: string }[] = [
-  { key: 'on_sale', label: '出售中的商品' },
-  { key: 'warehouse', label: '仓库中的商品' },
-  { key: 'sold_out', label: '已经售罄商品' },
-  { key: 'low_stock', label: '警戒库存商品' },
-  { key: 'recycle', label: '回收站的商品' },
-]
-
-const WAREHOUSE = ['draft', 'pending', 'approved', 'off_sale', 'rejected']
-const LOW_STOCK = 10
-
 export const AdminCatalog = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<AdminCatalogRow[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [merchants, setMerchants] = useState<Merchant[]>([])
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('on_sale')
   const [keyword, setKeyword] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -60,18 +46,11 @@ export const AdminCatalog = () => {
   }, [])
 
   const filtered = useMemo(() => {
-    const alive = rows.filter((r) => !r.spu.recycled)
-    const byTab = (key: TabKey) => {
-      if (key === 'on_sale') return alive.filter((r) => r.spu.status === 'on_sale')
-      if (key === 'warehouse') return alive.filter((r) => WAREHOUSE.includes(r.spu.status))
-      if (key === 'sold_out') return alive.filter((r) => r.totalStock === 0)
-      if (key === 'low_stock') return alive.filter((r) => r.totalStock > 0 && r.totalStock <= LOW_STOCK)
-      return rows.filter((r) => r.spu.recycled)
-    }
     const kw = keyword.trim().toLowerCase()
-    const searched = byTab(tab).filter((r) => !kw || `${r.spu.id} ${r.spu.title} ${r.merchantName}`.toLowerCase().includes(kw))
-    return searched.sort((a, b) => (b.spu.sort || 0) - (a.spu.sort || 0) || b.spu.updatedAt.localeCompare(a.spu.updatedAt))
-  }, [rows, tab, keyword])
+    return rows
+      .filter((r) => !kw || `${r.spu.id} ${r.spu.title} ${r.merchantName}`.toLowerCase().includes(kw))
+      .sort((a, b) => (b.spu.sort || 0) - (a.spu.sort || 0) || b.spu.updatedAt.localeCompare(a.spu.updatedAt))
+  }, [rows, keyword])
 
   const toggleSelect = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -218,7 +197,7 @@ export const AdminCatalog = () => {
       <header className="admin-head">
         <div>
           <h1>商品管理</h1>
-          <p>平台商品总览：出售中、仓库、售罄、警戒库存与回收站；展开商品可查看每个 SKU 下所有商家报价。</p>
+          <p>平台商品总览：全部商品一屏展示，可搜索、编辑、上下架；展开商品可查看每个 SKU 下所有商家报价。</p>
         </div>
         <button className="btn btn-ghost" onClick={() => void load()}>
           <Icon name="refresh" size={16} /> 刷新
@@ -228,24 +207,6 @@ export const AdminCatalog = () => {
         <input className="input" style={{ maxWidth: 320 }} placeholder="搜索商品名称 / 商品ID / 商家" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
       </div>
 
-      <div className="tabs admin-tabs">
-        {tabs.map((t) => (
-          <button key={t.key} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
-            {t.label}
-            <span className="tab-count">
-              {t.key === 'recycle'
-                ? rows.filter((r) => r.spu.recycled).length
-                : t.key === 'on_sale'
-                  ? rows.filter((r) => !r.spu.recycled && r.spu.status === 'on_sale').length
-                  : t.key === 'warehouse'
-                    ? rows.filter((r) => !r.spu.recycled && WAREHOUSE.includes(r.spu.status)).length
-                    : t.key === 'sold_out'
-                      ? rows.filter((r) => !r.spu.recycled && r.totalStock === 0).length
-                      : rows.filter((r) => !r.spu.recycled && r.totalStock > 0 && r.totalStock <= LOW_STOCK).length}
-            </span>
-          </button>
-        ))}
-      </div>
 
       <div className="row" style={{ marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
         <button className="btn btn-primary" onClick={openAdd}>
@@ -338,14 +299,9 @@ export const AdminCatalog = () => {
                       <td>
                         <div className="row-actions">
                           {!row.spu.recycled ? (
-                            <label className="tiny" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                              <input
-                                type="checkbox"
-                                checked={row.spu.status === 'on_sale'}
-                                onChange={() => void api.adminBulkSetOnSale([row.spu.id], row.spu.status !== 'on_sale').then(load)}
-                              />
-                              上架
-                            </label>
+                            <button className={row.spu.status === 'on_sale' ? 'btn btn-ghost btn-sm' : 'btn btn-primary btn-sm'} onClick={() => void api.adminBulkSetOnSale([row.spu.id], row.spu.status !== 'on_sale').then(load)}>
+                              {row.spu.status === 'on_sale' ? '下架' : '上架'}
+                            </button>
                           ) : null}
                           <button className="btn btn-ghost btn-sm" onClick={() => openEdit(row)}>
                             编辑
