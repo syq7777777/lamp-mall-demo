@@ -626,7 +626,14 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'login': {
       const user = await getUser(openid)
-      return { id: openid, name: user.name, phone: user.phone || '', role: 'customer' }
+      return {
+        id: openid,
+        name: user.name,
+        phone: user.phone || '',
+        role: 'customer',
+        username: user.username || '',
+        avatar: user.avatar || '',
+      }
     }
     case 'getSettings': {
       try {
@@ -739,7 +746,15 @@ async function handle(action, payload, openid, customerPhone, token) {
         const data = { id, name, phone, role: 'customer', createdAt: nowIso() }
         await db.collection('users').doc(id).set({ data })
       }
-      return { id, name: (user && user.name) || name, phone, role: 'customer', mode: 'phone' }
+      return {
+        id,
+        name: (user && user.name) || name,
+        phone,
+        role: 'customer',
+        mode: 'phone',
+        username: (user && user.username) || '',
+        avatar: (user && user.avatar) || '',
+      }
     }
     case 'updateProfile': {
       const user = await getUser(customerId)
