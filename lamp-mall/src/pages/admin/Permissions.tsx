@@ -12,6 +12,11 @@ export const AdminPermissions = () => {
   const [checked, setChecked] = useState<string[]>([])
   const [title, setTitle] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [oldPassword, setOldPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
   const [newAccount, setNewAccount] = useState({ username: '', phone: '', name: '', password: '', title: '管理员' })
   const [newChecked, setNewChecked] = useState<string[]>(api.PLATFORM_MODULES.map((m) => m.key))
 
@@ -45,8 +50,28 @@ export const AdminPermissions = () => {
     try { await api.removeAdminAccount(user.id); toast('已删除', 'success'); load() } catch (e) { toast(errorMessage(e), 'error') }
   }
 
-  const create = async () => {
+  const submitPassword = async () => {
+    if (passwordBusy) return
+    if (!oldPassword) { toast('请输入原密码', 'error'); return }
+    if (newPassword.length < 6) { toast('新密码至少 6 位', 'error'); return }
+    if (newPassword !== confirmPassword) { toast('两次新密码不一致', 'error'); return }
+    setPasswordBusy(true)
     try {
+      await api.changeOwnPassword(oldPassword, newPassword)
+      toast('登录密码已修改', 'success')
+      refreshUser()
+      setPasswordOpen(false)
+      setOldPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      setPasswordBusy(false)
+    }
+  }
+
+  const create = async () => {    try {
       await api.createAdminAccount({
         username: newAccount.username,
         phone: newAccount.phone,
@@ -69,6 +94,7 @@ export const AdminPermissions = () => {
       <header className="admin-head"><div><h1>用户权限</h1><p>管理平台账号职务与可操作模块；未勾选的模块在侧边栏置灰。</p></div></header>
       <div className="row" style={{ marginBottom: 14 }}>
         <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>新建权限账号</button>
+        <button className="btn btn-ghost" onClick={() => setPasswordOpen(true)}>修改我的密码</button>
       </div>
       {loading ? <Loading text="正在读取账号" /> : rows.length ? (
         <div className="table-wrap"><table className="table">
@@ -118,6 +144,24 @@ export const AdminPermissions = () => {
                 </label>
               ))}
             </div>
+          </div>
+        </Modal>
+      ) : null}
+      {passwordOpen ? (
+        <Modal
+          title="修改我的登录密码"
+          onClose={() => setPasswordOpen(false)}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setPasswordOpen(false)}>取消</button>
+              <button className="btn btn-primary" disabled={passwordBusy} onClick={() => void submitPassword()}>{passwordBusy ? '保存中…' : '保存新密码'}</button>
+            </>
+          }
+        >
+          <div className="col" style={{ gap: 10 }}>
+            <div className="field"><label>原密码</label><input className="input" type="password" autoComplete="current-password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} /></div>
+            <div className="field"><label>新密码（至少 6 位）</label><input className="input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
+            <div className="field"><label>再次输入新密码</label><input className="input" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></div>
           </div>
         </Modal>
       ) : null}

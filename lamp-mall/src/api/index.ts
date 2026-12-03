@@ -1919,6 +1919,31 @@ export async function createAdminAccount(input: {
   return user
 }
 
+export async function changeOwnPassword(oldPassword: string, newPassword: string): Promise<User> {
+  await latency()
+  const me = requireAdmin()
+  if ((me.password || demoPasswords[me.phone]) !== oldPassword) {
+    throw new ApiError('INVALID_CREDENTIALS', '原密码不正确')
+  }
+  if (newPassword.length < 6) throw new ApiError('VALIDATION_ERROR', '新密码至少 6 位')
+  if (newPassword === oldPassword) throw new ApiError('VALIDATION_ERROR', '新密码不能与原密码相同')
+  const db = readDB()
+  const user = db.users.find((u) => u.id === me.id && u.role === 'admin')
+  if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
+  user.password = newPassword
+  audit(db, me, {
+    action: '修改登录密码',
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: `${user.name}（${user.phone}）`,
+    before: '原密码',
+    after: '已更新',
+    note: '管理员自行修改密码',
+  })
+  writeDB(db)
+  return user
+}
+
 export async function saveAdminPermissions(id: string, permissions: string[], title?: string): Promise<User> {
   await latency()
   const me = requireAdmin()
