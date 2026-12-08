@@ -82,7 +82,11 @@ Page({
   },
 
   startEditName() {
-    if (!this.data.user || this.data.savingName) return
+    if (!this.data.user) {
+      this.goLogin()
+      return
+    }
+    if (this.data.savingName) return
     this.setData({ editingName: true, nameDraft: this.data.user.username || this.data.user.name || '' })
   },
 
@@ -124,7 +128,10 @@ Page({
 
   chooseAvatar() {
     const user = this.data.user
-    if (!user) return
+    if (!user) {
+      this.goLogin()
+      return
+    }
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],

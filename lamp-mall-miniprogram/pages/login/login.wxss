@@ -193,3 +193,9 @@ page {
 .code-row { display: flex; align-items: center; gap: 12rpx; }
 .code-input { flex: 1; }
 .code-btn { flex: 0 0 190rpx; margin-top: 0; height: 80rpx; line-height: 80rpx; padding: 0; font-size: 24rpx; }
+
+page { background: #faf8f4; }
+.login-page { min-height: 100vh; padding: 48rpx 36rpx; justify-content: center; background: #faf8f4; }
+.panel { flex: none; width: 100%; margin: 0; padding: 46rpx 38rpx 38rpx; border-radius: 32rpx; background: #ffffff; box-shadow: 0 20rpx 60rpx rgba(42, 26, 5, 0.08); }
+.panel-title { text-align: center; margin-bottom: 34rpx; }
+.agreement { margin-top: 30rpx; text-align: center; font-size: 20rpx; line-height: 1.7; }

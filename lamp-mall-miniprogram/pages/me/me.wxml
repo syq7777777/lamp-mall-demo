@@ -4,7 +4,7 @@
     <view class="profile-row">
       <view class="avatar-wrap" bindtap="chooseAvatar">
         <image wx:if="{{avatarUrl}}" class="avatar avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
-        <view wx:else class="avatar">{{avatar}}</view>
+        <view wx:else class="avatar {{user ? '' : 'avatar-guest'}}">{{avatar}}</view>
         <view class="avatar-edit">✎</view>
       </view>
       <view class="profile-main">
@@ -12,7 +12,6 @@
         <input wx:else class="name-input" value="{{nameDraft}}" focus="{{editingName}}" maxlength="16" bindinput="onNameInput" bindblur="saveName" bindconfirm="saveName" />
         <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
       </view>
-      <button class="login-btn" wx:if="{{!user}}" bindtap="goLogin">{{lang === 'en' ? 'Sign in' : '登录'}}</button>
     </view>
 
     <view class="quick-grid" wx:if="{{user}}">

@@ -775,7 +775,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const password = String(payload.password || '')
       const code = String(payload.code || '')
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
-      if (password.length < 6) throw new Error('密码至少 6 位')
+      if (password.length < 8) throw new Error('密码至少 8 位')
       await verifyCustomerSmsCode(phone, code)
       const id = 'phone-' + phone
       try {
@@ -794,7 +794,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const password = String(payload.password || '')
       const code = String(payload.code || '')
       await verifyCustomerSmsCode(phone, code)
-      if (password.length < 6) throw new Error('密码至少 6 位')
+      if (password.length < 8) throw new Error('密码至少 8 位')
       const id = 'phone-' + phone
       let user = null
       try {
@@ -1155,7 +1155,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const password = String(payload.password || '')
       const code = String(payload.code || '').trim()
       if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
-      if (password.length < 6) throw new Error('密码至少 6 位')
+      if (password.length < 8) throw new Error('密码至少 8 位')
       const aliyun = aliyunSmsConfig()
       if (aliyun.accessKeyId && aliyun.accessKeySecret) {
         const verified = await checkAliyunSmsCode(phone, code)

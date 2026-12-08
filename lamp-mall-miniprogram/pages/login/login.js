@@ -106,6 +106,7 @@ Page({
   async submitRegister() {
     if (this.data.busy) return
     if (!this.data.phone || !this.data.password) return this.setData({ error: this.pick('请输入手机号和密码', 'Enter phone and password') })
+    if (this.data.password.length < 8) return this.setData({ error: this.pick('密码至少 8 位', 'Password must be at least 8 characters') })
     if (this.data.password !== this.data.password2) return this.setData({ error: this.pick('两次密码不一致', 'Passwords do not match') })
     this.setData({ busy: true, error: '' })
     try {
@@ -121,6 +122,7 @@ Page({
   async submitForgot() {
     if (this.data.busy) return
     if (!this.data.phone || !this.data.password) return this.setData({ error: this.pick('请输入手机号和新密码', 'Enter phone and new password') })
+    if (this.data.password.length < 8) return this.setData({ error: this.pick('密码至少 8 位', 'Password must be at least 8 characters') })
     this.setData({ busy: true, error: '' })
     try {
       await api.resetPassword(this.data.phone.trim(), this.data.password, this.data.code.trim())
