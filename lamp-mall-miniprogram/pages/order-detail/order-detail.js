@@ -202,6 +202,13 @@ Page({
     })
   },
 
+  previewMyReviewImage(e) {
+    const src = e.currentTarget.dataset.src
+    const urls = (this.data.myReview && this.data.myReview.images) || []
+    if (!src) return
+    wx.previewImage({ current: src, urls: urls.length ? urls : [src] })
+  },
+
   goProduct(e) {
     const id = e.currentTarget.dataset.id
     if (!id) return

@@ -92,7 +92,7 @@
       </view>
       <view class="my-review-text">{{myReview.content}}</view>
       <view class="review-media" wx:if="{{myReview.images.length || myReview.videos.length}}">
-        <image class="review-img" wx:for="{{myReview.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+        <image class="review-img" wx:for="{{myReview.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewMyReviewImage" />
         <video class="review-video" wx:for="{{myReview.videos}}" wx:key="*this" src="{{item}}" controls="{{true}}" enable-fullscreen="{{true}}" object-fit="cover" />
       </view>
     </view>
