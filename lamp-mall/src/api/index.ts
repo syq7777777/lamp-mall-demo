@@ -1889,33 +1889,27 @@ export interface AdminReviewRow {
 export async function listAdminReviews(): Promise<AdminReviewRow[]> {
   await latency()
   requireAdmin()
-  const db = readDB()
-  return db.reviews.map((review) => {
-    const spu = db.spus.find((s) => s.id === review.spuId)
-    return {
-      review,
-      spuTitle: spu?.title ?? '商品已删除',
-      merchantName: db.merchants.find((m) => m.id === spu?.merchantId)?.brand ?? '—',
-    }
-  })
+  const res = await request<{ code: number; data: AdminReviewRow[] }>('/admin/reviews')
+  return Array.isArray(res.data) ? res.data : []
 }
 
 export async function replyReview(id: string, reply: string): Promise<Review> {
   await latency()
   const admin = requireAdmin()
   if (!reply.trim()) throw new ApiError('VALIDATION_ERROR', '请填写回复内容')
+  const res = await request<{ code: number; data: { review: Review } }>(`/admin/reviews/${encodeURIComponent(id)}/reply`, {
+    method: 'POST',
+    body: JSON.stringify({ reply: reply.trim() }),
+  })
+  const review = res.data.review
   const db = readDB()
-  const review = db.reviews.find((r) => r.id === id)
-  if (!review) throw new ApiError('NOT_FOUND', '评价不存在')
-  const hadReply = Boolean(review.reply)
-  review.reply = reply.trim()
-  review.repliedAt = nowIso()
+  const local = db.reviews.find((r) => r.id === id)
   audit(db, admin, {
     action: '回复商品评论',
     targetType: 'review',
-    targetId: review.id,
-    targetLabel: `${review.customerName} · ${review.content.slice(0, 18)}`,
-    before: hadReply ? '已回复' : '未回复',
+    targetId: id,
+    targetLabel: local ? `${local.customerName} · ${local.content.slice(0, 18)}` : `云端评价 ${id}`,
+    before: local?.reply ? '已回复' : '未回复',
     after: '已回复',
     note: reply.trim().slice(0, 80),
   })

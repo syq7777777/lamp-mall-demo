@@ -204,6 +204,55 @@ server.post('/api/collect', async (req, res) => {
   }
 })
 
+server.get('/api/admin/reviews', async (_req, res) => {
+  try {
+    const [reviews, spus, merchants] = await Promise.all([allDocs('reviews'), allDocs('spus'), allDocs('merchants')])
+    const spuMap = new Map(spus.map((spu) => [spu._id || spu.id, spu]))
+    const merchantMap = new Map(merchants.map((m) => [m._id || m.id, m]))
+    const rows = reviews.map((review) => {
+      const spu = spuMap.get(review.spuId)
+      const merchant = spu ? merchantMap.get(spu.merchantId) : null
+      return {
+        review: Object.assign({}, review, { id: review._id || review.id, status: review.status || 'visible', reply: review.reply || '' }),
+        spuTitle: spu ? spu.title : '商品已删除',
+        merchantName: merchant ? merchant.brand : '—',
+      }
+    }).sort((a, b) => String(b.review.createdAt || '').localeCompare(String(a.review.createdAt || '')))
+    res.json({ code: 200, message: 'ok', data: rows })
+  } catch (e) {
+    res.status(503).json({ code: 503, message: e.message || '评价读取失败', data: null })
+  }
+})
+
+server.post('/api/admin/reviews/:id/reply', async (req, res) => {
+  const id = String(req.params.id || '')
+  const reply = String((req.body && req.body.reply) || '').trim()
+  if (!id || !reply) return res.status(400).json({ code: 400, message: '请填写回复内容', data: null })
+  try {
+    const current = await getDoc('reviews', id)
+    if (!current) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
+    const repliedAt = new Date().toISOString()
+    await db.collection('reviews').doc(id).update({ data: { reply, repliedAt } })
+    res.json({ code: 200, message: 'ok', data: { review: Object.assign({}, current, { id, reply, repliedAt }) } })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '回复失败', data: null })
+  }
+})
+
+server.post('/api/admin/reviews/:id/visibility', async (req, res) => {
+  const id = String(req.params.id || '')
+  const status = String((req.body && req.body.status) || '')
+  if (!id || (status !== 'visible' && status !== 'hidden')) return res.status(400).json({ code: 400, message: '状态不合法', data: null })
+  try {
+    const current = await getDoc('reviews', id)
+    if (!current) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
+    await db.collection('reviews').doc(id).update({ data: { status } })
+    res.json({ code: 200, message: 'ok', data: { review: Object.assign({}, current, { id, status }) } })
+  } catch (e) {
+    res.status(500).json({ code: 500, message: e.message || '更新失败', data: null })
+  }
+})
+
 server.get('/api/sync/pull', async (_req, res) => {
   try {
     const data = {}
