@@ -86,6 +86,7 @@ export const AdminReviews = () => {
                 <th>顾客</th>
                 <th>评分</th>
                 <th>内容</th>
+                <th>追评</th>
                 <th>回复</th>
                 <th>状态</th>
                 <th>时间</th>
@@ -102,6 +103,23 @@ export const AdminReviews = () => {
                     {stars(row.review.rating)}
                   </td>
                   <td style={{ maxWidth: 320 }}>{row.review.content}</td>
+                  <td style={{ maxWidth: 260 }}>
+                    {row.review.followUp ? (
+                      <div>
+                        <div>{row.review.followUp.content}</div>
+                        <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                          {(row.review.followUp.images || []).map((src) => (
+                            <a key={src} href={mediaSrc(src)} target="_blank" rel="noreferrer">
+                              <img src={mediaSrc(src)} alt="追评图片" style={{ width: 54, height: 40, objectFit: 'cover', borderRadius: 4 }} />
+                            </a>
+                          ))}
+                          {(row.review.followUp.videos || []).map((src) => (
+                            <video key={src} src={mediaSrc(src)} controls style={{ width: 100, height: 56, borderRadius: 4 }} />
+                          ))}
+                        </div>
+                      </div>
+                    ) : '—'}
+                  </td>
                   <td className="tiny muted" style={{ maxWidth: 220 }}>{row.review.reply || '—'}</td>
                   <td>
                     <span className={`badge ${row.review.status === 'visible' ? 'badge-green' : 'badge-gray'}`}>

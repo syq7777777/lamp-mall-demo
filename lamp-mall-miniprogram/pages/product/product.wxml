@@ -85,8 +85,9 @@
         <view class="review-followup" wx:if="{{item.followUp}}">
           <text class="review-followup-label">{{lang === 'en' ? 'Follow-up' : '追评'}}</text>
           <text class="review-followup-text">{{item.followUp.content}}</text>
-          <view class="review-media" wx:if="{{item.followUp.images.length}}">
+          <view class="review-media" wx:if="{{item.followUp.images.length || item.followUp.videos.length}}">
             <image class="review-img" wx:for="{{item.followUp.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" catchtap="previewReviewImage" />
+            <video class="review-video" wx:for="{{item.followUp.videos}}" wx:key="*this" src="{{item}}" controls="{{true}}" enable-fullscreen="{{true}}" object-fit="cover" />
           </view>
         </view>
         <view class="review-media" wx:if="{{item.images.length || item.videos.length}}">

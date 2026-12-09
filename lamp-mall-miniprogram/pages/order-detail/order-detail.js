@@ -14,6 +14,8 @@ Page({
     followUpContent: '',
     followUpImages: [],
     followUpPreviews: [],
+    followUpVideos: [],
+    followUpVideoPreviews: [],
     followUpSubmitting: false,
     rating: 5,
     stars: [1, 2, 3, 4, 5],
@@ -236,6 +238,29 @@ Page({
     })
   },
 
+  async chooseFollowUpVideos() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['video'],
+      success: async (res) => {
+        const paths = res.tempFiles.map((f) => f.tempFilePath)
+        try {
+          const uploaded = await this.uploadAll(paths, 'video')
+          this.setData({
+            followUpVideos: this.data.followUpVideos.concat(uploaded).slice(0, 1),
+            followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths).slice(0, 1),
+          })
+        } catch (e) {
+          wx.showToast({ title: this.data.lang === 'en' ? 'Upload failed' : '上传失败', icon: 'none' })
+        }
+      },
+    })
+  },
+
+  removeFollowUpVideo() {
+    this.setData({ followUpVideos: [], followUpVideoPreviews: [] })
+  },
+
   removeFollowUpImage(e) {
     const index = Number(e.currentTarget.dataset.index)
     this.setData({
@@ -263,6 +288,7 @@ Page({
       await api.followUpReview(this.data.myReview.id, {
         content,
         images: this.data.followUpImages,
+        videos: this.data.followUpVideos,
       })
       wx.showToast({ title: this.data.lang === 'en' ? 'Follow-up published' : '追评已发布', icon: 'success' })
       this.setData({
@@ -270,6 +296,8 @@ Page({
         followUpContent: '',
         followUpImages: [],
         followUpPreviews: [],
+        followUpVideos: [],
+        followUpVideoPreviews: [],
         followUpSubmitting: false,
       })
       this.load()
