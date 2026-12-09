@@ -71,23 +71,6 @@
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">{{lang === 'en' ? 'Shop by space' : '按空间挑选'}}</text>
-        <text class="section-note">{{lang === 'en' ? '4 common spaces' : '4 个高频场景'}}</text>
-      </view>
-      <scroll-view class="space-scroll" scroll-x enable-flex>
-        <view class="space-card" wx:for="{{spaces}}" wx:key="name" data-name="{{item.name}}" bindtap="goSpace">
-          <image class="space-img" src="{{item.img}}" mode="aspectFill" />
-          <view class="space-mask"></view>
-          <view class="space-text">
-            <text class="space-name">{{lang === 'en' ? item.labelEn : item.name}}</text>
-            <text class="space-desc">{{lang === 'en' ? item.descEn : item.desc}}</text>
-          </view>
-        </view>
-      </scroll-view>
-    </view>
-
-    <view class="section">
-      <view class="section-head">
         <text class="section-title">{{lang === 'en' ? 'Find a lamp' : '挑一盏灯'}}</text>
         <view class="tabs">
           <view class="tab {{tab === 'recommend' ? 'on' : ''}}" data-key="recommend" bindtap="onTab">{{lang === 'en' ? 'Recommended' : '推荐'}}</view>

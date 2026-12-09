@@ -13,6 +13,7 @@ import type {
   User,
 } from '../types'
 import { friendMerchants, friendOffers, friendSpus, friendUsers } from './friend-seed'
+import { friendGalleryUpdates } from './friend-gallery-updates'
 
 /** 时间辅助：所有演示数据都以“现在”为基准，保证订单时间线看起来是新的 */
 const now = Date.now()
@@ -868,3 +869,10 @@ users.push(...friendUsers)
 spus.push(...friendSpus)
 offers.push(...friendOffers)
 friendUsers.forEach((user) => { demoPasswords[user.phone] = '123456' })
+spus.forEach((spu) => {
+  const update = friendGalleryUpdates[spu.id]
+  if (!update) return
+  spu.images = update.images
+  spu.description = update.description
+  spu.features = update.features
+})
