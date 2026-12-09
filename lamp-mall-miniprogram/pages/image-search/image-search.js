@@ -3,6 +3,9 @@ const navTitle = require('../../utils/nav-title')
 const { featureFromPixels, compare } = require('../../utils/image-features')
 const { localizeTitle } = require('../../utils/content-i18n')
 
+const FRIEND_SEARCH_URL = 'https://okay-arizona-debut-cgi.trycloudflare.com/api/customer/search/image'
+const FRIEND_IMAGE_BASE = 'https://okay-arizona-debut-cgi.trycloudflare.com'
+
 Page({
   data: {
     preview: '',
@@ -40,7 +43,8 @@ Page({
 
   start(path) {
     this.setData({ preview: path, stage: 'searching', hits: [], error: '' })
-    if (path.indexOf('/assets/') === 0) {
+    this.searchWithFriend(path).catch(() => {
+      // 公网服务不可用时仍保留本地特征搜索，避免整页不可用。
       this.extract(path)
         .then((query) => this.search(query))
         .catch((err) => {
@@ -48,38 +52,43 @@ Page({
           this.setData({ stage: 'idle', error: err.message || fallback })
           wx.showToast({ title: err.message || fallback, icon: 'none' })
         })
-      return
-    }
-    this.searchWithModel(path)
+    })
   },
 
-  async searchWithModel(path) {
-    try {
-      if (!wx.cloud || !wx.cloud.uploadFile) throw new Error(this.data.lang === 'en' ? 'Cloud image search is unavailable' : '云搜图不可用')
-      const extMatch = path.match(/\.([a-zA-Z0-9]+)(?:\?|$)/)
-      const ext = extMatch ? extMatch[1] : 'jpg'
-      const uploaded = await wx.cloud.uploadFile({
-        cloudPath: 'image-search/' + Date.now() + '.' + ext,
+  searchWithFriend(path) {
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: FRIEND_SEARCH_URL + '?top_k=5',
         filePath: path,
+        name: 'file',
+        success: (res) => {
+          try {
+            const payload = JSON.parse(res.data || '{}')
+            if (payload.code !== 200 || !payload.data) throw new Error(payload.message || '搜图服务返回异常')
+            const hits = (payload.data.results || []).map((item, index) => ({
+              key: item.assetId || ('image-' + index),
+              spuId: item.spuId && String(item.spuId).indexOf('spu-') === 0 ? item.spuId : '',
+              title: item.title,
+              image: item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage,
+              score: item.score,
+              scoreText: Math.round(Number(item.score || 0) * 100) + '%',
+              reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
+              external: !item.spuId,
+              skuCount: 0,
+            }))
+            this.setData({ hits, stage: 'done' })
+            resolve(hits)
+          } catch (err) {
+            this.setData({ stage: 'idle', error: err.message || '搜图失败' })
+            reject(err)
+          }
+        },
+        fail: (err) => {
+          this.setData({ stage: 'idle', error: (err && err.errMsg) || '搜图服务不可用' })
+          reject(err)
+        },
       })
-      const data = await api.imageSearch({ fileID: uploaded.fileID, topK: 5 })
-      const hits = (data.results || []).map((item, index) => ({
-        key: item.assetId || ('image-' + index),
-        spuId: item.spuId || '',
-        title: item.title,
-        image: item.mainImage,
-        score: item.score,
-        scoreText: Math.round(Number(item.score || 0) * 100) + '%',
-        reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
-        external: !item.spuId,
-        skuCount: 0,
-      }))
-      this.setData({ hits, stage: 'done' })
-    } catch (err) {
-      const fallback = this.data.lang === 'en' ? 'Image search failed. Please try again.' : '以图搜图失败，请重试'
-      this.setData({ stage: 'idle', error: err.message || fallback })
-      wx.showToast({ title: err.message || fallback, icon: 'none' })
-    }
+    })
   },
 
   extract(path) {

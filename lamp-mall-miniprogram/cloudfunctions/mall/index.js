@@ -1176,11 +1176,17 @@ async function handle(action, payload, openid, customerPhone, token) {
       return { ok: true }
     }
     case 'imageSearch': {
-      await ensureReady()
-      if (!payload.fileID || String(payload.fileID).indexOf('cloud://') !== 0) throw new Error('请先上传图片')
-      const downloaded = await cloud.downloadFile({ fileID: payload.fileID })
-      if (!downloaded || !downloaded.fileContent) throw new Error('图片读取失败')
-      const data = await postImageToSearch(downloaded.fileContent, payload.category, payload.topK)
+      let imageBuffer = null
+      if (payload.imageBase64) {
+        imageBuffer = Buffer.from(String(payload.imageBase64), 'base64')
+      } else {
+        if (!payload.fileID || String(payload.fileID).indexOf('cloud://') !== 0) throw new Error('请先上传图片')
+        const downloaded = await cloud.downloadFile({ fileID: payload.fileID })
+        if (!downloaded || !downloaded.fileContent) throw new Error('图片读取失败')
+        imageBuffer = downloaded.fileContent
+      }
+      if (!imageBuffer || !imageBuffer.length) throw new Error('图片读取失败')
+      const data = await postImageToSearch(imageBuffer, payload.category, payload.topK)
       const results = (data.results || []).map((item) => Object.assign({}, item, {
         mainImage: item.mainImage && item.mainImage.indexOf('/') === 0 ? IMAGE_SEARCH_BASE + item.mainImage : item.mainImage,
       }))
