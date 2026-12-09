@@ -65,17 +65,21 @@ Page({
           try {
             const payload = JSON.parse(res.data || '{}')
             if (payload.code !== 200 || !payload.data) throw new Error(payload.message || '搜图服务返回异常')
-            const hits = (payload.data.results || []).map((item, index) => ({
-              key: item.assetId || ('image-' + index),
-              spuId: item.spuId && String(item.spuId).indexOf('spu-') === 0 ? item.spuId : '',
-              title: item.title,
-              image: item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage,
-              score: item.score,
-              scoreText: Math.round(Number(item.score || 0) * 100) + '%',
-              reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
-              external: !item.spuId,
-              skuCount: 0,
-            }))
+            const hits = (payload.data.results || []).map((item, index) => {
+              const match = /^SPU(\d+)_/i.exec(String(item.assetId || ''))
+              const mappedId = match ? 'spu-f' + String(Number(match[1])).padStart(2, '0') : ''
+              return {
+                key: item.assetId || ('image-' + index),
+                spuId: mappedId,
+                title: item.title,
+                image: item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage,
+                score: item.score,
+                scoreText: Math.round(Number(item.score || 0) * 100) + '%',
+                reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
+                external: !mappedId,
+                skuCount: 0,
+              }
+            })
             this.setData({ hits, stage: 'done' })
             resolve(hits)
           } catch (err) {

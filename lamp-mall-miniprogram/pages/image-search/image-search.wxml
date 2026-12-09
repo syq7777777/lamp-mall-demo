@@ -47,7 +47,8 @@
         <view class="hit-title">{{item.title}}</view>
         <view class="hit-reason">{{item.reason}}</view>
         <view class="hit-foot">
-          <text class="hit-price" wx:if="{{item.spuId}}">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
+          <text class="hit-price" wx:if="{{item.spuId && (item.platformPriceText || item.minPriceText)}}">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
+          <text class="hit-price" wx:elif="{{item.spuId}}">{{lang === 'en' ? 'View product' : '查看商品'}}</text>
           <text class="hit-price" wx:else>{{lang === 'en' ? 'Reference gallery' : '参考图库'}}</text>
           <view class="hit-score">
             <view class="score-bar"><view class="score-bar-in" style="width: {{item.scoreText}}"></view></view>
