@@ -223,3 +223,6 @@
 .name-input { height: 56rpx; width: 100%; padding: 0; font-family: Georgia, "Songti SC", serif; font-size: 36rpx; color: #f7f2e8; background: transparent; border-bottom: 1rpx solid rgba(247,242,232,.35); }
 .edit-name { margin-left: 8rpx; color: #f0c27a; font-size: 22rpx; }
 .username { display: none; }
+
+.language-picker { display: block; width: 100%; }
+.menu-caret { margin-left: 6rpx; color: #b0a89c; font-size: 18rpx; }

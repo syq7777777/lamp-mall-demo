@@ -74,10 +74,12 @@
     </view>
 
     <view class="card menu-card">
-      <view class="menu" bindtap="switchLang">
-        <text>{{lang === 'en' ? 'Language' : '语言'}}</text>
-        <text class="menu-arrow">{{lang === 'en' ? 'English' : '中文'}}</text>
-      </view>
+      <picker class="language-picker" mode="selector" range="{{languages}}" value="{{langIndex}}" bindchange="onLangChange">
+        <view class="menu">
+          <text>{{lang === 'en' ? 'Language' : '语言'}}</text>
+          <text class="menu-arrow">{{languages[langIndex]}} <text class="menu-caret">▾</text></text>
+        </view>
+      </picker>
       <view class="menu" wx:if="{{user}}" bindtap="logout">
         <text>{{lang === 'en' ? 'Sign out' : '退出登录'}}</text>
         <text class="menu-arrow">›</text>

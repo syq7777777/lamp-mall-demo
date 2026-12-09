@@ -16,6 +16,8 @@ Page({
     nameDraft: '',
     savingName: false,
     lang: 'zh',
+    languages: ['中文', 'English'],
+    langIndex: 0,
     orderStats: { pending: 0, shipped: 0, total: 0 },
   },
 
@@ -25,7 +27,7 @@ Page({
     const user = api.currentUser()
     const displayName = user ? (user.username || (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name)) : ''
     const avatar = user ? (displayName.charAt(0) || '用') : '·'
-    this.setData({ user, avatar, displayName, lang, avatarUrl: '' })
+    this.setData({ user, avatar, displayName, lang, langIndex: lang === 'en' ? 1 : 0, avatarUrl: '' })
     if (user) {
       this.resolveAvatar(user)
       this.load()
@@ -51,13 +53,14 @@ Page({
     this.setData({ avatarUrl: src })
   },
 
-  switchLang() {
-    const lang = this.data.lang === 'en' ? 'zh' : 'en'
+  onLangChange(e) {
+    const langIndex = Number(e.detail.value) === 1 ? 1 : 0
+    const lang = langIndex === 1 ? 'en' : 'zh'
     wx.setStorageSync('lumina.lang', lang)
     const user = this.data.user
     const displayName = user ? (user.username || (lang === 'en' && user.name === '微信用户' ? 'WeChat user' : user.name)) : ''
     const avatar = user ? (displayName.charAt(0) || '用') : '·'
-    this.setData({ lang, avatar, displayName }, () => navTitle.apply(lang))
+    this.setData({ lang, langIndex, avatar, displayName }, () => navTitle.apply(lang))
     if (this.getTabBar && this.getTabBar()) this.getTabBar().refresh()
   },
 
