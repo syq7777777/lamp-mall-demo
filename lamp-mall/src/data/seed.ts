@@ -14,6 +14,7 @@ import type {
 } from '../types'
 import { friendMerchants, friendOffers, friendSpus, friendUsers } from './friend-seed'
 import { friendGalleryUpdates } from './friend-gallery-updates'
+import { productCopy } from './product-copy'
 
 /** 时间辅助：所有演示数据都以“现在”为基准，保证订单时间线看起来是新的 */
 const now = Date.now()
@@ -877,4 +878,12 @@ spus.forEach((spu) => {
   if (update.subtitle) spu.subtitle = update.subtitle
   spu.description = update.description
   spu.features = update.features
+})
+
+spus.forEach((spu) => {
+  const copy = productCopy[spu.id]
+  if (!copy) return
+  if (copy.title) spu.title = copy.title
+  spu.description = copy.description
+  spu.features = copy.features
 })

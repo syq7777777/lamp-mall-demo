@@ -12,6 +12,7 @@ import {
 } from '../data/seed'
 import { friendMerchants, friendOffers, friendSpus, friendUsers } from '../data/friend-seed'
 import { friendGalleryUpdates } from '../data/friend-gallery-updates'
+import { productCopy } from '../data/product-copy'
 
 export interface DB {
   version: number
@@ -72,6 +73,13 @@ export const readDB = (): DB => {
         if (update.subtitle) spu.subtitle = update.subtitle
         spu.description = update.description
         spu.features = update.features
+      })
+      parsed.spus.forEach((spu) => {
+        const copy = productCopy[spu.id]
+        if (!copy) return
+        if (copy.title) spu.title = copy.title
+        spu.description = copy.description
+        spu.features = copy.features
       })
       if (parsed.version === 6) {
         const merchantIds = new Set(parsed.merchants.map((m) => m.id))
