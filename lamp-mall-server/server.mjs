@@ -431,7 +431,9 @@ server.post('/api/customer/search/image', express.raw({ type: '*/*', limit: '12m
     })
   }
   try {
-    const url = `${SEARCH_API_BASE}/api/customer/search/image?top_k=${encodeURIComponent(String(req.query.top_k || 5))}`
+    const params = new URLSearchParams({ top_k: String(req.query.top_k || 5) })
+    if (req.query.category) params.set('category', String(req.query.category))
+    const url = `${SEARCH_API_BASE}/api/customer/search/image?${params.toString()}`
     const upstream = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': req.headers['content-type'] || 'application/octet-stream' },
