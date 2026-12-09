@@ -202,6 +202,12 @@ Page({
     })
   },
 
+  goProduct(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: '/pages/product/product?id=' + id })
+  },
+
   goOrders() {
     wx.switchTab({ url: '/pages/orders/orders' })
   },

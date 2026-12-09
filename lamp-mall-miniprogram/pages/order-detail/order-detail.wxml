@@ -27,7 +27,7 @@
 
     <view class="card">
       <view class="card-title">{{lang === 'en' ? 'Items' : '商品明细'}}</view>
-      <view class="goods" wx:for="{{order.items}}" wx:key="id">
+      <view class="goods" wx:for="{{order.items}}" wx:key="id" data-id="{{item.spuId}}" bindtap="goProduct">
         <image class="goods-img" src="{{item.image}}" mode="aspectFill" />
         <view class="goods-main">
           <view class="goods-title">{{item.title}}</view>
