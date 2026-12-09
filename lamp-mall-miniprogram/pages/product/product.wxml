@@ -74,7 +74,7 @@
 
     <view class="card section-card">
       <view class="card-title">{{lang === 'en' ? 'Reviews' : '买家评价'}} <text class="card-note">{{reviewCount}} {{lang === 'en' ? 'in total' : '条'}}</text></view>
-      <view class="review" wx:for="{{product.reviews}}" wx:key="id">
+      <view class="review" wx:for="{{product.reviews}}" wx:key="id" data-index="{{index}}" bindtap="previewReviewSet">
         <view class="review-head">
           <text class="review-user">{{item.customerName}}</text>
           <text class="review-stars">{{item.stars}}</text>
@@ -83,7 +83,7 @@
         <view class="review-text">{{item.content}}</view>
         <view class="review-reply" wx:if="{{item.reply}}">{{lang === 'en' ? 'Reply' : '商家回复'}}：{{item.reply}}</view>
         <view class="review-media" wx:if="{{item.images.length || item.videos.length}}">
-          <image class="review-img" wx:for="{{item.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewReviewImage" />
+          <image class="review-img" wx:for="{{item.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" catchtap="previewReviewImage" />
           <video class="review-video" wx:for="{{item.videos}}" wx:key="*this" src="{{item}}" controls="{{true}}" enable-fullscreen="{{true}}" object-fit="cover" />
         </view>
       </view>

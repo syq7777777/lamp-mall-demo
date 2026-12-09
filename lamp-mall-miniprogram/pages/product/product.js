@@ -237,6 +237,12 @@ Page({
     if (src) wx.previewImage({ current: src, urls: urls.length ? urls : [src] })
   },
 
+  previewReviewSet(e) {
+    const review = (this.data.product && this.data.product.reviews || [])[Number(e.currentTarget.dataset.index)]
+    const urls = (review && review.images) || []
+    if (urls.length) wx.previewImage({ current: urls[0], urls })
+  },
+
   goImage() {
     wx.switchTab({ url: '/pages/image-search/image-search' })
   },
