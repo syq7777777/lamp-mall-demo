@@ -128,5 +128,70 @@ export const friendGalleryUpdates: Record<string, { images: string[]; descriptio
       "真实商品图",
       "多角度看款"
     ]
+  },
+  "spu-11": {
+    "images": [
+      "/assets/friend-products/gallery/spu-11-abo_B0828FCWRW.jpg",
+      "/assets/friend-products/gallery/spu-11-abo_B07HK86WD5.jpg",
+      "/assets/friend-products/gallery/spu-11-abo_B085SDC3XH.jpg"
+    ],
+    "description": "\"Amazon Brand - Ravenna Home Single-Light Outdoor Sconce with Seeded Glass Shade。朋友图库真实商品实拍，图片与描述来自精选数据集。",
+    "features": [
+      "朋友图库实拍",
+      "真实商品图",
+      "多角度看款"
+    ]
+  },
+  "spu-12": {
+    "images": [
+      "/assets/friend-products/gallery/spu-12-abo_B085SD9F3B.jpg",
+      "/assets/friend-products/gallery/spu-12-abo_B085SD9PHV.jpg",
+      "/assets/friend-products/gallery/spu-12-abo_B085SD47WT.jpg"
+    ],
+    "description": "\"Amazon Brand - Solimo 100 LED Copper String Light for Decoration。朋友图库真实商品实拍，图片与描述来自精选数据集。",
+    "features": [
+      "朋友图库实拍",
+      "真实商品图",
+      "多角度看款"
+    ]
+  },
+  "spu-13": {
+    "images": [
+      "/assets/friend-products/gallery/spu-13-abo_B0828DYZMR.jpg",
+      "/assets/friend-products/gallery/spu-13-abo_B0828FB1HB.jpg",
+      "/assets/friend-products/gallery/spu-13-abo_B0828FDYQ2.jpg"
+    ],
+    "description": "\"Amazon Brand - Ravenna Home 3-Light Cascading Pendant Light with Clear Glass Shades。朋友图库真实商品实拍，图片与描述来自精选数据集。",
+    "features": [
+      "朋友图库实拍",
+      "真实商品图",
+      "多角度看款"
+    ]
+  },
+  "spu-14": {
+    "images": [
+      "/assets/friend-products/gallery/spu-14-49.jpg",
+      "/assets/friend-products/gallery/spu-14-50.jpg",
+      "/assets/friend-products/gallery/spu-14-51.jpg"
+    ],
+    "description": "led壁灯超薄小盒子现代极简卧室床头灯背景墙阳台灯上下发光墙灯。朋友图库真实商品实拍，图片与描述来自精选数据集。",
+    "features": [
+      "朋友图库实拍",
+      "真实商品图",
+      "多角度看款"
+    ]
+  },
+  "spu-15": {
+    "images": [
+      "/assets/friend-products/gallery/spu-15-18.jpg",
+      "/assets/friend-products/gallery/spu-15-19.jpg",
+      "/assets/friend-products/gallery/spu-15-20.jpg"
+    ],
+    "description": "奶油风台灯主卧室床头灯高级感2026新粉儿童复古轻奢充电氛围夜灯。朋友图库真实商品实拍，图片与描述来自精选数据集。",
+    "features": [
+      "朋友图库实拍",
+      "真实商品图",
+      "多角度看款"
+    ]
   }
 }
