@@ -1,7 +1,7 @@
 <view class="product-page" wx:if="{{!loading && product}}">
   <swiper class="gallery" indicator-dots circular indicator-active-color="#e8a33d">
     <swiper-item wx:for="{{product.imageUrls}}" wx:key="*this">
-      <image class="gallery-img" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewImage" />
+      <image class="gallery-img" src="{{item}}" mode="aspectFit" data-src="{{item}}" bindtap="previewImage" />
     </swiper-item>
   </swiper>
 

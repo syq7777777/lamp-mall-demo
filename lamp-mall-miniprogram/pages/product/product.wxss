@@ -378,3 +378,6 @@
 .review-followup-text { font-size: 22rpx; line-height: 1.6; color: #5f574d; }
 
 .price-main, .offer-price, .buy-num, .sku-price { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: 'tnum' 1, 'lnum' 1; letter-spacing: 0; }
+
+.gallery { background: #f4f0e9; }
+.gallery-img { background: #f4f0e9; }

@@ -219,20 +219,50 @@ Page({
     this.setData({ offerIndex: Number(e.currentTarget.dataset.index) })
   },
 
-  previewImage(e) {
-    const urls = this.data.product.imageUrls
-    wx.previewImage({ current: e.currentTarget.dataset.src, urls })
+  async localPreviewUrls(urls) {
+    const fs = wx.getFileSystemManager()
+    const map = {}
+    await Promise.all((urls || []).filter((u) => u && u.indexOf('/') === 0 && u.indexOf('//') !== 0).map((src) => new Promise((resolve) => {
+      fs.readFile({
+        filePath: src,
+        success: (res) => {
+          const extMatch = src.match(/\.([a-zA-Z0-9]+)$/)
+          const ext = extMatch ? extMatch[1] : 'jpg'
+          const target = wx.env.USER_DATA_PATH + '/preview-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '.' + ext
+          fs.writeFile({
+            filePath: target,
+            data: res.data,
+            success: () => { map[src] = target; resolve() },
+            fail: () => resolve(),
+          })
+        },
+        fail: () => resolve(),
+      })
+    })))
+    return (urls || []).map((u) => map[u] || u)
   },
 
-  previewSkuImage() {
+  async previewImage(e) {
+    const src = e.currentTarget.dataset.src
+    const urls = this.data.product.imageUrls
+    const previewUrls = await this.localPreviewUrls(urls)
+    const current = previewUrls[urls.indexOf(src)] || previewUrls[0] || src
+    wx.previewImage({ current, urls: previewUrls })
+  },
+
+  async previewSkuImage() {
     const sku = this.data.skus[this.data.skuIndex]
     const src = sku && sku.sku && sku.sku.image
-    if (src) wx.previewImage({ current: src, urls: [src] })
+    if (!src) return
+    const urls = await this.localPreviewUrls([src])
+    wx.previewImage({ current: urls[0], urls })
   },
 
-  previewOfferImage(e) {
+  async previewOfferImage(e) {
     const src = e.currentTarget.dataset.src
-    if (src) wx.previewImage({ current: src, urls: [src] })
+    if (!src) return
+    const urls = await this.localPreviewUrls([src])
+    wx.previewImage({ current: urls[0], urls })
   },
 
   previewReviewImage(e) {
