@@ -24,6 +24,16 @@
       <view class="platform-price" wx:if="{{platformPriceText}}">{{lang === 'en' ? 'Price = initial price × profit rate' : '价格按初始价 × 利润率计算'}}</view>
     </view>
 
+    <view class="card section-card" wx:if="{{colors.length}}">
+      <view class="card-title">{{lang === 'en' ? 'Color' : '颜色分类'}}</view>
+      <view class="color-list">
+        <view class="color-chip {{colorIndex === index ? 'on' : ''}}" wx:for="{{colors}}" wx:key="key" data-index="{{index}}" bindtap="pickColor">
+          <text class="color-dot" style="background: {{item.dot}}"></text>
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
     <view class="card section-card">
       <view class="card-title">{{lang === 'en' ? 'Choose spec' : '选择规格'}}</view>
       <view class="sku-list">
@@ -90,6 +100,7 @@
       <text class="buy-label">{{lang === 'en' ? 'Final price' : '到手价'}}</text>
       <text class="buy-num"><text class="symbol">¥</text>{{offers[offerIndex] ? offers[offerIndex].priceText : '—'}}</text>
     </view>
+    <button class="share-btn" open-type="share">{{lang === 'en' ? 'Share' : '分享'}}</button>
     <button class="buy-btn" bindtap="goContact">{{lang === 'en' ? 'Contact service' : '联系客服咨询'}}</button>
   </view>
 </view>

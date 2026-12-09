@@ -3,6 +3,20 @@ const navTitle = require('../../utils/nav-title')
 const fmt = require('../../utils/format')
 const { localizeSpu, localizeSkuLabel, localizeMaterial } = require('../../utils/content-i18n')
 
+const colorKey = (temp) => String(temp || '').toUpperCase().replace(/\s+/g, '') || 'default'
+const colorLabel = (temp, lang) => {
+  const key = colorKey(temp)
+  const zh = { '2700K': '暖光 2700K', '3000K': '暖白光 3000K', '3500K': '中性光 3500K', '4000K': '自然白光 4000K' }
+  const en = { '2700K': 'Warm 2700K', '3000K': 'Warm white 3000K', '3500K': 'Neutral 3500K', '4000K': 'Natural 4000K' }
+  return (lang === 'en' ? en : zh)[key] || temp || (lang === 'en' ? 'Default' : '默认')
+}
+const colorDot = (temp) => ({
+  '2700K': '#ffb35c',
+  '3000K': '#ffd08a',
+  '3500K': '#f2e3c6',
+  '4000K': '#dbe8ff',
+}[colorKey(temp)] || '#d6cec1')
+
 Page({
   data: {
     id: '',
@@ -12,6 +26,8 @@ Page({
     soldOut: false,
     skus: [],
     skuIndex: 0,
+    colors: [],
+    colorIndex: 0,
     offers: [],
     offerIndex: 0,
     ratingText: '—',
@@ -60,6 +76,15 @@ Page({
         }),
       )
       await this.resolveSkuImages(skus)
+      const colors = []
+      const seenColors = {}
+      skus.forEach((entry) => {
+        const temp = entry.sku && entry.sku.spec ? entry.sku.spec.colorTemp : ''
+        const key = colorKey(temp)
+        if (seenColors[key]) return
+        seenColors[key] = true
+        colors.push({ key, temp, label: colorLabel(temp, this.data.lang), dot: colorDot(temp) })
+      })
       const reviews = (data.reviews || []).map((r) =>
         Object.assign({}, r, {
           stars: '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating),
@@ -84,6 +109,7 @@ Page({
           styleText: this.data.lang === 'en' ? (styleMap[data.spu.style] || data.spu.style) : data.spu.style,
         }),
         skus,
+        colors,
         ratingText: data.rating ? data.rating.toFixed(1) : '—',
         reviewCount,
         platformPriceText,
@@ -161,13 +187,24 @@ Page({
     }
   },
 
-  syncSku(index) {    const sku = this.data.skus[index]
+  syncSku(index) {
+    const sku = this.data.skus[index]
     if (!sku) return
+    const temp = sku.sku && sku.sku.spec ? sku.sku.spec.colorTemp : ''
+    const colorIndex = Math.max(0, this.data.colors.findIndex((item) => item.key === colorKey(temp)))
     this.setData({
       skuIndex: index,
+      colorIndex,
       offers: sku.offers,
       offerIndex: 0,
     })
+  },
+
+  pickColor(e) {
+    const color = this.data.colors[Number(e.currentTarget.dataset.index)]
+    if (!color) return
+    const skuIndex = this.data.skus.findIndex((entry) => colorKey(entry.sku && entry.sku.spec ? entry.sku.spec.colorTemp : '') === color.key)
+    this.syncSku(skuIndex < 0 ? 0 : skuIndex)
   },
 
   pickSku(e) {
@@ -220,6 +257,16 @@ Page({
     return {
       title: this.data.product ? this.data.product.title : '灯具商城',
       path: `/pages/product/product?id=${this.data.id}${sku ? '&skuId=' + sku.sku.id : ''}`,
+      imageUrl: this.data.product && this.data.product.imageUrls ? this.data.product.imageUrls[0] : '',
+    }
+  },
+
+  onShareTimeline() {
+    const sku = this.data.skus[this.data.skuIndex]
+    return {
+      title: this.data.product ? this.data.product.title : '灯具商城',
+      query: `id=${this.data.id}${sku ? '&skuId=' + sku.sku.id : ''}`,
+      imageUrl: this.data.product && this.data.product.imageUrls ? this.data.product.imageUrls[0] : '',
     }
   },
 })
