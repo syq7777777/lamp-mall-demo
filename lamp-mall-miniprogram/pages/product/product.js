@@ -169,7 +169,7 @@ Page({
   async resolveMedia(reviews) {    if (!wx.cloud || !wx.cloud.getTempFileURL) return
     const fileList = []
     reviews.forEach((r) => {
-      ;[...(r.images || []), ...(r.videos || [])].forEach((src) => {
+      ;[...(r.images || []), ...(r.videos || []), ...((r.followUp && r.followUp.images) || []), ...((r.followUp && r.followUp.videos) || [])].forEach((src) => {
         if (src && src.indexOf('cloud://') === 0 && fileList.indexOf(src) < 0) fileList.push(src)
       })
     })
@@ -181,6 +181,10 @@ Page({
       reviews.forEach((r) => {
         r.images = (r.images || []).map((src) => map[src] || src)
         r.videos = (r.videos || []).map((src) => map[src] || src)
+        if (r.followUp) {
+          r.followUp.images = (r.followUp.images || []).map((src) => map[src] || src)
+          r.followUp.videos = (r.followUp.videos || []).map((src) => map[src] || src)
+        }
       })
     } catch (e) {
       /* 保持原 fileID */
@@ -233,13 +237,13 @@ Page({
 
   previewReviewImage(e) {
     const src = e.currentTarget.dataset.src
-    const urls = (this.data.product && this.data.product.reviews || []).reduce((all, r) => all.concat(r.images || []), [])
+    const urls = (this.data.product && this.data.product.reviews || []).reduce((all, r) => all.concat(r.images || []).concat((r.followUp && r.followUp.images) || []), [])
     if (src) wx.previewImage({ current: src, urls: urls.length ? urls : [src] })
   },
 
   previewReviewSet(e) {
     const review = (this.data.product && this.data.product.reviews || [])[Number(e.currentTarget.dataset.index)]
-    const urls = (review && review.images) || []
+    const urls = (review && review.images || []).concat((review && review.followUp && review.followUp.images) || [])
     if (urls.length) wx.previewImage({ current: urls[0], urls })
   },
 

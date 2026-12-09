@@ -9,6 +9,12 @@ Page({
     order: null,
     reviewItem: null,
     myReview: null,
+    canFollowUp: false,
+    followUpOpen: false,
+    followUpContent: '',
+    followUpImages: [],
+    followUpPreviews: [],
+    followUpSubmitting: false,
     rating: 5,
     stars: [1, 2, 3, 4, 5],
     content: '',
@@ -45,7 +51,8 @@ Page({
       }
       const reviewItem = order.items.find((i) => !i.reviewed) || null
       const myReview = (order.reviews || [])[0] || null
-      this.setData({ order, reviewItem, myReview, loading: false })
+      const canFollowUp = Boolean(myReview && !myReview.followUp && Date.now() - new Date(myReview.createdAt).getTime() <= 15 * 24 * 60 * 60 * 1000)
+      this.setData({ order, reviewItem, myReview, canFollowUp, loading: false })
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load order' : (e.message || '订单读取失败'), icon: 'none' })
@@ -200,6 +207,76 @@ Page({
       [key]: this.data[key].filter((_, i) => i !== Number(index)),
       [previewKey]: this.data[previewKey].filter((_, i) => i !== Number(index)),
     })
+  },
+
+  toggleFollowUp() {
+    this.setData({ followUpOpen: !this.data.followUpOpen })
+  },
+
+  onFollowUpContent(e) {
+    this.setData({ followUpContent: e.detail.value })
+  },
+
+  async chooseFollowUpImages() {
+    wx.chooseMedia({
+      count: 3,
+      mediaType: ['image'],
+      success: async (res) => {
+        const paths = res.tempFiles.map((f) => f.tempFilePath)
+        try {
+          const uploaded = await this.uploadAll(paths, 'image')
+          this.setData({
+            followUpImages: this.data.followUpImages.concat(uploaded).slice(0, 3),
+            followUpPreviews: this.data.followUpPreviews.concat(paths).slice(0, 3),
+          })
+        } catch (e) {
+          wx.showToast({ title: this.data.lang === 'en' ? 'Upload failed' : '上传失败', icon: 'none' })
+        }
+      },
+    })
+  },
+
+  removeFollowUpImage(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    this.setData({
+      followUpImages: this.data.followUpImages.filter((_, i) => i !== index),
+      followUpPreviews: this.data.followUpPreviews.filter((_, i) => i !== index),
+    })
+  },
+
+  previewFollowUpImage(e) {
+    const src = e.currentTarget.dataset.src
+    const urls = (this.data.myReview && this.data.myReview.followUp && this.data.myReview.followUp.images) || []
+    if (src) wx.previewImage({ current: src, urls: urls.length ? urls : [src] })
+  },
+
+  async submitFollowUp() {
+    if (this.data.followUpSubmitting) return
+    const content = this.data.followUpContent.trim()
+    if (content.length < 5) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'At least 5 characters' : '追评内容至少 5 个字', icon: 'none' })
+      return
+    }
+    if (!this.data.myReview || !this.data.myReview.id) return
+    this.setData({ followUpSubmitting: true })
+    try {
+      await api.followUpReview(this.data.myReview.id, {
+        content,
+        images: this.data.followUpImages,
+      })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Follow-up published' : '追评已发布', icon: 'success' })
+      this.setData({
+        followUpOpen: false,
+        followUpContent: '',
+        followUpImages: [],
+        followUpPreviews: [],
+        followUpSubmitting: false,
+      })
+      this.load()
+    } catch (e) {
+      this.setData({ followUpSubmitting: false })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Follow-up failed' : (e.message || '追评失败'), icon: 'none' })
+    }
   },
 
   previewMyReviewImage(e) {

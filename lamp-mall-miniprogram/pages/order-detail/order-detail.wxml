@@ -95,6 +95,35 @@
         <image class="review-img" wx:for="{{myReview.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewMyReviewImage" />
         <video class="review-video" wx:for="{{myReview.videos}}" wx:key="*this" src="{{item}}" controls="{{true}}" enable-fullscreen="{{true}}" object-fit="cover" />
       </view>
+
+      <view class="followup-block" wx:if="{{myReview.followUp}}">
+        <view class="followup-head">
+          <text class="followup-label">{{lang === 'en' ? 'Follow-up' : '追评'}}</text>
+          <text class="followup-date">{{myReview.followUp.createdAtText || ''}}</text>
+        </view>
+        <view class="followup-text">{{myReview.followUp.content}}</view>
+        <view class="review-media" wx:if="{{myReview.followUp.images.length}}">
+          <image class="review-img" wx:for="{{myReview.followUp.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewFollowUpImage" />
+        </view>
+      </view>
+
+      <button class="followup-open" wx:if="{{canFollowUp && !myReview.followUp}}" bindtap="toggleFollowUp">
+        {{lang === 'en' ? 'Add a follow-up (within 15 days)' : '追评（15 天内可追评）'}}
+      </button>
+
+      <view class="followup-form" wx:if="{{followUpOpen}}">
+        <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share more after use (at least 5 characters)' : '使用一段时间后，再补充一些感受（至少 5 个字）'}}" placeholder-class="placeholder" value="{{followUpContent}}" bindinput="onFollowUpContent" maxlength="300" />
+        <view class="media-actions">
+          <button class="media-btn" bindtap="chooseFollowUpImages">{{lang === 'en' ? 'Add images' : '添加图片'}}</button>
+        </view>
+        <view class="media-list" wx:if="{{followUpPreviews.length}}">
+          <view class="media-item" wx:for="{{followUpPreviews}}" wx:key="*this">
+            <image class="media-thumb" src="{{item}}" mode="aspectFill" />
+            <text class="media-del" data-index="{{index}}" bindtap="removeFollowUpImage">×</text>
+          </view>
+        </view>
+        <button class="btn btn-primary btn-block" loading="{{followUpSubmitting}}" bindtap="submitFollowUp">{{lang === 'en' ? 'Publish follow-up' : '发布追评'}}</button>
+      </view>
     </view>
 
     <view class="footer-space"></view>

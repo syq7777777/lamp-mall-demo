@@ -918,9 +918,15 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (order.customerId !== customerId) throw new Error('无权查看该订单')
       const reviews = await allDocs('reviews', { orderId: order._id, customerId })
       const reviewViews = reviews.map((review) => Object.assign({}, review, {
+        id: review._id || review.id,
         images: (review.images || []).map(img),
         videos: (review.videos || []).map(img),
         createdAtText: dateTime(review.createdAt),
+        followUp: review.followUp ? Object.assign({}, review.followUp, {
+          images: (review.followUp.images || []).map(img),
+          videos: (review.followUp.videos || []).map(img),
+          createdAtText: dateTime(review.followUp.createdAt),
+        }) : null,
       }))
       return Object.assign({}, decorateOrder(order), { reviews: reviewViews })
     }
@@ -1041,6 +1047,30 @@ async function handle(action, payload, openid, customerPhone, token) {
       const items = order.items.map((i) => (i.id === item.id ? Object.assign({}, i, { reviewed: true }) : i))
       await db.collection('orders').doc(order._id).update({ data: { items } })
       return { ok: true }
+    }
+    case 'followUpReview': {
+      await ensureReady()
+      let review = null
+      try {
+        review = unwrapDoc((await db.collection('reviews').doc(payload.reviewId).get()).data)
+      } catch (e) {
+        review = null
+      }
+      if (!review) throw new Error('评价不存在')
+      if (review.customerId !== customerId) throw new Error('只能追评自己的评价')
+      if (review.followUp) throw new Error('已经追评过了')
+      const age = Date.now() - new Date(review.createdAt).getTime()
+      if (!Number.isFinite(age) || age > 15 * 24 * 60 * 60 * 1000) throw new Error('超过 15 天，不能追评')
+      const content = String(payload.content || '').trim()
+      if (content.length < 5) throw new Error('追评内容至少 5 个字')
+      const followUp = {
+        content,
+        images: Array.isArray(payload.images) ? payload.images : [],
+        videos: Array.isArray(payload.videos) ? payload.videos : [],
+        createdAt: nowIso(),
+      }
+      await db.collection('reviews').doc(payload.reviewId).update({ data: { followUp: _.set(followUp) } })
+      return Object.assign({ id: payload.reviewId }, review, { followUp })
     }
     case 'addresses': {
       await ensureReady()

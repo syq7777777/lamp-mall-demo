@@ -62,7 +62,10 @@ export const readDB = (): DB => {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DB
-      if (parsed.version === DB_VERSION) return parsed
+      if (parsed.version === DB_VERSION) {
+        parsed.users = dedupeUsers(parsed.users)
+        return parsed
+      }
     }
   } catch {
     /* 数据损坏时回落到种子数据 */
@@ -70,6 +73,23 @@ export const readDB = (): DB => {
   const seeded = createSeedDB()
   writeDB(seeded)
   return seeded
+}
+
+const dedupeUsers = (users: User[]): User[] => {
+  const seen = new Map<string, User>()
+  users.forEach((user) => {
+    const existing = seen.get(user.id)
+    if (!existing) {
+      seen.set(user.id, user)
+      return
+    }
+    // 同一 ID 的重复记录只保留一份，并补齐先出现记录缺失的字段。
+    Object.entries(user).forEach(([key, value]) => {
+      const record = existing as unknown as Record<string, unknown>
+      if (record[key] === undefined || record[key] === '') record[key] = value
+    })
+  })
+  return Array.from(seen.values())
 }
 
 export const saveDBLocal = (db: DB) => {

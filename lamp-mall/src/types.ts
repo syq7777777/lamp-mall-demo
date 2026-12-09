@@ -278,6 +278,12 @@ export interface Review {
   videos?: string[]
   reply?: string
   repliedAt?: string
+  followUp?: {
+    content: string
+    images?: string[]
+    videos?: string[]
+    createdAt: string
+  }
 }
 
 export interface ImageSearchHit {

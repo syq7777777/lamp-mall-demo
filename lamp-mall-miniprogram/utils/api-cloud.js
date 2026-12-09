@@ -206,6 +206,10 @@ async function submitReview(input) {
   return call('submitReview', input)
 }
 
+async function followUpReview(reviewId, input) {
+  return call('followUpReview', Object.assign({ reviewId }, input || {}))
+}
+
 async function listAddresses() {
   return call('addresses')
 }
@@ -260,6 +264,7 @@ module.exports = {
   cancelOrder,
   confirmReceipt,
   submitReview,
+  followUpReview,
   listAddresses,
   saveAddress,
   removeAddress,

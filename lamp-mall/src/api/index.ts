@@ -511,7 +511,7 @@ export async function listMyOrders(): Promise<Order[]> {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
-export async function getOrder(id: string): Promise<Order> {
+export async function getOrder(id: string): Promise<Order & { reviews: Review[] }> {
   await latency()
   const user = requireUser()
   const db = readDB()
@@ -523,7 +523,8 @@ export async function getOrder(id: string): Promise<Order> {
     throw new ApiError('PERMISSION_DENIED', '无权查看他人的订单')
   if (user.role === 'merchant' && order.merchantId !== user.merchantId)
     throw new ApiError('PERMISSION_DENIED', '只能查看本商家的订单')
-  return order
+  const reviews = db.reviews.filter((r) => r.orderId === id && r.customerId === order.customerId)
+  return Object.assign({}, order, { reviews })
 }
 
 export async function cancelOrder(id: string, reason = '顾客取消'): Promise<Order> {
@@ -612,6 +613,32 @@ export async function submitReview(input: ReviewInput): Promise<Review> {
   }
   item.reviewed = true
   db.reviews.unshift(review)
+  writeDB(db)
+  return review
+}
+
+export async function followUpReview(
+  reviewId: string,
+  input: { content: string; images?: string[]; videos?: string[] },
+): Promise<Review> {
+  await latency()
+  const user = requireCustomer()
+  const db = readDB()
+  const review = db.reviews.find((r) => r.id === reviewId && r.customerId === user.id)
+  if (!review) throw new ApiError('NOT_FOUND', '评价不存在')
+  if (review.followUp) throw new ApiError('DUPLICATE_REVIEW', '已经追评过了')
+  const age = Date.now() - new Date(review.createdAt).getTime()
+  if (!Number.isFinite(age) || age > 15 * 24 * 60 * 60 * 1000) {
+    throw new ApiError('INVALID_STATE', '超过 15 天，不能追评')
+  }
+  const content = input.content.trim()
+  if (content.length < 5) throw new ApiError('VALIDATION_ERROR', '追评内容至少 5 个字')
+  review.followUp = {
+    content,
+    images: Array.isArray(input.images) ? input.images : [],
+    videos: Array.isArray(input.videos) ? input.videos : [],
+    createdAt: nowIso(),
+  }
   writeDB(db)
   return review
 }
