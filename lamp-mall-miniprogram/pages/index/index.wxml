@@ -50,7 +50,7 @@
 
   <swiper class="home-swiper" wx:if="{{banners.length}}" autoplay interval="4000" circular indicator-dots indicator-active-color="#c47c22">
     <swiper-item wx:for="{{banners}}" wx:key="id" data-id="{{item.id}}" bindtap="goProduct">
-      <image class="home-swiper-img" src="{{item.image}}" mode="aspectFill" />
+      <image class="home-swiper-img" src="{{item.image}}" mode="aspectFit" />
       <view class="home-swiper-title">{{item.title}}</view>
     </swiper-item>
   </swiper>
