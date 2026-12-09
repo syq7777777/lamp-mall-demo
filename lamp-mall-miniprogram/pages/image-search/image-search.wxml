@@ -41,13 +41,14 @@
       <text class="results-title">{{lang === 'en' ? 'Similar candidates' : '相似候选'}} Top {{hits.length}}</text>
       <text class="results-note">{{lang === 'en' ? 'Only on-sale lamps with valid quotes' : '仅包含已上架且有有效报价的灯具'}}</text>
     </view>
-    <view class="hit" wx:for="{{hits}}" wx:key="spuId" data-id="{{item.spuId}}" bindtap="goProduct">
+    <view class="hit" wx:for="{{hits}}" wx:key="key" data-id="{{item.spuId}}" bindtap="goProduct">
       <image class="hit-img" src="{{item.image}}" mode="aspectFill" />
       <view class="hit-main">
         <view class="hit-title">{{item.title}}</view>
         <view class="hit-reason">{{item.reason}}</view>
         <view class="hit-foot">
-          <text class="hit-price">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
+          <text class="hit-price" wx:if="{{item.spuId}}">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
+          <text class="hit-price" wx:else>{{lang === 'en' ? 'Reference gallery' : '参考图库'}}</text>
           <view class="hit-score">
             <view class="score-bar"><view class="score-bar-in" style="width: {{item.scoreText}}"></view></view>
             <text>{{item.scoreText}}</text>

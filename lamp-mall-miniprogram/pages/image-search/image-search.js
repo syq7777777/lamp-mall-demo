@@ -40,13 +40,46 @@ Page({
 
   start(path) {
     this.setData({ preview: path, stage: 'searching', hits: [], error: '' })
-    this.extract(path)
-      .then((query) => this.search(query))
-      .catch((err) => {
-        const fallback = this.data.lang === 'en' ? 'Image analysis failed. Try another photo.' : '图片分析失败，请换一张试试'
-        this.setData({ stage: 'idle', error: err.message || fallback })
-        wx.showToast({ title: err.message || fallback, icon: 'none' })
+    if (path.indexOf('/assets/') === 0) {
+      this.extract(path)
+        .then((query) => this.search(query))
+        .catch((err) => {
+          const fallback = this.data.lang === 'en' ? 'Image analysis failed. Try another photo.' : '图片分析失败，请换一张试试'
+          this.setData({ stage: 'idle', error: err.message || fallback })
+          wx.showToast({ title: err.message || fallback, icon: 'none' })
+        })
+      return
+    }
+    this.searchWithModel(path)
+  },
+
+  async searchWithModel(path) {
+    try {
+      if (!wx.cloud || !wx.cloud.uploadFile) throw new Error(this.data.lang === 'en' ? 'Cloud image search is unavailable' : '云搜图不可用')
+      const extMatch = path.match(/\.([a-zA-Z0-9]+)(?:\?|$)/)
+      const ext = extMatch ? extMatch[1] : 'jpg'
+      const uploaded = await wx.cloud.uploadFile({
+        cloudPath: 'image-search/' + Date.now() + '.' + ext,
+        filePath: path,
       })
+      const data = await api.imageSearch({ fileID: uploaded.fileID, topK: 5 })
+      const hits = (data.results || []).map((item, index) => ({
+        key: item.assetId || ('image-' + index),
+        spuId: item.spuId || '',
+        title: item.title,
+        image: item.mainImage,
+        score: item.score,
+        scoreText: Math.round(Number(item.score || 0) * 100) + '%',
+        reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
+        external: !item.spuId,
+        skuCount: 0,
+      }))
+      this.setData({ hits, stage: 'done' })
+    } catch (err) {
+      const fallback = this.data.lang === 'en' ? 'Image search failed. Please try again.' : '以图搜图失败，请重试'
+      this.setData({ stage: 'idle', error: err.message || fallback })
+      wx.showToast({ title: err.message || fallback, icon: 'none' })
+    }
   },
 
   extract(path) {
@@ -129,6 +162,11 @@ Page({
   },
 
   goProduct(e) {
-    wx.navigateTo({ url: '/pages/product/product?id=' + e.currentTarget.dataset.id })
+    const id = e.currentTarget.dataset.id
+    if (!id) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Reference image, not a mall product' : '这是参考图库图片，未关联商城商品', icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/product/product?id=' + id })
   },
 })

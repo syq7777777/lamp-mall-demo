@@ -1,5 +1,8 @@
 const crypto = require('crypto')
 const https = require('https')
+
+// 朋友提供的 ResNet50 以图搜图服务（Cloudflare 公网隧道）
+const IMAGE_SEARCH_BASE = 'https://okay-arizona-debut-cgi.trycloudflare.com'
 const cloud = require('wx-server-sdk')
 const seed = require('./seed.json')
 
@@ -270,6 +273,46 @@ function img(src) {
 function imageName(src) {
   if (!src) return ''
   return src.replace(/^.*\//, '').replace(/\.(svg|jpg|png)$/, '')
+}
+
+function postImageToSearch(buffer, category, topK) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(IMAGE_SEARCH_BASE + '/api/customer/search/image')
+    target.searchParams.set('top_k', String(topK || 5))
+    if (category) target.searchParams.set('category', String(category))
+    const boundary = '----LampMall' + Date.now()
+    const head = Buffer.from(
+      '--' + boundary + '\r\n' +
+      'Content-Disposition: form-data; name="file"; filename="query.jpg"\r\n' +
+      'Content-Type: image/jpeg\r\n\r\n',
+    )
+    const tail = Buffer.from('\r\n--' + boundary + '--\r\n')
+    const body = Buffer.concat([head, buffer, tail])
+    const req = https.request({
+      hostname: target.hostname,
+      path: target.pathname + target.search,
+      method: 'POST',
+      headers: {
+        'content-type': 'multipart/form-data; boundary=' + boundary,
+        'content-length': body.length,
+      },
+    }, (res) => {
+      let text = ''
+      res.on('data', (chunk) => { text += chunk })
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(text)
+          if (!parsed || parsed.code !== 200 || !parsed.data) throw new Error((parsed && parsed.message) || '搜图服务返回异常')
+          resolve(parsed.data)
+        } catch (e) {
+          reject(e)
+        }
+      })
+    })
+    req.on('error', reject)
+    req.write(body)
+    req.end()
+  })
 }
 
 async function resolveImages(list) {
@@ -1131,6 +1174,17 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (!target || target.customerId !== customerId) throw new Error('只能删除本人的地址')
       await db.collection('addresses').doc(payload.id).remove()
       return { ok: true }
+    }
+    case 'imageSearch': {
+      await ensureReady()
+      if (!payload.fileID || String(payload.fileID).indexOf('cloud://') !== 0) throw new Error('请先上传图片')
+      const downloaded = await cloud.downloadFile({ fileID: payload.fileID })
+      if (!downloaded || !downloaded.fileContent) throw new Error('图片读取失败')
+      const data = await postImageToSearch(downloaded.fileContent, payload.category, payload.topK)
+      const results = (data.results || []).map((item) => Object.assign({}, item, {
+        mainImage: item.mainImage && item.mainImage.indexOf('/') === 0 ? IMAGE_SEARCH_BASE + item.mainImage : item.mainImage,
+      }))
+      return { hit: data.hit, threshold: data.threshold, modelVersion: data.modelVersion, results }
     }
     case 'imageCandidates': {
       const catalog = await loadCatalog()

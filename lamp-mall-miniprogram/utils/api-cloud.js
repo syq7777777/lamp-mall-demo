@@ -222,6 +222,10 @@ async function removeAddress(id) {
   return call('removeAddress', { id })
 }
 
+async function imageSearch(input) {
+  return call('imageSearch', input || {})
+}
+
 async function getImageCandidates() {
   const list = await call('imageCandidates')
   const map = {}
@@ -269,5 +273,6 @@ module.exports = {
   saveAddress,
   removeAddress,
   getImageCandidates,
+  imageSearch,
   resetDemoData,
 }
