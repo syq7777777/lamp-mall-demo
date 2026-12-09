@@ -916,7 +916,13 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.customerId !== customerId) throw new Error('无权查看该订单')
-      return decorateOrder(order)
+      const reviews = await allDocs('reviews', { orderId: order._id, customerId })
+      const reviewViews = reviews.map((review) => Object.assign({}, review, {
+        images: (review.images || []).map(img),
+        videos: (review.videos || []).map(img),
+        createdAtText: dateTime(review.createdAt),
+      }))
+      return Object.assign({}, decorateOrder(order), { reviews: reviewViews })
     }
     case 'payOrder': {
       await ensureReady()

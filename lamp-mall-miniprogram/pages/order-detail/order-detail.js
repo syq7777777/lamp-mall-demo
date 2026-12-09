@@ -8,6 +8,7 @@ Page({
     loading: true,
     order: null,
     reviewItem: null,
+    myReview: null,
     rating: 5,
     stars: [1, 2, 3, 4, 5],
     content: '',
@@ -43,7 +44,8 @@ Page({
         } catch (e) { /* 保留 fileID */ }
       }
       const reviewItem = order.items.find((i) => !i.reviewed) || null
-      this.setData({ order, reviewItem, loading: false })
+      const myReview = (order.reviews || [])[0] || null
+      this.setData({ order, reviewItem, myReview, loading: false })
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load order' : (e.message || '订单读取失败'), icon: 'none' })

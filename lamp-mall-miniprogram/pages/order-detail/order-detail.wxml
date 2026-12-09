@@ -82,8 +82,19 @@
       <button class="btn btn-primary btn-block" loading="{{submitting}}" bindtap="submitReview">{{lang === 'en' ? 'Publish review' : '发布评价'}}</button>
     </view>
 
-    <view class="card review-card" wx:if="{{order.status === 'completed' && !reviewItem}}">
-      <text class="muted tiny">{{lang === 'en' ? 'Review published. Thank you for your feedback.' : '这件商品的评价已发布，感谢你的反馈。'}}</text>
+    <view class="card review-card" wx:if="{{order.status === 'completed' && !reviewItem && myReview}}">
+      <view class="card-title">{{lang === 'en' ? 'My review' : '我的评价'}}</view>
+      <view class="my-review-head">
+        <view class="my-review-stars">
+          <text class="star {{item <= myReview.rating ? 'on' : ''}}" wx:for="{{stars}}" wx:key="*this">★</text>
+        </view>
+        <text class="my-review-date">{{myReview.createdAtText || ''}}</text>
+      </view>
+      <view class="my-review-text">{{myReview.content}}</view>
+      <view class="review-media" wx:if="{{myReview.images.length || myReview.videos.length}}">
+        <image class="review-img" wx:for="{{myReview.images}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+        <video class="review-video" wx:for="{{myReview.videos}}" wx:key="*this" src="{{item}}" controls="{{true}}" enable-fullscreen="{{true}}" object-fit="cover" />
+      </view>
     </view>
 
     <view class="footer-space"></view>
