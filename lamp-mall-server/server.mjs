@@ -47,8 +47,10 @@ async function allDocs(name) {
   for (;;) {
     const res = await db.collection(name).skip(skip).limit(100).get()
     out.push(...res.data.map((doc) => {
-      const payload = doc.data && typeof doc.data === 'object' && !Array.isArray(doc.data) ? doc.data : doc
-      return { ...payload, _id: doc._id }
+      const nested = doc.data && typeof doc.data === 'object' && !Array.isArray(doc.data) ? doc.data : {}
+      const payload = { ...nested, ...doc, _id: doc._id }
+      delete payload.data
+      return payload
     }))
     if (res.data.length < 100) break
     skip += 100
@@ -229,10 +231,14 @@ server.post('/api/admin/reviews/:id/reply', async (req, res) => {
   const reply = String((req.body && req.body.reply) || '').trim()
   if (!id || !reply) return res.status(400).json({ code: 400, message: '请填写回复内容', data: null })
   try {
-    const current = await getDoc('reviews', id)
-    if (!current) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
+    const raw = (await db.collection('reviews').doc(id).get()).data[0]
+    if (!raw) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
+    const current = { ...raw }
+    delete current._id
+    delete current.data
     const repliedAt = new Date().toISOString()
-    await db.collection('reviews').doc(id).update({ data: { reply, repliedAt } })
+    const next = { ...current, reply, repliedAt }
+    await db.collection('reviews').doc(id).set(next)
     res.json({ code: 200, message: 'ok', data: { review: Object.assign({}, current, { id, reply, repliedAt }) } })
   } catch (e) {
     res.status(500).json({ code: 500, message: e.message || '回复失败', data: null })
@@ -244,9 +250,12 @@ server.post('/api/admin/reviews/:id/visibility', async (req, res) => {
   const status = String((req.body && req.body.status) || '')
   if (!id || (status !== 'visible' && status !== 'hidden')) return res.status(400).json({ code: 400, message: '状态不合法', data: null })
   try {
-    const current = await getDoc('reviews', id)
-    if (!current) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
-    await db.collection('reviews').doc(id).update({ data: { status } })
+    const raw = (await db.collection('reviews').doc(id).get()).data[0]
+    if (!raw) return res.status(404).json({ code: 404, message: '评价不存在', data: null })
+    const current = { ...raw }
+    delete current._id
+    delete current.data
+    await db.collection('reviews').doc(id).set({ ...current, status })
     res.json({ code: 200, message: 'ok', data: { review: Object.assign({}, current, { id, status }) } })
   } catch (e) {
     res.status(500).json({ code: 500, message: e.message || '更新失败', data: null })
