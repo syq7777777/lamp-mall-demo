@@ -29,7 +29,7 @@ export interface DB {
 const DB_KEY = 'lumina.mall.db.v1'
 export const DB_STORAGE_KEY = DB_KEY
 const LEGACY_SESSION_KEY = 'lumina.mall.session.v1'
-export const DB_VERSION = 10
+export const DB_VERSION = 11
 
 /** 三端各自独立的登录态，互不覆盖 */
 export type SessionScope = 'customer' | 'merchant' | 'admin'
@@ -64,6 +64,15 @@ export const readDB = (): DB => {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DB
+      parsed.spus.forEach((spu) => {
+        const update = friendGalleryUpdates[spu.id]
+        if (!update) return
+        spu.images = update.images
+        if (update.title) spu.title = update.title
+        if (update.subtitle) spu.subtitle = update.subtitle
+        spu.description = update.description
+        spu.features = update.features
+      })
       if (parsed.version === 6) {
         const merchantIds = new Set(parsed.merchants.map((m) => m.id))
         const userIds = new Set(parsed.users.map((u) => u.id))
@@ -107,6 +116,20 @@ export const readDB = (): DB => {
           const update = friendGalleryUpdates[spu.id]
           if (!update) return
           spu.images = update.images
+          spu.description = update.description
+          spu.features = update.features
+        })
+        parsed.version = DB_VERSION
+        localStorage.setItem(DB_KEY, JSON.stringify(parsed))
+        return parsed
+      }
+      if (parsed.version === 10) {
+        parsed.spus.forEach((spu) => {
+          const update = friendGalleryUpdates[spu.id]
+          if (!update) return
+          spu.images = update.images
+          if (update.title) spu.title = update.title
+          if (update.subtitle) spu.subtitle = update.subtitle
           spu.description = update.description
           spu.features = update.features
         })

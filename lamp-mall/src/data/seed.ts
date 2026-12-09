@@ -873,6 +873,8 @@ spus.forEach((spu) => {
   const update = friendGalleryUpdates[spu.id]
   if (!update) return
   spu.images = update.images
+  if (update.title) spu.title = update.title
+  if (update.subtitle) spu.subtitle = update.subtitle
   spu.description = update.description
   spu.features = update.features
 })
