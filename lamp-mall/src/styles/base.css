@@ -613,3 +613,13 @@ svg {
   padding: 0 10px;
   font-size: 12px;
 }
+
+/* 全局等宽数字：金额、数量、日期、编号保持相同字宽 */
+:root {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+body, button, input, select, textarea, .num, .mono {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}

@@ -283,3 +283,9 @@ swiper-item {
 .footer-space {
   height: 140rpx;
 }
+
+/* 全局等宽数字：金额、数量、日期、编号保持相同字宽 */
+page, view, text, input, textarea, button, .num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
