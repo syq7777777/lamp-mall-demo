@@ -78,6 +78,12 @@ Page({
     wx.navigateTo({ url: '/pages/order-detail/order-detail?id=' + e.currentTarget.dataset.id })
   },
 
+  goProduct(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: '/pages/product/product?id=' + id })
+  },
+
   cancel(e) {
     const id = e.currentTarget.dataset.id
     wx.showModal({

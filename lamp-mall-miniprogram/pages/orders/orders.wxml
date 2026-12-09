@@ -20,7 +20,7 @@
           <text class="badge badge-{{item.statusTone}}">{{item.statusLabel}}</text>
         </view>
         <view class="order-items">
-          <view class="item" wx:for="{{item.items}}" wx:for-item="goods" wx:key="id">
+          <view class="item" wx:for="{{item.items}}" wx:for-item="goods" wx:key="id" data-id="{{goods.spuId}}" catchtap="goProduct">
             <image class="item-img" src="{{goods.image}}" mode="aspectFill" />
             <view class="item-main">
               <view class="item-title">{{goods.title}}</view>
