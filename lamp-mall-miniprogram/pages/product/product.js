@@ -39,6 +39,7 @@ Page({
 
   onLoad(options) {
     this.setData({ id: options.id || '', lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    if (wx.hideShareMenu) wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })
     this.load()
   },
 
@@ -290,6 +291,78 @@ Page({
     if (product.serviceQrUrl) query.push('qr=' + encodeURIComponent(product.serviceQrUrl))
     if (merchantName) query.push('merchant=' + encodeURIComponent(merchantName))
     wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
+  },
+
+  makePoster() {
+    const product = this.data.product
+    if (!product) return
+    wx.showLoading({ title: this.data.lang === 'en' ? 'Generating…' : '生成中…' })
+    wx.createSelectorQuery()
+      .select('#posterCanvas')
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        const canvas = res && res[0] && res[0].node
+        if (!canvas) {
+          wx.hideLoading()
+          wx.showToast({ title: this.data.lang === 'en' ? 'Poster unavailable' : '海报生成失败', icon: 'none' })
+          return
+        }
+        const W = 600
+        const H = 800
+        canvas.width = W
+        canvas.height = H
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = '#faf8f4'
+        ctx.fillRect(0, 0, W, H)
+        const img = canvas.createImage()
+        img.onload = () => {
+          const iw = img.width || 1
+          const ih = img.height || 1
+          const scale = Math.min(560 / iw, 520 / ih)
+          const dw = iw * scale
+          const dh = ih * scale
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, W, 560)
+          ctx.drawImage(img, (W - dw) / 2, (600 - dh) / 2 - 20, dw, dh)
+          ctx.fillStyle = '#17191f'
+          ctx.font = 'bold 34px sans-serif'
+          const title = String(product.title || '')
+          const lines = []
+          let line = ''
+          for (const ch of title) {
+            if (ctx.measureText(line + ch).width > 520) { lines.push(line); line = ch } else line += ch
+            if (lines.length >= 2) break
+          }
+          if (line && lines.length < 2) lines.push(line)
+          lines.forEach((text, i) => ctx.fillText(text, 32, 640 + i * 44))
+          ctx.fillStyle = '#c47c22'
+          ctx.font = 'bold 44px sans-serif'
+          ctx.fillText('¥' + (this.data.platformPriceText || this.data.skus[this.data.skuIndex].minPriceText || ''), 32, 748)
+          ctx.fillStyle = '#8f8478'
+          ctx.font = '22px sans-serif'
+          ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 780)
+          wx.canvasToTempFilePath({
+            canvas,
+            success: (file) => {
+              wx.hideLoading()
+              if (wx.showShareImageMenu) {
+                wx.showShareImageMenu({ path: file.tempFilePath })
+              } else {
+                wx.previewImage({ urls: [file.tempFilePath] })
+              }
+            },
+            fail: () => {
+              wx.hideLoading()
+              wx.showToast({ title: this.data.lang === 'en' ? 'Poster failed' : '海报生成失败', icon: 'none' })
+            },
+          })
+        }
+        img.onerror = () => {
+          wx.hideLoading()
+          wx.showToast({ title: this.data.lang === 'en' ? 'Image load failed' : '图片加载失败', icon: 'none' })
+        }
+        img.src = product.imageUrls && product.imageUrls[0] ? product.imageUrls[0] : ''
+      })
   },
 
   onShareAppMessage() {
