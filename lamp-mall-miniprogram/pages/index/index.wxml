@@ -14,12 +14,10 @@
       <view class="lang-switch" bindtap="onLang">{{lang === 'en' ? '中' : 'EN'}}</view>
     </view>
 
-    <view class="eyebrow">LIGHTING · 2026 COLLECTION</view>
     <view class="hero-title">
       <text class="line">{{lang === 'en' ? 'Let light' : '让光，'}}</text>
       <text class="line">{{lang === 'en' ? 'become home' : '长成家的样子'}}</text>
     </view>
-    <view class="hero-sub">{{lang === 'en' ? 'Find lamps by space, specs or a reference photo, and compare real quotes from different merchants.' : '按空间、参数或一张参考图，找到合适的灯具，比较不同商家的真实报价。'}}</view>
 
     <view class="search-bar">
       <text class="search-icon">⌕</text>
@@ -31,7 +29,6 @@
       <view class="camera-icon">◉</view>
       <view class="camera-text">
         <text class="camera-title">{{lang === 'en' ? 'Snap a photo, find similar lamps' : '拍一张，找相似的灯'}}</text>
-        <text class="camera-sub">{{lang === 'en' ? 'Match color and structure, top 5 in-stock results' : '按颜色与结构召回 Top 5，只展示在售款'}}</text>
       </view>
       <text class="chev">›</text>
     </view>
@@ -39,7 +36,6 @@
     <view class="custom-entry" bindtap="goContact">
       <view>
         <text class="custom-title">{{lang === 'en' ? 'Custom request' : '我要定制 / Custom'}}</text>
-        <text class="custom-sub">{{lang === 'en' ? 'Ask about size, color and wholesale pricing' : '联系客服，咨询尺寸、颜色和批发报价'}}</text>
       </view>
       <text class="custom-action">{{lang === 'en' ? 'Contact service ›' : '联系客服 ›'}}</text>
     </view>
