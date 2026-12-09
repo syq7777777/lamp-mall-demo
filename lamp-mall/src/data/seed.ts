@@ -12,6 +12,7 @@ import type {
   Sku,
   User,
 } from '../types'
+import { friendMerchants, friendOffers, friendSpus, friendUsers } from './friend-seed'
 
 /** 时间辅助：所有演示数据都以“现在”为基准，保证订单时间线看起来是新的 */
 const now = Date.now()
@@ -860,3 +861,10 @@ export const auditLogs: AuditLog[] = [
   },
 ]
 
+
+// 朋友数据库导入的 20 个商品，按类别分到 3 个新增商家。
+merchants.push(...friendMerchants)
+users.push(...friendUsers)
+spus.push(...friendSpus)
+offers.push(...friendOffers)
+friendUsers.forEach((user) => { demoPasswords[user.phone] = '123456' })

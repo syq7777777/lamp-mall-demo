@@ -10,6 +10,7 @@ import {
   spus as seedSpus,
   users as seedUsers,
 } from '../data/seed'
+import { friendMerchants, friendOffers, friendSpus, friendUsers } from '../data/friend-seed'
 
 export interface DB {
   version: number
@@ -27,7 +28,7 @@ export interface DB {
 const DB_KEY = 'lumina.mall.db.v1'
 export const DB_STORAGE_KEY = DB_KEY
 const LEGACY_SESSION_KEY = 'lumina.mall.session.v1'
-export const DB_VERSION = 6
+export const DB_VERSION = 7
 
 /** 三端各自独立的登录态，互不覆盖 */
 export type SessionScope = 'customer' | 'merchant' | 'admin'
@@ -62,6 +63,20 @@ export const readDB = (): DB => {
     const raw = localStorage.getItem(DB_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DB
+      if (parsed.version === 6) {
+        const merchantIds = new Set(parsed.merchants.map((m) => m.id))
+        const userIds = new Set(parsed.users.map((u) => u.id))
+        const spuIds = new Set(parsed.spus.map((s) => s.id))
+        const offerIds = new Set(parsed.offers.map((o) => o.id))
+        parsed.merchants.push(...friendMerchants.filter((m) => !merchantIds.has(m.id)))
+        parsed.users.push(...friendUsers.filter((u) => !userIds.has(u.id)))
+        parsed.spus.push(...friendSpus.filter((s) => !spuIds.has(s.id)))
+        parsed.offers.push(...friendOffers.filter((o) => !offerIds.has(o.id)))
+        parsed.users = dedupeUsers(parsed.users)
+        parsed.version = DB_VERSION
+        localStorage.setItem(DB_KEY, JSON.stringify(parsed))
+        return parsed
+      }
       if (parsed.version === DB_VERSION) {
         parsed.users = dedupeUsers(parsed.users)
         return parsed
