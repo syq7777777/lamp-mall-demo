@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const cloud = require('../../utils/cloud')
 
 Page({
   data: {
@@ -7,11 +8,32 @@ Page({
   },
 
   onShow() {
-    const merchant = api.currentMerchant()
+    const cached = api.currentMerchant()
     this.setData({
-      merchant: merchant ? Object.assign({}, merchant, { avatar: (merchant.merchantName || '店').charAt(0) }) : null,
-      needLogin: !merchant,
+      merchant: cached ? Object.assign({}, cached, { avatar: (cached.merchantName || '店').charAt(0) }) : null,
+      needLogin: !cached,
     })
+    if (!cached) return
+    api
+      .qualification()
+      .then((fresh) => {
+        const merchant = Object.assign({}, cached, {
+          merchantName: fresh.shopName || fresh.brand || cached.merchantName,
+          brand: fresh.brand || cached.brand,
+          contactName: fresh.legalPerson || fresh.contactName || cached.contactName,
+          status: fresh.status || cached.status,
+        })
+        cloud.updateMerchantCache({
+          merchantName: merchant.merchantName,
+          brand: merchant.brand,
+          contactName: merchant.contactName,
+          status: merchant.status,
+        })
+        this.setData({
+          merchant: Object.assign({}, merchant, { avatar: (merchant.merchantName || '店').charAt(0) }),
+        })
+      })
+      .catch(() => {})
   },
 
   goLogin() {
