@@ -34,13 +34,15 @@
     </block>
 
     <block wx:else>
-      <block wx:if="{{cloudMode}}">
-        <button class="btn btn-primary btn-block" loading="{{busy}}" bindtap="phoneLogin">{{lang === 'en' ? 'Sign in with phone' : '手机号登录'}}</button>
-        <button class="btn btn-ghost btn-block wx-btn" loading="{{busy}}" bindtap="onLogin">{{lang === 'en' ? 'Sign in with WeChat' : '微信一键登录'}}</button>
-      </block>
-      <button class="btn btn-primary btn-block" wx:else loading="{{busy}}" bindtap="onLogin">{{lang === 'en' ? 'Sign in as customer' : '以顾客身份登录'}}</button>
+      <view class="auth-actions">
+        <block wx:if="{{cloudMode}}">
+          <button class="btn btn-primary btn-block auth-pill" loading="{{busy}}" bindtap="phoneLogin">{{lang === 'en' ? 'Sign in with phone' : '手机号登录'}}</button>
+          <button class="btn btn-ghost btn-block auth-pill wx-btn" loading="{{busy}}" bindtap="onLogin">{{lang === 'en' ? 'Sign in with WeChat' : '微信一键登录'}}</button>
+        </block>
+        <button class="btn btn-primary btn-block auth-pill" wx:else loading="{{busy}}" bindtap="onLogin">{{lang === 'en' ? 'Sign in as customer' : '以顾客身份登录'}}</button>
+        <button class="btn btn-ghost btn-block auth-pill register-pill" bindtap="modeRegister">{{lang === 'en' ? 'Register' : '注册'}}</button>
+      </view>
       <view class="auth-switch">
-        <text bindtap="modeRegister">{{lang === 'en' ? 'Register' : '注册'}}</text>
         <text bindtap="modeForgot">{{lang === 'en' ? 'Forgot password' : '忘记密码'}}</text>
       </view>
     </block>
