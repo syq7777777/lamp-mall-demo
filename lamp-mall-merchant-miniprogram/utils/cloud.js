@@ -55,6 +55,18 @@ function clearSession() {
   }
 }
 
+function updateMerchantCache(patch) {
+  const current = currentMerchant()
+  if (!current) return null
+  const next = Object.assign({}, current, patch || {})
+  try {
+    wx.setStorageSync(USER_KEY, next)
+  } catch (e) {
+    /* ignore */
+  }
+  return next
+}
+
 function init() {
   if (ready) return ready
   if (!config.RESOURCE_ENV) {
@@ -113,5 +125,6 @@ module.exports = {
   getToken,
   currentMerchant,
   setSession,
+  updateMerchantCache,
   clearSession,
 }

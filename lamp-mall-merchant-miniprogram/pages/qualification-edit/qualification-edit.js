@@ -136,7 +136,7 @@ Page({
     this.setData({ saving: true })
     try {
       try { wx.removeStorageSync(QUALIFICATION_DRAFT_KEY) } catch (e) { /* ignore */ }
-      await api.saveQualification({
+      const saved = await api.saveQualification({
         shopName: f.shopName.trim(),
         legalPerson: f.legalPerson.trim(),
         licenseNo: f.licenseNo.trim(),
@@ -145,6 +145,12 @@ Page({
         licenseImage: f.licenseImage,
         brand: f.shopName.trim(),
         contactName: f.legalPerson.trim(),
+      })
+      cloud.updateMerchantCache({
+        merchantName: saved.shopName || saved.brand || f.shopName.trim(),
+        brand: saved.brand || f.shopName.trim(),
+        contactName: saved.legalPerson || saved.contactName || f.legalPerson.trim(),
+        status: saved.status || 'pending',
       })
       wx.showToast({ title: '商家认证已提交', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 500)
