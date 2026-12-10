@@ -65,7 +65,7 @@ const ERROR_EN = {
   '只能支付自己的订单': 'You can pay only for your own order',
   '至少保留一个 SKU': 'Keep at least one SKU',
   '手机号格式不正确': 'Invalid phone number',
-  '密码至少 6 位': 'Password must be at least 6 characters',
+  '密码至少 8 位': 'Password must be at least 8 characters',
   '商家资质异常，暂时无法下单': 'This merchant cannot accept orders right now',
   '商家已确认订单，如需取消请联系商家': 'The merchant has confirmed this order. Contact the merchant to cancel.',
   '商家已被平台拉黑，不能登录': 'This merchant has been blocked by the platform',

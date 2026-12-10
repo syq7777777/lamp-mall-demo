@@ -118,7 +118,7 @@ async function register(phone, password, code) {
   await delay(120)
   if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
   if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
-  if (password.length < 6) throw new Error('密码至少 6 位')
+  if (password.length < 8) throw new Error('密码至少 8 位')
   const database = dbm.readDB()
   if (database.users.some((u) => u.phone === phone)) throw new Error('该手机号已注册')
   const user = { id: 'phone-' + phone, name: '用户' + phone.slice(-4), phone, role: 'customer' }
