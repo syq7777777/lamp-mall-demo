@@ -293,6 +293,25 @@ Page({
     wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
   },
 
+  shareProductImage(reason) {
+    const product = this.data.product || {}
+    const src = product.imageUrls && product.imageUrls[0]
+    wx.hideLoading()
+    if (!src) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'No image to share' : '没有可分享的图片', icon: 'none' })
+      return
+    }
+    const preview = () => wx.previewImage({ current: src, urls: [src] })
+    if (wx.showShareImageMenu) {
+      wx.showShareImageMenu({
+        path: src,
+        fail: preview,
+      })
+    } else {
+      preview()
+    }
+  },
+
   makePoster() {
     const product = this.data.product
     if (!product) return
@@ -303,8 +322,7 @@ Page({
       .exec((res) => {
         const canvas = res && res[0] && res[0].node
         if (!canvas) {
-          wx.hideLoading()
-          wx.showToast({ title: this.data.lang === 'en' ? 'Poster unavailable' : '海报生成失败', icon: 'none' })
+          this.shareProductImage('no-canvas')
           return
         }
         const W = 600
@@ -343,6 +361,7 @@ Page({
           ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 780)
           wx.canvasToTempFilePath({
             canvas,
+            canvasId: 'posterCanvas',
             success: (file) => {
               wx.hideLoading()
               const savePoster = () => {
@@ -370,14 +389,12 @@ Page({
               }
             },
             fail: () => {
-              wx.hideLoading()
-              wx.showToast({ title: this.data.lang === 'en' ? 'Poster failed' : '海报生成失败', icon: 'none' })
+              this.shareProductImage('canvas-export-failed')
             },
           })
         }
         img.onerror = () => {
-          wx.hideLoading()
-          wx.showToast({ title: this.data.lang === 'en' ? 'Image load failed' : '图片加载失败', icon: 'none' })
+          this.shareProductImage('image-error')
         }
         img.src = product.imageUrls && product.imageUrls[0] ? product.imageUrls[0] : ''
       })

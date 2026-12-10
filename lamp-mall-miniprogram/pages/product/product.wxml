@@ -106,7 +106,7 @@
       <text class="buy-label">{{lang === 'en' ? 'Final price' : '到手价'}}</text>
       <text class="buy-num"><text class="symbol">¥</text>{{offers[offerIndex] ? offers[offerIndex].priceText : '—'}}</text>
     </view>
-    <button class="share-btn" bindtap="makePoster">{{lang === 'en' ? 'Save poster' : '保存海报'}}</button>
+    <button class="share-btn" bindtap="makePoster">{{lang === 'en' ? 'Share image' : '分享图片'}}</button>
     <button class="buy-btn" bindtap="goContact">{{lang === 'en' ? 'Contact service' : '联系客服咨询'}}</button>
   </view>
 </view>
