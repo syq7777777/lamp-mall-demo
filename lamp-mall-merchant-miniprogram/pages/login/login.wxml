@@ -35,6 +35,8 @@
 
     <button class="btn btn-primary btn-block login-btn" loading="{{busy}}" bindtap="onSubmit">进入工作台</button>
 
+    <view class="forgot-link" bindtap="goForgot">忘记密码？</view>
+
     <view class="register-link" bindtap="goRegister">还没有商家账号？立即注册</view>
 
     <view class="note">商家端与顾客端是两个独立小程序，通过云开发环境共享同一份商品与订单数据。</view>

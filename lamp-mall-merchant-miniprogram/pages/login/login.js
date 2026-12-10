@@ -37,6 +37,10 @@ Page({
     wx.navigateTo({ url: '/pages/register/register' })
   },
 
+  goForgot() {
+    wx.navigateTo({ url: '/pages/forgot-password/forgot-password' })
+  },
+
   submit(phoneValue, passwordValue) {
     if (this.data.busy) return
     const phone = phoneValue || this.data.phone.trim()

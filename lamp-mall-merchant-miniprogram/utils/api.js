@@ -73,6 +73,10 @@ async function saveQualification(payload) {
   return cloud.call('merchantSaveQualification', payload)
 }
 
+async function resetPassword(phone, password, code) {
+  return cloud.call('merchantResetPassword', { phone, password, code })
+}
+
 async function deleteOffer(id) {
   return cloud.call('merchantDeleteOffer', { id })
 }
@@ -122,6 +126,7 @@ module.exports = {
   offerDetail,
   saveOffer,
   saveQualification,
+  resetPassword,
   offers,
   deleteOffer,
   reviews,

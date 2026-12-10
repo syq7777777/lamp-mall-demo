@@ -1340,6 +1340,22 @@ async function handle(action, payload, openid, customerPhone, token) {
       })
       return { token: newToken, merchantId, merchantName: merchant.brand, contactName: merchant.contactName, status: 'pending' }
     }
+    case 'merchantResetPassword': {
+      const phone = String(payload.phone || '').trim()
+      const password = String(payload.password || '')
+      const code = String(payload.code || '').trim()
+      if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
+      if (password.length < 8) throw new Error('密码至少 8 位')
+      await verifyCustomerSmsCode(phone, code)
+      const merchants = await allDocs('merchants')
+      const merchant = merchants.find((m) => m.contactPhone === phone)
+      if (!merchant) throw new Error('该手机号尚未注册商家')
+      const userId = 'phone-' + phone
+      const user = unwrapDoc((await db.collection('users').doc(userId).get()).data)
+      if (!user || user.role !== 'merchant') throw new Error('商家账号不存在')
+      await db.collection('users').doc(userId).update({ data: { password } })
+      return { ok: true }
+    }
     case 'merchantLogin': {
       const phone = String(payload.phone || '').trim()
       const password = String(payload.password || '')
