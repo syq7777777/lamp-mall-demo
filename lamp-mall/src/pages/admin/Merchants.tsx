@@ -173,7 +173,6 @@ export const AdminMerchants = () => {
             <Icon name="file" size={20} />
             <div>
               <strong>营业执照与品牌授权</strong>
-              <p className="tiny muted">演示环境使用占位材料；真实系统需分级授权访问并做格式/大小校验。</p>
             </div>
             <span className="badge badge-gray">受控文件</span>
           </div>
