@@ -1,6 +1,8 @@
 const api = require('../../utils/api')
 const cloud = require('../../utils/cloud')
 
+const QUALIFICATION_DRAFT_KEY = 'lumina.merchant.qualification.draft.v1'
+
 Page({
   data: {
     saving: false,
@@ -27,17 +29,23 @@ Page({
       .qualification()
       .then((merchant) => {
         const licenseImage = merchant.licenseImage && merchant.licenseImage !== 'business-license' ? merchant.licenseImage : ''
-        this.setData({
-          form: {
-            shopName: merchant.shopName || merchant.brand || '',
-            legalPerson: merchant.legalPerson || merchant.contactName || '',
-            licenseNo: merchant.licenseNo || '',
-            contactPhone: merchant.contactPhone || '',
-            address: merchant.address || '',
-            licenseImage,
-          },
-          loaded: true,
-        })
+        const serverForm = {
+          shopName: merchant.shopName || merchant.brand || '',
+          legalPerson: merchant.legalPerson || merchant.contactName || '',
+          licenseNo: merchant.licenseNo || '',
+          contactPhone: merchant.contactPhone || '',
+          address: merchant.address || '',
+          licenseImage,
+        }
+        let draft = null
+        try {
+          draft = wx.getStorageSync(QUALIFICATION_DRAFT_KEY) || null
+        } catch (e) {
+          draft = null
+        }
+        const form = draft ? Object.assign({}, serverForm, draft) : serverForm
+        this.setData({ form, loaded: true })
+        this.resolveLicenseImage(form.licenseImage)
         this.resolveLicenseImage(licenseImage)
       })
       .catch((e) => wx.showToast({ title: e.message || '加载失败', icon: 'none' }))
@@ -61,6 +69,7 @@ Page({
 
   chooseLicense() {
     if (this.data.uploading) return
+    this.persistDraft()
     const choose = wx.chooseMedia
       ? (opts) => wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], ...opts })
       : (opts) => wx.chooseImage({ count: 1, sourceType: ['album', 'camera'], ...opts })
@@ -82,7 +91,7 @@ Page({
           this.setData({
             'form.licenseImage': uploaded.fileID,
             licenseImageUrl: path,
-          })
+          }, () => this.persistDraft())
           wx.showToast({ title: '营业执照已上传', icon: 'success' })
         } catch (e) {
           wx.showToast({ title: e.message || '图片上传失败', icon: 'none' })
@@ -93,8 +102,16 @@ Page({
     })
   },
 
+  persistDraft() {
+    try {
+      wx.setStorageSync(QUALIFICATION_DRAFT_KEY, this.data.form)
+    } catch (e) {
+      /* ignore */
+    }
+  },
+
   onField(e) {
-    this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
+    this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value }, () => this.persistDraft())
   },
 
   async save() {
@@ -118,6 +135,7 @@ Page({
     }
     this.setData({ saving: true })
     try {
+      try { wx.removeStorageSync(QUALIFICATION_DRAFT_KEY) } catch (e) { /* ignore */ }
       await api.saveQualification({
         shopName: f.shopName.trim(),
         legalPerson: f.legalPerson.trim(),
