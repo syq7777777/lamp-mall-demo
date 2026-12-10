@@ -36,7 +36,7 @@ Page({
       '该手机号尚未注册': 'This phone number is not registered',
       '验证码错误': 'Incorrect verification code',
       '手机号格式不正确': 'Invalid phone number',
-      '密码至少 6 位': 'Password must be at least 6 characters',
+      '密码至少 8 位': 'Password must be at least 8 characters',
       '账号已被平台禁用，请联系客服': 'This account is disabled. Please contact customer service.',
       '该账号无权登录顾客端': 'This account cannot sign in to the customer app',
     }

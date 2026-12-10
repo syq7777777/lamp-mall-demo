@@ -40,14 +40,14 @@ export const AdminPermissions = () => {
   }
 
   const remove = async (user: User) => {
-    if (!window.confirm(`删除管理账号「${user.name}」？`)) return
-    try { await api.removeAdminAccount(user.id); toast('已删除', 'success'); setRefreshKey((n) => n + 1) } catch (e) { toast(errorMessage(e), 'error') }
+    if (!window.confirm(`硬删除管理账号「${user.name}」？删除后不可恢复。`)) return
+    try { await api.removeAdminAccount(user.id); toast('管理账号已硬删除', 'success'); setRefreshKey((n) => n + 1) } catch (e) { toast(errorMessage(e), 'error') }
   }
 
   const submitPassword = async () => {
     if (passwordBusy) return
     if (!oldPassword) { toast('请输入原密码', 'error'); return }
-    if (newPassword.length < 6) { toast('新密码至少 6 位', 'error'); return }
+    if (newPassword.length < 8) { toast('新密码至少 8 位', 'error'); return }
     if (newPassword !== confirmPassword) { toast('两次新密码不一致', 'error'); return }
     setPasswordBusy(true)
     try {
@@ -113,7 +113,7 @@ export const AdminPermissions = () => {
             <div className="field"><label>账号名</label><input className="input" value={newAccount.username} onChange={(e) => setNewAccount({ ...newAccount, username: e.target.value })} /></div>
             <div className="field"><label>手机号</label><input className="input" value={newAccount.phone} onChange={(e) => setNewAccount({ ...newAccount, phone: e.target.value })} /></div>
             <div className="field"><label>姓名</label><input className="input" value={newAccount.name} onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })} /></div>
-            <div className="field"><label>初始密码（至少 6 位）</label><input className="input" type="password" value={newAccount.password} onChange={(e) => setNewAccount({ ...newAccount, password: e.target.value })} /></div>
+            <div className="field"><label>初始密码（至少 8 位）</label><input className="input" type="password" value={newAccount.password} onChange={(e) => setNewAccount({ ...newAccount, password: e.target.value })} /></div>
             <div className="field"><label>职务</label><input className="input" value={newAccount.title} onChange={(e) => setNewAccount({ ...newAccount, title: e.target.value })} /></div>
             <div className="col" style={{ gap: 6 }}>
               {api.PLATFORM_MODULES.map((m) => (
@@ -139,7 +139,7 @@ export const AdminPermissions = () => {
         >
           <div className="col" style={{ gap: 10 }}>
             <div className="field"><label>原密码</label><input className="input" type="password" autoComplete="current-password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} /></div>
-            <div className="field"><label>新密码（至少 6 位）</label><input className="input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
+            <div className="field"><label>新密码（至少 8 位）</label><input className="input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
             <div className="field"><label>再次输入新密码</label><input className="input" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></div>
           </div>
         </Modal>

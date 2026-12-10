@@ -1889,24 +1889,56 @@ export async function deleteUserAccount(id: string): Promise<void> {
   if (!user) throw new ApiError('NOT_FOUND', '用户不存在')
   if (user.id === admin.id) throw new ApiError('INVALID_STATE', '不能删除当前登录账号')
   if (user.role === 'admin') throw new ApiError('INVALID_STATE', '管理员账号请使用管理员删除操作')
-  const before = user.status ?? 'active'
-  user.deleted = true
-  user.status = 'disabled'
+  const phoneCustomerId = `phone-${user.phone}`
+  const orderIds = db.orders
+    .filter((o) => o.customerId === user.id || o.customerId === phoneCustomerId)
+    .map((o) => o.id)
+  const addressIds = db.addresses.filter((a) => a.customerId === user.id).map((a) => a.id)
+  const reviewIds = db.reviews
+    .filter((r) => r.customerId === user.id || orderIds.indexOf(r.orderId) >= 0)
+    .map((r) => r.id)
   audit(db, admin, {
-    action: '删除账号',
+    action: '硬删除账号',
     targetType: 'user',
     targetId: user.id,
     targetLabel: `${user.name}（${user.phone}）`,
-    before: before === 'active' ? '正常' : '已禁用',
-    after: '已删除',
+    before: '正常',
+    after: `已物理删除，订单 ${orderIds.length}、评价 ${reviewIds.length}、地址 ${addressIds.length}`,
     note: '',
   })
+  db.users = db.users.filter((u) => u.id !== user.id)
+  if (orderIds.length) db.orders = db.orders.filter((o) => orderIds.indexOf(o.id) < 0)
+  if (reviewIds.length) db.reviews = db.reviews.filter((r) => reviewIds.indexOf(r.id) < 0)
+  if (addressIds.length) db.addresses = db.addresses.filter((a) => addressIds.indexOf(a.id) < 0)
   writeDB(db)
-  await fetch('/api/sync/push', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
-  }).catch(() => {})
+  await Promise.all([
+    fetch('/api/sync/push', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ collection: 'users', deletedIds: [user.id] }),
+    }).catch(() => {}),
+    orderIds.length
+      ? fetch('/api/sync/push', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ collection: 'orders', deletedIds: orderIds }),
+        }).catch(() => {})
+      : Promise.resolve(),
+    reviewIds.length
+      ? fetch('/api/sync/push', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ collection: 'reviews', deletedIds: reviewIds }),
+        }).catch(() => {})
+      : Promise.resolve(),
+    addressIds.length
+      ? fetch('/api/sync/push', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ collection: 'addresses', deletedIds: addressIds }),
+        }).catch(() => {})
+      : Promise.resolve(),
+  ])
 }
 
 export interface AdminReviewRow {
@@ -2078,7 +2110,7 @@ export async function createAdminAccount(input: {
   const me = requireAdmin()
   if (!/^1[3-9]\d{9}$/.test(input.phone)) throw new ApiError('VALIDATION_ERROR', '手机号格式不正确')
   if (!input.username.trim() || !input.name.trim()) throw new ApiError('VALIDATION_ERROR', '请填写账号名和姓名')
-  if (input.password.length < 6) throw new ApiError('VALIDATION_ERROR', '密码至少 6 位')
+  if (input.password.length < 8) throw new ApiError('VALIDATION_ERROR', '密码至少 8 位')
   if (!input.permissions.length) throw new ApiError('VALIDATION_ERROR', '至少选择一个权限模块')
   const db = readDB()
   if (db.users.some((u) => u.phone === input.phone)) throw new ApiError('INVALID_STATE', '手机号已被使用')
@@ -2114,7 +2146,7 @@ export async function changeOwnPassword(oldPassword: string, newPassword: string
   if ((me.password || demoPasswords[me.phone]) !== oldPassword) {
     throw new ApiError('INVALID_CREDENTIALS', '原密码不正确')
   }
-  if (newPassword.length < 6) throw new ApiError('VALIDATION_ERROR', '新密码至少 6 位')
+  if (newPassword.length < 8) throw new ApiError('VALIDATION_ERROR', '新密码至少 8 位')
   if (newPassword === oldPassword) throw new ApiError('VALIDATION_ERROR', '新密码不能与原密码相同')
   const db = readDB()
   const user = db.users.find((u) => u.id === me.id && u.role === 'admin')
@@ -2169,21 +2201,21 @@ export async function removeAdminAccount(id: string): Promise<void> {
   const db = readDB()
   const user = db.users.find((u) => u.id === id && u.role === 'admin')
   if (!user) throw new ApiError('NOT_FOUND', '管理账号不存在')
-  user.deleted = true
   audit(db, me, {
-    action: '删除管理账号',
+    action: '硬删除管理账号',
     targetType: 'user',
     targetId: user.id,
     targetLabel: `${user.name}（${user.phone}）`,
     before: '启用',
-    after: '已删除',
+    after: '已物理删除',
     note: '',
   })
+  db.users = db.users.filter((u) => u.id !== id)
   writeDB(db)
   await fetch('/api/sync/push', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
+    body: JSON.stringify({ collection: 'users', deletedIds: [id] }),
   }).catch(() => {})
 }
 

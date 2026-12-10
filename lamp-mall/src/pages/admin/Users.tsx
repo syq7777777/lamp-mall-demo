@@ -57,11 +57,12 @@ export const AdminUsers = ({ embedded = false, refreshToken = 0, onEditAdmin, on
   }
 
   const remove = async (u: User) => {
-    if (!window.confirm(`删除账号「${u.name}」？删除后不可恢复。`)) return
+    const detail = u.role === 'customer' ? '将同时删除该客户的订单、评价和地址' : '仅删除账号本身'
+    if (!window.confirm(`硬删除账号「${u.name}」？${detail}，删除后不可恢复。`)) return
     try {
       if (u.role === 'admin') await api.removeAdminAccount(u.id)
       else await api.deleteUserAccount(u.id)
-      toast('账号已删除', 'success')
+      toast('账号已硬删除', 'success')
       load()
     } catch (err) {
       toast(errorMessage(err), 'error')
