@@ -38,9 +38,18 @@
     </view>
 
     <view class="home-search">
-      <input class="home-search-input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" placeholder="搜索商品，查看全 SKU 区间价" />
-      <button class="home-image-btn" bindtap="goImageSearch">拍照</button>
+      <text class="home-search-icon">⌕</text>
+      <input class="home-search-input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" placeholder="搜商品，查全 SKU 区间价" />
       <button class="home-search-btn" bindtap="onSearch">搜索</button>
+    </view>
+
+    <view class="home-camera" bindtap="goImageSearch">
+      <view class="home-camera-icon">◉</view>
+      <view class="home-camera-copy">
+        <text class="home-camera-title">拍照搜同款</text>
+        <text class="home-camera-sub">选一张灯，找店里相似的商品</text>
+      </view>
+      <text class="home-camera-arrow">›</text>
     </view>
 
     <swiper class="home-swiper" wx:if="{{banners.length}}" autoplay interval="4000" circular indicator-dots>

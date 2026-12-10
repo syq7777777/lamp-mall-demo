@@ -255,10 +255,17 @@
 .rec-meta { margin-top: 8rpx; color: #999; font-size: 22rpx; }
 
 
-.home-search { display: flex; gap: 12rpx; margin: 20rpx 24rpx 0; }
-.home-search-input { flex: 1; height: 76rpx; padding: 0 22rpx; border-radius: 38rpx; background: #fff; font-size: 26rpx; }
-.home-search-btn { height: 76rpx; line-height: 76rpx; padding: 0 28rpx; border-radius: 38rpx; background: #c47c22; color: #fff; font-size: 26rpx; }
-.home-image-btn { height: 76rpx; line-height: 76rpx; padding: 0 22rpx; border-radius: 38rpx; background: #fff; color: #a96a1d; border: 1rpx solid #d9cdb9; font-size: 24rpx; }
+.home-search { display: flex; align-items: center; margin: 20rpx 24rpx 0; padding: 8rpx 8rpx 8rpx 24rpx; background: rgba(255, 255, 255, 0.95); border-radius: 999rpx; }
+.home-search-icon { font-size: 34rpx; color: #6d7280; margin-right: 10rpx; }
+.home-search-input { flex: 1; height: 66rpx; padding: 0; background: transparent; font-size: 26rpx; color: #17191f; }
+.home-search-btn { width: 128rpx; height: 58rpx; line-height: 58rpx; padding: 0; border-radius: 999rpx; background: #12141a; color: #ffe9c8; font-size: 23rpx; font-weight: 600; }
+.home-search-btn::after { border: none; }
+.home-camera { display: flex; align-items: center; margin: 12rpx 24rpx 0; padding: 16rpx 20rpx; border-radius: 20rpx; border: 1rpx solid #ebe0d0; background: #fff; }
+.home-camera-icon { width: 52rpx; height: 52rpx; border-radius: 14rpx; background: #fff3df; color: #c47c22; font-size: 24rpx; display: flex; align-items: center; justify-content: center; margin-right: 14rpx; flex: none; }
+.home-camera-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.home-camera-title { color: #26221d; font-size: 23rpx; font-weight: 600; }
+.home-camera-sub { color: #9a9186; font-size: 18rpx; margin-top: 2rpx; }
+.home-camera-arrow { color: #c9c0b5; font-size: 34rpx; }
 .home-swiper { height: 240rpx; margin: 20rpx 24rpx 0; border-radius: 18rpx; overflow: hidden; background: #f4f0e9; }
 .home-swiper-img { width: 100%; height: 100%; background: #f4f0e9; }
 .home-swiper-title { position: absolute; left: 18rpx; bottom: 14rpx; color: #fff; font-size: 24rpx; text-shadow: 0 2rpx 8rpx rgba(0,0,0,.5); }
