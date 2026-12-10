@@ -127,3 +127,6 @@
 
 .sku-image { width: 100%; height: 260rpx; border-radius: 14rpx; margin-bottom: 12rpx; background: #f4f1ea; }
 
+
+.gallery { background: #f4f0e9; }
+.gallery-img { background: #f4f0e9; }
