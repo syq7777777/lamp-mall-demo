@@ -14,7 +14,7 @@ const SPACES = ['客厅', '卧室', '餐厅', '书房', '玄关', '户外']
 const STYLES = ['现代简约', '轻奢', '中古', '北欧', '日式', '工业']
 const STATUSES = [
   { value: 'on_sale', label: '在售' },
-  { value: 'off_shelf', label: '已下架' },
+  { value: 'off_sale', label: '已下架' },
   { value: 'draft', label: '草稿' },
 ]
 
@@ -66,7 +66,8 @@ Page({
         const categoryIndex = Math.max(0, CATEGORIES.findIndex((x) => x.value === spu.categoryId))
         const spaceIndex = Math.max(0, SPACES.indexOf(spu.space))
         const styleIndex = Math.max(0, STYLES.indexOf(spu.style))
-        const statusIndex = Math.max(0, STATUSES.findIndex((x) => x.value === spu.status))
+        const normalizedStatus = spu.status === 'off_shelf' ? 'off_sale' : spu.status
+        const statusIndex = Math.max(0, STATUSES.findIndex((x) => x.value === normalizedStatus))
         this.setData({
           categoryIndex,
           spaceIndex,
@@ -81,7 +82,7 @@ Page({
             description: spu.description || '',
             imagesText: (spu.images || []).join('\n'),
             featuresText: (spu.features || []).join('\n'),
-            status: spu.status || 'on_sale',
+            status: normalizedStatus || 'on_sale',
           },
           skus: (spu.skus || []).map((sku, index) => ({
             key: index,

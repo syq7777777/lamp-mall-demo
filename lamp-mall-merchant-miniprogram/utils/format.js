@@ -55,6 +55,7 @@ const spuStatusMeta = {
   rejected: { label: '已驳回', tone: 'red' },
   on_sale: { label: '在售', tone: 'green' },
   off_sale: { label: '已下架', tone: 'gray' },
+  off_shelf: { label: '已下架', tone: 'gray' },
 }
 
 const offerStatusMeta = {
