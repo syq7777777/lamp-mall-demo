@@ -61,7 +61,9 @@ Page({
       wx.showToast({ title: '注册成功，请完善商家认证', icon: 'success' })
       setTimeout(() => wx.redirectTo({ url: '/pages/qualification-edit/qualification-edit' }), 600)
     } catch (e) {
-      wx.showToast({ title: e.message || '注册失败', icon: 'none' })
+      const raw = (e && e.message) || ''
+      const message = /验证码/.test(raw) && /不正确|过期|错误/.test(raw) ? '验证码错误' : (raw || '注册失败')
+      wx.showToast({ title: message, icon: 'none' })
     } finally {
       this.setData({ saving: false })
     }

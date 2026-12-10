@@ -116,7 +116,7 @@ async function login(phone, password) {
 
 async function register(phone, password, code) {
   await delay(120)
-  if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+  if (code !== '123456') throw new Error('验证码错误')
   if (!/^1[3-9]\d{9}$/.test(phone)) throw new Error('手机号格式不正确')
   if (password.length < 8) throw new Error('密码至少 8 位')
   const database = dbm.readDB()
@@ -130,7 +130,7 @@ async function register(phone, password, code) {
 
 async function resetPassword(phone, password, code) {
   await delay(120)
-  if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+  if (code !== '123456') throw new Error('验证码错误')
   const database = dbm.readDB()
   const user = database.users.find((u) => u.phone === phone && u.role === 'customer')
   if (!user) throw new Error('该手机号尚未注册')

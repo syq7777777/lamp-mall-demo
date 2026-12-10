@@ -144,14 +144,19 @@ async function sendAliyunSmsCode(phone) {
 async function checkAliyunSmsCode(phone, code) {
   const cfg = aliyunSmsConfig()
   if (!cfg.accessKeyId || !cfg.accessKeySecret) throw new Error('短信服务未配置')
-  const result = await aliyunRpc({
-    Action: 'CheckSmsVerifyCode',
-    PhoneNumber: phone,
-    VerifyCode: code,
-    CountryCode: '86',
-  })
-  const model = result.Model || {}
-  return model.VerifyResult === true || model.VerifyResult === 'true' || model.VerifyResult === 'PASS'
+  try {
+    const result = await aliyunRpc({
+      Action: 'CheckSmsVerifyCode',
+      PhoneNumber: phone,
+      VerifyCode: code,
+      CountryCode: '86',
+    })
+    const model = result.Model || {}
+    return model.VerifyResult === true || model.VerifyResult === 'true' || model.VerifyResult === 'PASS'
+  } catch (e) {
+    // 验证码错误/过期时阿里云会返回非 OK，不应误报成“短信发送失败”
+    return false
+  }
 }
 
 async function sendTencentSms(phone, code) {
@@ -223,10 +228,10 @@ async function verifyCustomerSmsCode(phone, code) {
   const aliyun = aliyunSmsConfig()
   if (aliyun.accessKeyId && aliyun.accessKeySecret) {
     const verified = await checkAliyunSmsCode(phone, code)
-    if (!verified) throw new Error('验证码不正确或已过期')
+    if (!verified) throw new Error('验证码错误')
     return
   }
-  if (code !== '123456') throw new Error('验证码不正确（演示验证码 123456）')
+  if (code !== '123456') throw new Error('验证码错误')
 }
 
 async function ensureSmsCollection() {
@@ -1276,7 +1281,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const aliyun = aliyunSmsConfig()
       if (aliyun.accessKeyId && aliyun.accessKeySecret) {
         const verified = await checkAliyunSmsCode(phone, code)
-        if (!verified) throw new Error('验证码不正确或已过期')
+        if (!verified) throw new Error('验证码错误')
       } else {
         let codeRecord = null
         try {
@@ -1286,7 +1291,7 @@ async function handle(action, payload, openid, customerPhone, token) {
           codeRecord = null
         }
         if (!codeRecord || codeRecord.code !== code || Number(codeRecord.expiresAt) < Date.now()) {
-          throw new Error('验证码不正确或已过期')
+          throw new Error('验证码错误')
         }
       }
       const merchants = await allDocs('merchants')
