@@ -10,16 +10,15 @@
         <input class="input" value="{{form.legalPerson}}" data-field="legalPerson" bindinput="onField" placeholder="法人姓名" placeholder-class="placeholder" />
       </view>
       <view class="field">
-        <text class="field-label">营业执照号</text>
-        <input class="input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="统一社会信用代码" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">营业执照图片</text>
-        <view class="license-upload" bindtap="chooseLicense">
-          <image wx:if="{{licenseImageUrl}}" class="license-img" src="{{licenseImageUrl}}" mode="aspectFit" />
-          <view wx:else class="license-placeholder">
-            <text class="license-plus">＋</text>
-            <text class="license-text">{{uploading ? '上传中…' : '点击上传营业执照'}}</text>
+        <text class="field-label">营业执照</text>
+        <view class="license-card">
+          <input class="input license-input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="统一社会信用代码" placeholder-class="placeholder" />
+          <view class="license-upload" bindtap="chooseLicense">
+            <image wx:if="{{licenseImageUrl}}" class="license-img" src="{{licenseImageUrl}}" mode="aspectFit" />
+            <view wx:else class="license-row">
+              <text class="license-plus">＋</text>
+              <text class="license-text">{{uploading ? '上传中…' : '上传营业执照图片'}}</text>
+            </view>
           </view>
         </view>
       </view>
