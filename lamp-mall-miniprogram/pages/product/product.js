@@ -10,6 +10,7 @@ const colorLabel = (temp, lang) => {
   const en = { '2700K': 'Warm 2700K', '3000K': 'Warm white 3000K', '3500K': 'Neutral 3500K', '4000K': 'Natural 4000K' }
   return (lang === 'en' ? en : zh)[key] || temp || (lang === 'en' ? 'Default' : '默认')
 }
+const colorValue = (spec) => String((spec && (spec.color || spec.colorTemp)) || '')
 const colorDot = (temp) => ({
   '2700K': '#ffb35c',
   '3000K': '#ffd08a',
@@ -86,11 +87,12 @@ Page({
       const colors = []
       const seenColors = {}
       skus.forEach((entry) => {
-        const temp = entry.sku && entry.sku.spec ? entry.sku.spec.colorTemp : ''
+        const spec = entry.sku && entry.sku.spec
+        const temp = colorValue(spec)
         const key = colorKey(temp)
         if (seenColors[key]) return
         seenColors[key] = true
-        colors.push({ key, temp, label: colorLabel(temp, this.data.lang), dot: colorDot(temp) })
+        colors.push({ key, temp, label: (spec && spec.color) || colorLabel(temp, this.data.lang), dot: colorDot(temp) })
       })
       const reviews = (data.reviews || []).map((r) =>
         Object.assign({}, r, {
@@ -201,7 +203,7 @@ Page({
   syncSku(index) {
     const sku = this.data.skus[index]
     if (!sku) return
-    const temp = sku.sku && sku.sku.spec ? sku.sku.spec.colorTemp : ''
+    const temp = colorValue(sku.sku && sku.sku.spec)
     const colorIndex = Math.max(0, this.data.colors.findIndex((item) => item.key === colorKey(temp)))
     this.setData({
       skuIndex: index,
@@ -214,7 +216,7 @@ Page({
   pickColor(e) {
     const color = this.data.colors[Number(e.currentTarget.dataset.index)]
     if (!color) return
-    const skuIndex = this.data.skus.findIndex((entry) => colorKey(entry.sku && entry.sku.spec ? entry.sku.spec.colorTemp : '') === color.key)
+    const skuIndex = this.data.skus.findIndex((entry) => colorKey(colorValue(entry.sku && entry.sku.spec)) === color.key)
     this.syncSku(skuIndex < 0 ? 0 : skuIndex)
   },
 

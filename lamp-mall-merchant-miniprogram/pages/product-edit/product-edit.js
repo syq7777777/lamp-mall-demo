@@ -19,7 +19,7 @@ const STATUSES = [
 ]
 
 function emptySku() {
-  return { key: Date.now() + Math.random(), id: '', label: '', power: '', colorTemp: '', size: '', material: '', image: '' }
+  return { key: Date.now() + Math.random(), id: '', label: '', power: '', color: '', colorTemp: '', size: '', material: '', image: '' }
 }
 
 Page({
@@ -88,6 +88,7 @@ Page({
             id: sku.id,
             label: sku.label || '',
             power: (sku.spec && sku.spec.power) || '',
+            color: (sku.spec && sku.spec.color) || '',
             colorTemp: (sku.spec && sku.spec.colorTemp) || '',
             size: (sku.spec && sku.spec.size) || '',
             material: (sku.spec && sku.spec.material) || '',
@@ -225,6 +226,7 @@ Page({
           label: sku.label,
           spec: {
             power: sku.power,
+            color: sku.color,
             colorTemp: sku.colorTemp,
             size: sku.size,
             material: sku.material,

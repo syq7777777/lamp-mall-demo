@@ -1597,6 +1597,7 @@ async function handle(action, payload, openid, customerPhone, token) {
           label: String(sku.label || '').trim() || '规格 ' + (index + 1),
           spec: {
             power: String((sku.spec && sku.spec.power) || '').trim(),
+            color: String((sku.spec && sku.spec.color) || '').trim(),
             colorTemp: String((sku.spec && sku.spec.colorTemp) || '').trim(),
             size: String((sku.spec && sku.spec.size) || '').trim(),
             material: String((sku.spec && sku.spec.material) || '').trim(),

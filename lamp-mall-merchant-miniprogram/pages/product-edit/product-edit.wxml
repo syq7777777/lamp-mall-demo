@@ -76,6 +76,10 @@
         <text class="field-label">规格名称</text>
         <input class="input" value="{{item.label}}" data-index="{{index}}" data-field="label" bindinput="onSkuField" placeholder="12W · 3000K · Ø40cm · 铝合金" placeholder-class="placeholder" />
       </view>
+      <view class="field">
+        <text class="field-label">颜色</text>
+        <input class="input" value="{{item.color}}" data-index="{{index}}" data-field="color" bindinput="onSkuField" placeholder="例如：黑色 / 暖光" placeholder-class="placeholder" />
+      </view>
       <view class="sku-grid">
         <view class="field half">
           <text class="field-label">功率</text>
