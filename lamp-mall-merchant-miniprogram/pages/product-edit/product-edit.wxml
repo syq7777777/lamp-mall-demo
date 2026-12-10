@@ -49,7 +49,7 @@
       </view>
       <view class="field">
         <text class="field-label">图片路径（每行一个）</text>
-        <textarea class="textarea" value="{{form.imagesText}}" data-field="imagesText" bindinput="onField" placeholder="/assets/products/pendant-cone.jpg" placeholder-class="placeholder" />
+        <textarea class="textarea" value="{{form.imagesText}}" data-field="imagesText" bindinput="onField" placeholder="上传后自动填入图片路径" placeholder-class="placeholder" />
         <button class="btn btn-ghost" bindtap="chooseImages">上传商品图片（最多 6 张）</button>
       </view>
       <view class="field">

@@ -41,7 +41,7 @@ Page({
       serviceWechatId: '',
       serviceQrImage: '',
       description: '',
-      imagesText: '/assets/products/pendant-cone.jpg',
+      imagesText: '',
       featuresText: '',
       status: 'on_sale',
     },
