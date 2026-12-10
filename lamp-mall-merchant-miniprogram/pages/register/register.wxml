@@ -10,7 +10,7 @@
         <text class="field-label">验证码</text>
         <view class="code-row">
           <input class="input code-input" type="number" maxlength="6" value="{{form.code}}" data-field="code" bindinput="onField" placeholder="6 位验证码" />
-          <button class="btn btn-ghost code-btn" loading="{{codeBusy}}" bindtap="sendCode">{{codeText}}</button>
+          <button class="btn btn-ghost code-btn" loading="{{codeBusy}}" disabled="{{codeCooldown}}" bindtap="sendCode">{{codeText}}</button>
         </view>
       </view>
       <view class="field"><text class="field-label">密码</text><input class="input" password value="{{form.password}}" data-field="password" bindinput="onField" placeholder="至少 8 位" /></view>

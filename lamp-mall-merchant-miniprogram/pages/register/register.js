@@ -4,6 +4,7 @@ Page({
   data: {
     saving: false,
     codeBusy: false,
+    codeCooldown: false,
     codeText: '获取验证码',
     form: { phone: '', code: '', password: '', password2: '' },
   },
@@ -13,7 +14,7 @@ Page({
   },
 
   async sendCode() {
-    if (this.data.codeBusy) return
+    if (this.data.codeBusy || this.data.codeCooldown) return
     const phone = this.data.form.phone.trim()
     if (!/^1[3-9]\d{9}$/.test(phone)) {
       wx.showToast({ title: '请先填写正确手机号', icon: 'none' })
@@ -24,18 +25,18 @@ Page({
       await api.sendSmsCode({ phone })
       wx.showToast({ title: '验证码已发送', icon: 'success' })
       let left = 60
-      this.setData({ codeText: left + 's 后重发' })
+      this.setData({ codeBusy: false, codeCooldown: true, codeText: left + 's 后重发' })
       const timer = setInterval(() => {
         left -= 1
         if (left <= 0) {
           clearInterval(timer)
-          this.setData({ codeBusy: false, codeText: '重新获取' })
+          this.setData({ codeBusy: false, codeCooldown: false, codeText: '重新获取' })
         } else {
           this.setData({ codeText: left + 's 后重发' })
         }
       }, 1000)
     } catch (e) {
-      this.setData({ codeBusy: false, codeText: '获取验证码' })
+      this.setData({ codeBusy: false, codeCooldown: false, codeText: '获取验证码' })
       wx.showToast({ title: e.message || '验证码发送失败', icon: 'none' })
     }
   },
