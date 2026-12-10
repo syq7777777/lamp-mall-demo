@@ -174,7 +174,6 @@ export const AdminMerchants = () => {
             <div>
               <strong>营业执照与品牌授权</strong>
             </div>
-            <span className="badge badge-gray">受控文件</span>
           </div>
 
           {active.licenseImage && active.licenseImage !== 'business-license' ? (
