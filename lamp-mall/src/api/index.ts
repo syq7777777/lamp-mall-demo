@@ -2113,7 +2113,16 @@ export async function createAdminAccount(input: {
   if (input.password.length < 8) throw new ApiError('VALIDATION_ERROR', '密码至少 8 位')
   if (!input.permissions.length) throw new ApiError('VALIDATION_ERROR', '至少选择一个权限模块')
   const db = readDB()
-  if (db.users.some((u) => u.phone === input.phone)) throw new ApiError('INVALID_STATE', '手机号已被使用')
+  const phoneOwner = db.users.find((u) => u.phone === input.phone)
+  if (phoneOwner && !phoneOwner.deleted) throw new ApiError('INVALID_STATE', '手机号已被使用')
+  if (phoneOwner && phoneOwner.deleted) {
+    db.users = db.users.filter((u) => u.id !== phoneOwner.id)
+    await fetch('/api/sync/push', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ collection: 'users', deletedIds: [phoneOwner.id] }),
+    }).catch(() => {})
+  }
   if (db.users.some((u) => u.username === input.username.trim())) throw new ApiError('INVALID_STATE', '账号名已存在')
   const user: User = {
     id: uid('u-adm'),
