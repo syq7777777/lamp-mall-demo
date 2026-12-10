@@ -3,8 +3,8 @@ const navTitle = require('../../utils/nav-title')
 const { featureFromPixels, compare } = require('../../utils/image-features')
 const { localizeTitle } = require('../../utils/content-i18n')
 
-const FRIEND_SEARCH_URL = 'https://okay-arizona-debut-cgi.trycloudflare.com/api/customer/search/image'
-const FRIEND_IMAGE_BASE = 'https://okay-arizona-debut-cgi.trycloudflare.com'
+const FRIEND_SEARCH_URL = 'https://defines-diagram-poll-richards.trycloudflare.com/api/friend-search'
+const FRIEND_IMAGE_BASE = 'https://defines-diagram-poll-richards.trycloudflare.com'
 
 Page({
   data: {
@@ -57,40 +57,48 @@ Page({
 
   searchWithFriend(path) {
     return new Promise((resolve, reject) => {
-      wx.uploadFile({
-        url: FRIEND_SEARCH_URL + '?top_k=5',
+      wx.getFileSystemManager().readFile({
         filePath: path,
-        name: 'file',
-        success: (res) => {
-          try {
-            const payload = JSON.parse(res.data || '{}')
-            if (payload.code !== 200 || !payload.data) throw new Error(payload.message || '搜图服务返回异常')
-            const hits = (payload.data.results || []).map((item, index) => {
-              const match = /^SPU(\d+)_/i.exec(String(item.assetId || ''))
-              const mappedId = match ? 'spu-f' + String(Number(match[1])).padStart(2, '0') : ''
-              return {
-                key: item.assetId || ('image-' + index),
-                spuId: mappedId,
-                title: item.title,
-                image: item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage,
-                score: item.score,
-                scoreText: Math.round(Number(item.score || 0) * 100) + '%',
-                reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
-                external: !mappedId,
-                skuCount: 0,
+        encoding: 'base64',
+        success: (file) => {
+          wx.request({
+            url: FRIEND_SEARCH_URL,
+            method: 'POST',
+            header: { 'content-type': 'application/json' },
+            data: { imageBase64: file.data || '' },
+            success: (res) => {
+              try {
+                const payload = res.data || {}
+                if (payload.code !== 200 || !payload.data) throw new Error(payload.message || '搜图服务返回异常')
+                const hits = (payload.data.results || []).map((item, index) => {
+                  const match = /^SPU(\d+)_/i.exec(String(item.assetId || ''))
+                  const mappedId = match ? 'spu-f' + String(Number(match[1])).padStart(2, '0') : ''
+                  return {
+                    key: item.assetId || ('image-' + index),
+                    spuId: mappedId,
+                    title: item.title,
+                    image: item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage,
+                    score: item.score,
+                    scoreText: Math.round(Number(item.score || 0) * 100) + '%',
+                    reason: this.data.lang === 'en' ? 'ResNet50 visual similarity' : 'ResNet50 视觉相似度',
+                    external: !mappedId,
+                    skuCount: 0,
+                  }
+                })
+                this.setData({ hits, stage: 'done' })
+                resolve(hits)
+              } catch (err) {
+                this.setData({ stage: 'idle', error: err.message || '搜图失败' })
+                reject(err)
               }
-            })
-            this.setData({ hits, stage: 'done' })
-            resolve(hits)
-          } catch (err) {
-            this.setData({ stage: 'idle', error: err.message || '搜图失败' })
-            reject(err)
-          }
+            },
+            fail: (err) => {
+              this.setData({ stage: 'idle', error: (err && err.errMsg) || '搜图服务不可用' })
+              reject(err)
+            },
+          })
         },
-        fail: (err) => {
-          this.setData({ stage: 'idle', error: (err && err.errMsg) || '搜图服务不可用' })
-          reject(err)
-        },
+        fail: (err) => reject(err),
       })
     })
   },

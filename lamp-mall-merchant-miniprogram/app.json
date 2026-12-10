@@ -3,6 +3,7 @@
     "pages/login/login",
     "pages/register/register",
     "pages/index/index",
+    "pages/image-search/image-search",
     "pages/catalog/catalog",
     "pages/notifications/notifications",
     "pages/reviews/reviews",

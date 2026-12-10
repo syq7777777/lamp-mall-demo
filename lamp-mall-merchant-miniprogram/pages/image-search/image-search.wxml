@@ -1,0 +1,44 @@
+<view class="page">
+  <view class="head">
+    <view class="head-title">拍照搜同款</view>
+    <view class="head-sub">从相册或相机选一张灯，找到你店里相近的商品</view>
+  </view>
+
+  <view class="upload-card" bindtap="chooseImage">
+    <image wx:if="{{preview}}" class="preview" src="{{preview}}" mode="aspectFit" />
+    <view wx:else class="upload-empty">
+      <view class="upload-icon">＋</view>
+      <view class="upload-text">选择图片</view>
+      <view class="upload-tip">支持相册和拍照</view>
+    </view>
+  </view>
+
+  <view class="stage" wx:if="{{stage === 'searching'}}">正在搜索你店里的商品…</view>
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+
+  <view class="result-head" wx:if="{{stage === 'done'}}">
+    <text class="result-title">匹配结果</text>
+    <text class="result-count">{{hits.length}} 件</text>
+  </view>
+
+  <view class="hits">
+    <view class="hit" wx:for="{{hits}}" wx:key="key" data-id="{{item.spuId}}" bindtap="goProduct">
+      <image class="hit-img" src="{{item.image}}" mode="aspectFit" />
+      <view class="hit-main">
+        <view class="hit-title">{{item.title}}</view>
+        <view class="hit-meta">
+          <text class="hit-price">¥{{item.minPriceText}}</text>
+          <text class="hit-score">相似 {{item.scoreText}}</text>
+        </view>
+      </view>
+      <view class="hit-arrow">›</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{stage === 'done' && !hits.length}}">
+    <view class="empty-title">没有找到你店里的同款</view>
+    <view class="empty-text">可以换一张更清晰的正面图再试，或去商品库手动找款</view>
+  </view>
+
+  <button class="btn btn-primary choose-again" wx:if="{{preview}}" bindtap="chooseImage">换一张图片</button>
+</view>

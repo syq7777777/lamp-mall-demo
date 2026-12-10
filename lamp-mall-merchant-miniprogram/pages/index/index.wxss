@@ -258,6 +258,7 @@
 .home-search { display: flex; gap: 12rpx; margin: 20rpx 24rpx 0; }
 .home-search-input { flex: 1; height: 76rpx; padding: 0 22rpx; border-radius: 38rpx; background: #fff; font-size: 26rpx; }
 .home-search-btn { height: 76rpx; line-height: 76rpx; padding: 0 28rpx; border-radius: 38rpx; background: #c47c22; color: #fff; font-size: 26rpx; }
+.home-image-btn { height: 76rpx; line-height: 76rpx; padding: 0 22rpx; border-radius: 38rpx; background: #fff; color: #a96a1d; border: 1rpx solid #d9cdb9; font-size: 24rpx; }
 .home-swiper { height: 240rpx; margin: 20rpx 24rpx 0; border-radius: 18rpx; overflow: hidden; background: #f4f0e9; }
 .home-swiper-img { width: 100%; height: 100%; background: #f4f0e9; }
 .home-swiper-title { position: absolute; left: 18rpx; bottom: 14rpx; color: #fff; font-size: 24rpx; text-shadow: 0 2rpx 8rpx rgba(0,0,0,.5); }

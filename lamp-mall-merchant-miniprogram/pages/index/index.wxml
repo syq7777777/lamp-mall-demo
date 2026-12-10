@@ -39,6 +39,7 @@
 
     <view class="home-search">
       <input class="home-search-input" value="{{keyword}}" bindinput="onKeyword" confirm-type="search" bindconfirm="onSearch" placeholder="搜索商品，查看全 SKU 区间价" />
+      <button class="home-image-btn" bindtap="goImageSearch">拍照</button>
       <button class="home-search-btn" bindtap="onSearch">搜索</button>
     </view>
 

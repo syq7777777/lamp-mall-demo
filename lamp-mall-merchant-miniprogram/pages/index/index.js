@@ -100,6 +100,10 @@ Page({
     wx.navigateTo({ url: '/pages/catalog/catalog?kw=' + encodeURIComponent(this.data.keyword || '') })
   },
 
+  goImageSearch() {
+    wx.navigateTo({ url: '/pages/image-search/image-search' })
+  },
+
   goCatalog() {
     wx.navigateTo({ url: '/pages/catalog/catalog' })
   },

@@ -139,6 +139,35 @@ ${imageSrc ? `<img class="img" src="${imageSrc}" alt="${esc(spu.title)}"/>` : ''
   }
 })
 
+server.get(/^\/media\//, async (req, res) => {
+  if (!SEARCH_API_BASE) return res.status(503).send('no media service')
+  try {
+    const upstream = await fetch(SEARCH_API_BASE + req.originalUrl)
+    if (!upstream.ok) return res.status(upstream.status).send('media not found')
+    const type = upstream.headers.get('content-type') || 'image/jpeg'
+    res.set('Content-Type', type)
+    res.set('Cache-Control', 'public, max-age=86400')
+    res.send(Buffer.from(await upstream.arrayBuffer()))
+  } catch (e) {
+    res.status(502).send('media proxy failed')
+  }
+})
+
+server.post('/api/friend-search', async (req, res) => {
+  if (!SEARCH_API_BASE) return res.status(503).json({ code: 503, message: '图搜服务未配置', data: null })
+  const base64 = String((req.body && req.body.imageBase64) || '').replace(/^data:[^,]+,/, '')
+  if (!base64) return res.status(400).json({ code: 400, message: '缺少图片', data: null })
+  try {
+    const form = new FormData()
+    form.append('file', new Blob([Buffer.from(base64, 'base64')], { type: 'image/jpeg' }), 'query.jpg')
+    const upstream = await fetch(SEARCH_API_BASE + '/api/customer/search/image?top_k=8', { method: 'POST', body: form })
+    const data = await upstream.json()
+    res.status(upstream.status).json(data)
+  } catch (e) {
+    res.status(502).json({ code: 502, message: e.message || '图搜服务不可用', data: null })
+  }
+})
+
 server.post('/api/upload', async (req, res) => {
   const dataUrl = String((req.body && req.body.dataUrl) || '')
   const match = /^data:image\/(png|jpeg|webp);base64,(.+)$/i.exec(dataUrl)
