@@ -56,13 +56,25 @@ export const AdminUsers = ({ embedded = false, refreshToken = 0, onEditAdmin, on
     }
   }
 
+  const remove = async (u: User) => {
+    if (!window.confirm(`删除账号「${u.name}」？删除后不可恢复。`)) return
+    try {
+      if (u.role === 'admin') await api.removeAdminAccount(u.id)
+      else await api.deleteUserAccount(u.id)
+      toast('账号已删除', 'success')
+      load()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    }
+  }
+
   return (
     <div className={embedded ? '' : 'admin-page'}>
       {!embedded ? (
         <header className="admin-head">
           <div>
             <h1>账号权限</h1>
-            <p>按角色管理平台账号；禁用/恢复账号会写入审计日志，不提供删除操作。</p>
+            <p>按角色管理平台账号；禁用/恢复、删除账号都会写入审计日志。</p>
           </div>
           <button className="btn btn-ghost" onClick={load}>
             <Icon name="refresh" size={16} /> 刷新
@@ -109,12 +121,15 @@ export const AdminUsers = ({ embedded = false, refreshToken = 0, onEditAdmin, on
                     {u.role === 'admin' ? (
                       <div className="row-actions">
                         <button className="btn btn-ghost btn-sm" onClick={() => onEditAdmin && onEditAdmin(u)}>编辑权限</button>
-                        <button className="btn btn-quiet btn-sm" onClick={() => onDeleteAdmin && onDeleteAdmin(u)}>删除</button>
+                        <button className="btn btn-quiet btn-sm" onClick={() => onDeleteAdmin && onDeleteAdmin(u)}>删除账号</button>
                       </div>
                     ) : (
-                      <button className="btn btn-quiet btn-sm" onClick={() => setActive(u)}>
-                        {(u.status ?? 'active') === 'active' ? '禁用账号' : '恢复账号'}
-                      </button>
+                      <div className="row-actions">
+                        <button className="btn btn-quiet btn-sm" onClick={() => setActive(u)}>
+                          {(u.status ?? 'active') === 'active' ? '禁用账号' : '恢复账号'}
+                        </button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => void remove(u)}>删除账号</button>
+                      </div>
                     )}
                   </td>
                 </tr>

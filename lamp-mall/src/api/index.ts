@@ -1855,6 +1855,7 @@ export async function listAdminUsers(): Promise<User[]> {
   const order: Record<User['role'], number> = { admin: 0, merchant: 1, customer: 2 }
   return readDB()
     .users.slice()
+    .filter((u) => !u.deleted)
     .sort((a, b) => order[a.role] - order[b.role] || a.phone.localeCompare(b.phone))
 }
 
@@ -1878,6 +1879,34 @@ export async function setUserStatus(id: string, status: 'active' | 'disabled', n
   })
   writeDB(db)
   return user
+}
+
+export async function deleteUserAccount(id: string): Promise<void> {
+  await latency()
+  const admin = requireAdmin()
+  const db = readDB()
+  const user = db.users.find((u) => u.id === id)
+  if (!user) throw new ApiError('NOT_FOUND', '用户不存在')
+  if (user.id === admin.id) throw new ApiError('INVALID_STATE', '不能删除当前登录账号')
+  if (user.role === 'admin') throw new ApiError('INVALID_STATE', '管理员账号请使用管理员删除操作')
+  const before = user.status ?? 'active'
+  user.deleted = true
+  user.status = 'disabled'
+  audit(db, admin, {
+    action: '删除账号',
+    targetType: 'user',
+    targetId: user.id,
+    targetLabel: `${user.name}（${user.phone}）`,
+    before: before === 'active' ? '正常' : '已禁用',
+    after: '已删除',
+    note: '',
+  })
+  writeDB(db)
+  await fetch('/api/sync/push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
+  }).catch(() => {})
 }
 
 export interface AdminReviewRow {
@@ -2151,6 +2180,11 @@ export async function removeAdminAccount(id: string): Promise<void> {
     note: '',
   })
   writeDB(db)
+  await fetch('/api/sync/push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
+  }).catch(() => {})
 }
 
 export interface BannerItem {
