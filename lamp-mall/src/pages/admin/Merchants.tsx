@@ -163,10 +163,6 @@ export const AdminMerchants = () => {
               <span className="tiny muted">统一社会信用代码</span>
               <strong className="mono">{active.licenseNo}</strong>
             </div>
-            <div className="span-2">
-              <span className="tiny muted">经营类目</span>
-              <strong>{active.categories.join(' / ')}</strong>
-            </div>
           </div>
 
           <div className="license-box">
