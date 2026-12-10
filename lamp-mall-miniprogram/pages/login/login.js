@@ -111,8 +111,7 @@ Page({
     this.setData({ busy: true, error: '' })
     try {
       const user = await api.register(this.data.phone.trim(), this.data.password, this.data.code.trim())
-      wx.showToast({ title: this.pick('注册成功', 'Registered'), icon: 'success' })
-      setTimeout(() => this.leave(), 500)
+      wx.redirectTo({ url: '/pages/profile-setup/profile-setup' })
       return user
     } catch (e) {
       this.setData({ busy: false, error: this.localizeError(e, '注册失败', 'Registration failed') })

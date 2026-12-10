@@ -1,0 +1,36 @@
+<view class="setup-page">
+  <view class="setup-hero">
+    <view class="hero-mark">灯</view>
+    <view class="hero-title">{{lang === 'en' ? 'Make it yours' : '完善你的资料'}}</view>
+    <view class="hero-sub">{{lang === 'en' ? 'Choose an avatar and a name before entering the mall.' : '设置头像和昵称，就可以开始逛灯了。'}}</view>
+  </view>
+
+  <view class="setup-card">
+    <button class="avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+      <image wx:if="{{avatarUrl}}" class="avatar-img" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="avatar-empty">
+        <text class="avatar-plus">＋</text>
+        <text class="avatar-tip">{{lang === 'en' ? 'Avatar' : '选择头像'}}</text>
+      </view>
+    </button>
+    <view class="avatar-note">{{lang === 'en' ? 'Tap the circle to choose from WeChat' : '点击圆形头像，从微信选择图片'}}</view>
+
+    <view class="field">
+      <text class="field-label">{{lang === 'en' ? 'Display name' : '昵称'}}</text>
+      <input
+        class="field-input"
+        type="nickname"
+        maxlength="16"
+        value="{{name}}"
+        placeholder="{{lang === 'en' ? '2–16 characters' : '2–16 个字'}}"
+        bindinput="onName"
+      />
+    </view>
+
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+
+    <button class="submit-btn" bindtap="submit" loading="{{busy}}" disabled="{{busy}}">
+      {{lang === 'en' ? 'Enter the mall' : '完成，进入商城'}}
+    </button>
+  </view>
+</view>
