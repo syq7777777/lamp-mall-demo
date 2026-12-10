@@ -14,9 +14,15 @@ Page({
     },
     licenseImageUrl: '',
     uploading: false,
+    loaded: false,
   },
 
   onShow() {
+    if (this.data.loaded) return
+    this.loadQualification()
+  },
+
+  loadQualification() {
     api
       .qualification()
       .then((merchant) => {
@@ -30,6 +36,7 @@ Page({
             address: merchant.address || '',
             licenseImage,
           },
+          loaded: true,
         })
         this.resolveLicenseImage(licenseImage)
       })
@@ -65,10 +72,13 @@ Page({
         this.setData({ uploading: true })
         try {
           const instance = await cloud.init()
-          const uploaded = await instance.uploadFile({
-            cloudPath: 'licenses/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg',
-            filePath: path,
-          })
+          const uploaded = await Promise.race([
+            instance.uploadFile({
+              cloudPath: 'licenses/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg',
+              filePath: path,
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('图片上传超时，请重试')), 30000)),
+          ])
           this.setData({
             'form.licenseImage': uploaded.fileID,
             licenseImageUrl: path,
