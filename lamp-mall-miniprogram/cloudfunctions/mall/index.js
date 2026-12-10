@@ -1351,9 +1351,28 @@ async function handle(action, payload, openid, customerPhone, token) {
       const merchant = merchants.find((m) => m.contactPhone === phone)
       if (!merchant) throw new Error('该手机号尚未注册商家')
       const userId = 'phone-' + phone
-      const user = unwrapDoc((await db.collection('users').doc(userId).get()).data)
-      if (!user || user.role !== 'merchant') throw new Error('商家账号不存在')
-      await db.collection('users').doc(userId).update({ data: { password } })
+      let user = null
+      try {
+        user = unwrapDoc((await db.collection('users').doc(userId).get()).data)
+      } catch (e) {
+        user = null
+      }
+      if (user && user.role !== 'merchant') throw new Error('商家账号不存在')
+      if (!user) {
+        await db.collection('users').doc(userId).set({
+          data: {
+            id: userId,
+            name: '商家' + phone.slice(-4),
+            phone,
+            role: 'merchant',
+            merchantId: merchant.id,
+            password,
+            createdAt: nowIso(),
+          },
+        })
+      } else {
+        await db.collection('users').doc(userId).update({ data: { password } })
+      }
       return { ok: true }
     }
     case 'merchantLogin': {
@@ -1748,6 +1767,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const legalPerson = String(input.legalPerson || input.contactName || merchant.legalPerson || merchant.contactName || '').trim()
       const contactPhone = String(input.contactPhone || merchant.contactPhone || '').trim()
       if (!shopName || !legalPerson || !contactPhone) throw new Error('请填写店铺名称、法人和联系电话')
+      const at = nowIso()
       const data = {
         brand: shopName,
         shopName,
@@ -1758,7 +1778,17 @@ async function handle(action, payload, openid, customerPhone, token) {
         legalPerson,
         address: String(input.address || '').trim(),
         categories: Array.isArray(input.categories) ? input.categories : merchant.categories || [],
-        updatedAt: nowIso(),
+        status: 'pending',
+        submittedAt: at,
+        reviewedAt: null,
+        reviewNote: null,
+        history: (merchant.history || []).concat({
+          at,
+          action: 'submit',
+          operator: '商家 · ' + legalPerson,
+          note: merchant.status === 'rejected' ? '资质被驳回后修改并重新提交' : '修改资质后重新提交审核',
+        }),
+        updatedAt: at,
       }
       await db.collection('merchants').doc(merchant.id).update({ data })
       return Object.assign({}, merchant, data)
