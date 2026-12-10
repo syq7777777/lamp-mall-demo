@@ -345,10 +345,28 @@ Page({
             canvas,
             success: (file) => {
               wx.hideLoading()
+              const savePoster = () => {
+                wx.saveImageToPhotosAlbum({
+                  filePath: file.tempFilePath,
+                  success: () => wx.showToast({ title: this.data.lang === 'en' ? 'Saved to album' : '已保存到相册，可从相册分享', icon: 'none' }),
+                  fail: () => wx.previewImage({ urls: [file.tempFilePath] }),
+                })
+              }
               if (wx.showShareImageMenu) {
-                wx.showShareImageMenu({ path: file.tempFilePath })
+                wx.showShareImageMenu({
+                  path: file.tempFilePath,
+                  fail: () => {
+                    if (wx.shareFileMessage) {
+                      wx.shareFileMessage({ filePath: file.tempFilePath, fileName: 'lamp-poster.jpg', fail: savePoster })
+                    } else {
+                      savePoster()
+                    }
+                  },
+                })
+              } else if (wx.shareFileMessage) {
+                wx.shareFileMessage({ filePath: file.tempFilePath, fileName: 'lamp-poster.jpg', fail: savePoster })
               } else {
-                wx.previewImage({ urls: [file.tempFilePath] })
+                savePoster()
               }
             },
             fail: () => {
