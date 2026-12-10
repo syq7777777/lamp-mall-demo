@@ -592,6 +592,7 @@ module.exports = {
   getCategories,
   search,
   getProduct,
+  productCode: async () => null,
   getCheckoutInfo,
   createOrder,
   listOrders,

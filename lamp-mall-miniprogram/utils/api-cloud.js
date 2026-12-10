@@ -174,6 +174,16 @@ async function getProduct(id) {
   return call('product', { id })
 }
 
+async function productCode(id) {
+  let envVersion = 'trial'
+  try {
+    const info = wx.getAccountInfoSync()
+    envVersion = info.miniProgram.envVersion || 'trial'
+  } catch (e) {}
+  const res = await call('productCode', { id, envVersion })
+  return res && res.data ? res.data : res
+}
+
 async function getCheckoutInfo(offerId) {
   return call('checkout', { offerId })
 }
@@ -260,6 +270,7 @@ module.exports = {
   getCategories,
   search,
   getProduct,
+  productCode,
   getCheckoutInfo,
   createOrder,
   listOrders,

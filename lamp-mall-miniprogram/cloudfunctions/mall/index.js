@@ -1175,6 +1175,27 @@ async function handle(action, payload, openid, customerPhone, token) {
       await db.collection('addresses').doc(payload.id).remove()
       return { ok: true }
     }
+    case 'productCode': {
+      const id = String(payload.id || '')
+      if (!/^[a-zA-Z0-9-]+$/.test(id)) throw new Error('商品参数错误')
+      const envVersion = ['release', 'trial', 'develop'].indexOf(payload.envVersion) >= 0 ? payload.envVersion : 'trial'
+      const code = await cloud.openapi.wxacode.getUnlimited({
+        scene: 'id=' + id,
+        page: 'pages/product/product',
+        checkPath: false,
+        envVersion,
+        width: 320,
+      })
+      if (!code || !code.buffer) throw new Error('小程序码生成失败')
+      const uploaded = await cloud.uploadFile({
+        cloudPath: 'product-codes/' + id + '-' + envVersion + '.png',
+        fileContent: code.buffer,
+      })
+      const urls = await cloud.getTempFileURL({ fileList: [uploaded.fileID] })
+      const url = urls && urls.fileList && urls.fileList[0] && urls.fileList[0].tempFileURL
+      if (!url) throw new Error('小程序码地址获取失败')
+      return { ok: true, data: { fileID: uploaded.fileID, url } }
+    }
     case 'imageSearch': {
       let imageBuffer = null
       if (payload.imageBase64) {

@@ -38,7 +38,13 @@ Page({
   },
 
   onLoad(options) {
-    this.setData({ id: options.id || '', lang: wx.getStorageSync('lumina.lang') || 'zh' })
+    let id = options.id || ''
+    if (!id && options.scene) {
+      const scene = decodeURIComponent(options.scene)
+      const matched = /(?:^|&)id=([^&]+)/.exec(scene)
+      id = matched ? matched[1] : scene
+    }
+    this.setData({ id, lang: wx.getStorageSync('lumina.lang') || 'zh' })
     if (wx.hideShareMenu) wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] })
     this.load()
   },
@@ -312,9 +318,10 @@ Page({
     }
   },
 
-  makePoster() {
+  async makePoster() {
     const product = this.data.product
     if (!product) return
+    const qrUrl = '/assets/friend-products/qr/' + product.id + '.png'
     wx.showLoading({ title: this.data.lang === 'en' ? 'Generating…' : '生成中…' })
     wx.createSelectorQuery()
       .select('#posterCanvas')
@@ -333,7 +340,7 @@ Page({
         ctx.fillStyle = '#faf8f4'
         ctx.fillRect(0, 0, W, H)
         const img = canvas.createImage()
-        img.onload = () => {
+        img.onload = async () => {
           const iw = img.width || 1
           const ih = img.height || 1
           const scale = Math.min(560 / iw, 520 / ih)
@@ -348,17 +355,33 @@ Page({
           const lines = []
           let line = ''
           for (const ch of title) {
-            if (ctx.measureText(line + ch).width > 520) { lines.push(line); line = ch } else line += ch
+            if (ctx.measureText(line + ch).width > (qrUrl ? 350 : 520)) { lines.push(line); line = ch } else line += ch
             if (lines.length >= 2) break
           }
           if (line && lines.length < 2) lines.push(line)
-          lines.forEach((text, i) => ctx.fillText(text, 32, 640 + i * 44))
+          lines.forEach((text, i) => ctx.fillText(text, 32, 610 + i * 42))
           ctx.fillStyle = '#c47c22'
           ctx.font = 'bold 44px sans-serif'
-          ctx.fillText('¥' + (this.data.platformPriceText || this.data.skus[this.data.skuIndex].minPriceText || ''), 32, 748)
+          ctx.fillText('¥' + (this.data.platformPriceText || this.data.skus[this.data.skuIndex].minPriceText || ''), 32, 710)
           ctx.fillStyle = '#8f8478'
           ctx.font = '22px sans-serif'
-          ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 780)
+          ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 775)
+          if (qrUrl) {
+            await new Promise((resolve) => {
+              const qr = canvas.createImage()
+              qr.onload = () => {
+                ctx.fillStyle = '#ffffff'
+                ctx.fillRect(405, 575, 170, 190)
+                ctx.drawImage(qr, 415, 585, 150, 150)
+                ctx.fillStyle = '#8f8478'
+                ctx.font = '18px sans-serif'
+                ctx.fillText(this.data.lang === 'en' ? 'Scan to view' : '扫码看商品', 425, 755)
+                resolve()
+              }
+              qr.onerror = resolve
+              qr.src = qrUrl
+            })
+          }
           wx.canvasToTempFilePath({
             canvas,
             canvasId: 'posterCanvas',

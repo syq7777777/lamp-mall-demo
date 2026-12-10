@@ -111,8 +111,8 @@
   </view>
 </view>
 
-<view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Loading lamp…' : '正在取灯…'}}</view>
-<view class="empty" wx:if="{{!loading && !product}}">
+<canvas type="2d" id="posterCanvas" class="poster-canvas"></canvas>
+<view class="loading" wx:if="{{loading}}">{{lang === 'en' ? 'Loading lamp…' : '正在取灯…'}}</view><view class="empty" wx:if="{{!loading && !product}}">
   <view class="empty-title">{{soldOut ? (lang === 'en' ? 'No valid quote for this lamp yet' : '这盏灯暂时没有有效报价') : (lang === 'en' ? 'Product not found or off shelf' : '商品不存在或已下架')}}</view>
   <button class="btn btn-primary" bindtap="goImage">{{lang === 'en' ? 'Search by image' : '以图找相似款'}}</button>
 </view>

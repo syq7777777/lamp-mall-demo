@@ -2,6 +2,9 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import tcb from '@cloudbase/node-sdk'
+import fs from 'node:fs'
+import path from 'node:path'
+import qrcode from 'qrcode'
 
 const PORT = Number(process.env.PORT || 8000)
 const ENV_ID = process.env.CLOUDBASE_ENV || 'cloud1-d2gcyqijw756569b5'
@@ -72,6 +75,67 @@ server.get('/api/health', async (_req, res) => {
     res.json({ code: 200, message: 'ok', data: { env: ENV_ID, db: true, searchApi: Boolean(SEARCH_API_BASE) } })
   } catch (e) {
     res.status(503).json({ code: 503, message: e.message || '数据库不可用', data: null })
+  }
+})
+
+server.get('/api/qr', async (req, res) => {
+  const text = String(req.query.text || '')
+  if (!text || text.length > 900) return res.status(400).send('bad text')
+  try {
+    const buffer = await qrcode.toBuffer(text, { width: 420, margin: 1, errorCorrectionLevel: 'M' })
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=3600')
+    res.send(buffer)
+  } catch (e) {
+    res.status(500).send('qr failed')
+  }
+})
+
+server.get('/p/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '')
+    const spus = await allDocs('spus')
+    const spu = spus.find((s) => s.id === id)
+    if (!spu) return res.status(404).send('商品不存在')
+    const offers = (await allDocs('offers')).filter((o) => o.spuId === id && o.status === 'active')
+    const merchant = (await allDocs('merchants')).find((m) => m.id === spu.merchantId)
+    const minPrice = offers.length ? Math.min(...offers.map((o) => Number(o.price) || 0)) : Number(spu.initialPrice) || 0
+    const imagePath = (spu.images && spu.images[0]) || ''
+    let imageSrc = ''
+    if (imagePath) {
+      const candidates = [
+        path.resolve(process.cwd(), '..', 'lamp-mall-miniprogram', imagePath.replace(/^\//, '')),
+        path.resolve(process.cwd(), '..', 'lamp-mall', 'public', imagePath.replace(/^\//, '')),
+      ]
+      const file = candidates.find((p) => fs.existsSync(p))
+      if (file) {
+        const ext = path.extname(file).slice(1).toLowerCase()
+        const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'png' ? 'image/png' : 'image/jpeg'
+        imageSrc = `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`
+      }
+    }
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const features = (spu.features || []).map((f) => `<li>${esc(f)}</li>`).join('')
+    res.set('Content-Type', 'text/html; charset=utf-8')
+    res.send(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>${esc(spu.title)} · 灯具商城</title><style>
+body{margin:0;background:#f4f0e9;color:#17191f;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.card{max-width:680px;margin:0 auto;background:#fff;min-height:100vh}
+.img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#f4f0e9;display:block}
+.body{padding:26px 24px 42px}.brand{color:#8f8478;font-size:13px;letter-spacing:2px}.title{font-size:30px;line-height:1.35;margin:10px 0 12px;font-weight:600}
+.price{color:#c47c22;font-size:40px;font-weight:700}.price small{font-size:18px}.desc{color:#5f5a52;font-size:16px;line-height:1.8;margin:20px 0}
+ul{padding-left:20px;color:#5f5a52;line-height:1.9}.foot{margin-top:28px;padding-top:18px;border-top:1px solid #eee;color:#8f8478;font-size:13px}
+</style></head><body><main class="card">
+${imageSrc ? `<img class="img" src="${imageSrc}" alt="${esc(spu.title)}"/>` : ''}
+<div class="body"><div class="brand">${esc(merchant ? merchant.brand : '灯具商城')}</div>
+<h1 class="title">${esc(spu.title)}</h1>
+<div class="price"><small>¥</small>${Number(minPrice).toFixed(2)}</div>
+<p class="desc">${esc(spu.description)}</p>
+<ul>${features}</ul>
+<div class="foot">灯具商城 · 品质灯具精选<br/>如需购买，请在微信小程序内打开本商品。</div>
+</div></main></body></html>`)
+  } catch (e) {
+    res.status(500).send('商品页加载失败')
   }
 })
 
