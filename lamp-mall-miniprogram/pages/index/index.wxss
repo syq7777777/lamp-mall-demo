@@ -109,7 +109,8 @@
 }
 
 .search-btn {
-  width: 140rpx;
+  width: 30%;
+  flex: 0 0 30%;
   height: 66rpx;
   line-height: 66rpx;
   padding: 0;
@@ -345,7 +346,7 @@
 .hero-title { margin-top: 10rpx; font-size: 44rpx; line-height: 1.2; }
 .hero-sub { margin-top: 10rpx; font-size: 21rpx; line-height: 1.5; }
 .search-bar { margin-top: 18rpx; padding: 6rpx 6rpx 6rpx 20rpx; }
-.search-btn { width: 128rpx; height: 58rpx; line-height: 58rpx; font-size: 23rpx; }
+.search-btn { width: 30%; flex: 0 0 30%; height: 58rpx; line-height: 58rpx; font-size: 23rpx; }
 .camera-entry { margin-top: 12rpx; padding: 12rpx 18rpx; }
 .camera-icon { width: 52rpx; height: 52rpx; border-radius: 14rpx; font-size: 24rpx; margin-right: 14rpx; }
 .camera-title { font-size: 23rpx; }
