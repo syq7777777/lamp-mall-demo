@@ -321,7 +321,6 @@ Page({
   async makePoster() {
     const product = this.data.product
     if (!product) return
-    const qrUrl = '/assets/friend-products/qr/' + product.id + '.png'
     wx.showLoading({ title: this.data.lang === 'en' ? 'Generating…' : '生成中…' })
     wx.createSelectorQuery()
       .select('#posterCanvas')
@@ -333,7 +332,7 @@ Page({
           return
         }
         const W = 600
-        const H = 800
+        const H = 860
         canvas.width = W
         canvas.height = H
         const ctx = canvas.getContext('2d')
@@ -355,7 +354,7 @@ Page({
           const lines = []
           let line = ''
           for (const ch of title) {
-            if (ctx.measureText(line + ch).width > (qrUrl ? 350 : 520)) { lines.push(line); line = ch } else line += ch
+            if (ctx.measureText(line + ch).width > 520) { lines.push(line); line = ch } else line += ch
             if (lines.length >= 2) break
           }
           if (line && lines.length < 2) lines.push(line)
@@ -366,22 +365,9 @@ Page({
           ctx.fillStyle = '#8f8478'
           ctx.font = '22px sans-serif'
           ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 775)
-          if (qrUrl) {
-            await new Promise((resolve) => {
-              const qr = canvas.createImage()
-              qr.onload = () => {
-                ctx.fillStyle = '#ffffff'
-                ctx.fillRect(405, 575, 170, 190)
-                ctx.drawImage(qr, 415, 585, 150, 150)
-                ctx.fillStyle = '#8f8478'
-                ctx.font = '18px sans-serif'
-                ctx.fillText(this.data.lang === 'en' ? 'Scan to view' : '扫码看商品', 425, 755)
-                resolve()
-              }
-              qr.onerror = resolve
-              qr.src = qrUrl
-            })
-          }
+          ctx.fillStyle = '#8f8478'
+          ctx.font = '20px sans-serif'
+          ctx.fillText(this.data.lang === 'en' ? 'Save this image and search in the LUMINA mini program' : '可保存图片后在灯具商城小程序中搜索', 32, 820)
           wx.canvasToTempFilePath({
             canvas,
             canvasId: 'posterCanvas',

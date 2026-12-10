@@ -382,4 +382,4 @@
 .gallery { background: #f4f0e9; }
 .gallery-img { background: #f4f0e9; }
 
-.poster-canvas { position: fixed; left: -2000rpx; top: 0; width: 600px; height: 800px; opacity: 0; pointer-events: none; }
+.poster-canvas { position: fixed; left: -2000rpx; top: 0; width: 600px; height: 860px; opacity: 0; pointer-events: none; }
