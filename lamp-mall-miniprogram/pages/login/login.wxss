@@ -208,3 +208,33 @@ page { background: #faf8f4; }
 .auth-pill::after { border: none; }
 .register-pill { color: #c47c22; border: 2rpx solid #d9cdb9; background: #fff; }
 .auth-switch { justify-content: center; margin-top: 18rpx; }
+
+/* Login page redesign */
+page { background: #f3ede3; }
+.login-page { display: block; min-height: 100vh; padding: 0 0 env(safe-area-inset-bottom); background: #f3ede3; }
+.login-hero { padding: 72rpx 48rpx 126rpx; background: radial-gradient(620rpx 400rpx at 88% 0%, rgba(255, 195, 105, 0.42), transparent 62%), linear-gradient(160deg, #24252c, #121318 70%); color: #fff; border-radius: 0 0 56rpx 56rpx; }
+.hero-brand { display: flex; align-items: center; gap: 16rpx; }
+.hero-badge { width: 64rpx; height: 64rpx; border-radius: 20rpx; background: linear-gradient(140deg, #ffd39a, #e8a33d); color: #2a1a05; font-size: 30rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.hero-brand-name { color: rgba(255, 255, 255, 0.7); font-size: 23rpx; letter-spacing: 2rpx; }
+.hero-title { margin-top: 38rpx; font-family: Georgia, "Songti SC", serif; font-size: 52rpx; line-height: 1.35; letter-spacing: 1rpx; }
+.hero-sub { margin-top: 14rpx; color: rgba(255, 255, 255, 0.56); font-size: 22rpx; line-height: 1.7; }
+.panel { position: relative; margin: -66rpx 26rpx 0; width: auto; min-height: calc(100vh - 310rpx); padding: 40rpx 38rpx 34rpx; border-radius: 36rpx; background: #fff; box-shadow: 0 24rpx 70rpx rgba(33, 24, 12, 0.12); display: flex; flex-direction: column; }
+.panel-head { margin-bottom: 26rpx; }
+.panel-title { display: block; margin: 0; text-align: left; font-family: Georgia, "Songti SC", serif; font-size: 42rpx; line-height: 1.3; color: #1c1b19; }
+.panel-sub { display: block; margin-top: 10rpx; color: #9a9186; font-size: 22rpx; line-height: 1.6; }
+.field { margin-top: 22rpx; }
+.field-label { display: block; margin-bottom: 10rpx; color: #8f8478; font-size: 22rpx; letter-spacing: 1rpx; }
+.panel .input { height: 96rpx; padding: 0 28rpx; border-radius: 20rpx; background: #f7f3ec; border: 1rpx solid #eee6da; font-size: 28rpx; }
+.error { margin-top: 16rpx; color: #b3462f; font-size: 22rpx; line-height: 1.5; }
+.hint { margin-top: 10rpx; color: #9a9186; font-size: 21rpx; }
+.auth-actions { margin-top: 42rpx; padding-top: 0; gap: 16rpx; }
+.auth-pill { width: 100%; height: 96rpx; line-height: 96rpx; margin: 0; padding: 0 30rpx; border-radius: 999rpx; font-size: 27rpx; font-weight: 600; letter-spacing: 1rpx; }
+.auth-pill::after { border: none; }
+.btn-primary.auth-pill { background: linear-gradient(135deg, #d99435, #b96b14); color: #fff; box-shadow: 0 14rpx 30rpx rgba(185, 107, 20, 0.22); }
+.wx-btn.auth-pill { background: #fff; border: 1rpx solid #e3d8c8; color: #2b2a27; }
+.register-pill { background: #fbf8f2; border: 1rpx solid #e9ddca; color: #a96a1d; }
+.auth-switch { display: flex; justify-content: center; margin-top: 18rpx; color: #9a9186; font-size: 22rpx; }
+.agreement { margin-top: 24rpx; color: #aaa196; font-size: 19rpx; line-height: 1.7; }
+.agreement-link { color: #b97822; }
+.code-row { display: flex; align-items: center; gap: 12rpx; }
+.code-btn { flex: 0 0 190rpx; margin-top: 0; height: 80rpx; line-height: 80rpx; padding: 0; border-radius: 16rpx; font-size: 23rpx; }

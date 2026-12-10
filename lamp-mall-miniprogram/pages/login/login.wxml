@@ -1,7 +1,18 @@
 <view class="login-page">
+  <view class="login-hero">
+    <view class="hero-brand">
+      <view class="hero-badge">灯</view>
+      <text class="hero-brand-name">LUMINA 灯具商城</text>
+    </view>
+    <view class="hero-title">让光，长成家的样子</view>
+    <view class="hero-sub">登录后查看专属报价、订单进度与收藏</view>
+  </view>
 
   <view class="panel">
-    <view class="panel-title">{{lang === 'en' ? (cloudMode ? 'WeChat sign in' : 'Customer sign in') : (cloudMode ? '微信登录' : '顾客登录')}}</view>
+    <view class="panel-head">
+      <text class="panel-title">{{mode === 'register' ? (lang === 'en' ? 'Create account' : '创建账号') : mode === 'forgot' ? (lang === 'en' ? 'Reset password' : '找回密码') : (lang === 'en' ? 'Welcome back' : '欢迎回来')}}</text>
+      <text class="panel-sub">{{mode === 'register' ? (lang === 'en' ? 'Sign up to compare quotes' : '注册后即可比较多家商户报价') : mode === 'forgot' ? (lang === 'en' ? 'Reset it with your phone' : '用手机号重新设置密码') : (lang === 'en' ? 'Sign in with phone or WeChat' : '手机号登录，或使用微信一键登录')}}</text>
+    </view>
 
 
     <view class="field">
