@@ -1,4 +1,5 @@
 const api = require('../../utils/api')
+const cloud = require('../../utils/cloud')
 
 Page({
   data: {
@@ -37,9 +38,10 @@ Page({
 
   async resolveLicenseImage(src) {
     if (!src) return
-    if (src.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+    if (src.indexOf('cloud://') === 0) {
       try {
-        const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+        const instance = await cloud.init()
+        const res = await instance.getTempFileURL({ fileList: [src] })
         const first = res.fileList && res.fileList[0]
         if (first && first.tempFileURL) this.setData({ licenseImageUrl: first.tempFileURL })
       } catch (e) {
@@ -62,8 +64,8 @@ Page({
         if (!path) return
         this.setData({ uploading: true })
         try {
-          if (!wx.cloud || !wx.cloud.uploadFile) throw new Error('云存储不可用')
-          const uploaded = await wx.cloud.uploadFile({
+          const instance = await cloud.init()
+          const uploaded = await instance.uploadFile({
             cloudPath: 'licenses/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg',
             filePath: path,
           })
