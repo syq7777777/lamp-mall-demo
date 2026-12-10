@@ -177,6 +177,23 @@ export const AdminMerchants = () => {
             <span className="badge badge-gray">受控文件</span>
           </div>
 
+          {active.licenseImage && active.licenseImage !== 'business-license' ? (
+            <a
+              className="license-image-wrap"
+              href={active.licenseImage.startsWith('cloud://') ? `/api/media?fileId=${encodeURIComponent(active.licenseImage)}` : active.licenseImage}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <img
+                className="license-image"
+                src={active.licenseImage.startsWith('cloud://') ? `/api/media?fileId=${encodeURIComponent(active.licenseImage)}` : active.licenseImage}
+                alt="营业执照"
+              />
+            </a>
+          ) : (
+            <div className="license-empty">商家尚未上传营业执照图片</div>
+          )}
+
           {active.history.length ? (
             <>
               <h4 className="review-subtitle">审核记录</h4>

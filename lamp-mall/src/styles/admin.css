@@ -340,3 +340,7 @@
 
 .admin-nav-item.disabled { opacity: .38; cursor: not-allowed; }
 
+
+.license-image-wrap { display: block; margin-top: 10px; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.license-image { display: block; width: 100%; max-height: 360px; object-fit: contain; }
+.license-empty { margin-top: 10px; padding: 18px 14px; border-radius: var(--r-md); background: var(--paper); color: var(--text-500); font-size: 12.5px; text-align: center; }

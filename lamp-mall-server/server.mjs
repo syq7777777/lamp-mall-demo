@@ -190,10 +190,13 @@ server.get('/api/media', async (req, res) => {
   const fileId = String(req.query.fileId || '')
   if (!fileId.startsWith('cloud://')) return res.status(400).send('invalid fileId')
   try {
-    const result = await app.getTempFileURL({ fileList: [fileId] })
-    const item = result.fileList && result.fileList[0]
-    if (!item || !item.tempFileURL) return res.status(404).send('not found')
-    res.redirect(item.tempFileURL)
+    const result = await app.downloadFile({ fileID: fileId })
+    const content = result && result.fileContent
+    if (!content) return res.status(404).send('not found')
+    const buffer = Buffer.isBuffer(content) ? content : Buffer.from(content)
+    res.set('Content-Type', 'image/jpeg')
+    res.set('Cache-Control', 'private, max-age=300')
+    res.send(buffer)
   } catch (e) {
     res.status(500).send(e.message || 'media unavailable')
   }

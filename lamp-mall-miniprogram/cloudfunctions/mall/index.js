@@ -1180,6 +1180,19 @@ async function handle(action, payload, openid, customerPhone, token) {
       await db.collection('addresses').doc(payload.id).remove()
       return { ok: true }
     }
+    case 'licenseImage': {
+      const fileID = String(payload.fileID || '')
+      if (fileID.indexOf('cloud://') !== 0) throw new Error('图片地址不正确')
+      const downloaded = await cloud.downloadFile({ fileID })
+      if (!downloaded || !downloaded.fileContent) throw new Error('图片读取失败')
+      return {
+        ok: true,
+        data: {
+          base64: downloaded.fileContent.toString('base64'),
+          mime: 'image/jpeg',
+        },
+      }
+    }
     case 'productCode': {
       const id = String(payload.id || '')
       if (!/^[a-zA-Z0-9-]+$/.test(id)) throw new Error('商品参数错误')
