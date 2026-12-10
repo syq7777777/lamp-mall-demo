@@ -6,6 +6,7 @@ import { Empty, Loading, Note, StatusBadge } from '../../components/ui'
 import { dateTime } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 import { ReviewModal } from './ReviewModal'
+import { bootstrapCloud } from '../../api/cloudSync'
 
 export const AdminMerchants = () => {
   const { toast } = useApp()
@@ -17,8 +18,9 @@ export const AdminMerchants = () => {
 
   const load = () => {
     setLoading(true)
-    api
-      .listAdminMerchants()
+    bootstrapCloud()
+      .catch(() => false)
+      .then(() => api.listAdminMerchants())
       .then(setRows)
       .catch((err) => toast(errorMessage(err), 'error'))
       .finally(() => setLoading(false))
