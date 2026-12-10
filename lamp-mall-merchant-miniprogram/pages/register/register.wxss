@@ -12,3 +12,6 @@
 .code-row { display: flex; align-items: center; gap: 12rpx; }
 .code-input { flex: 1; }
 .code-btn { flex: 0 0 190rpx; margin-top: 0; height: 80rpx; line-height: 80rpx; padding: 0; font-size: 24rpx; }
+
+.code-btn[disabled] { opacity: 1 !important; color: #8a6435 !important; background: #f5efe4 !important; border: 1rpx solid #e3d8c8 !important; }
+
