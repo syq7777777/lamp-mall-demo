@@ -9,13 +9,17 @@ Page({
       licenseNo: '',
       contactPhone: '',
       address: '',
+      licenseImage: '',
     },
+    licenseImageUrl: '',
+    uploading: false,
   },
 
   onShow() {
     api
       .qualification()
       .then((merchant) => {
+        const licenseImage = merchant.licenseImage && merchant.licenseImage !== 'business-license' ? merchant.licenseImage : ''
         this.setData({
           form: {
             shopName: merchant.shopName || merchant.brand || '',
@@ -23,10 +27,58 @@ Page({
             licenseNo: merchant.licenseNo || '',
             contactPhone: merchant.contactPhone || '',
             address: merchant.address || '',
+            licenseImage,
           },
         })
+        this.resolveLicenseImage(licenseImage)
       })
       .catch((e) => wx.showToast({ title: e.message || '加载失败', icon: 'none' }))
+  },
+
+  async resolveLicenseImage(src) {
+    if (!src) return
+    if (src.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
+      try {
+        const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+        const first = res.fileList && res.fileList[0]
+        if (first && first.tempFileURL) this.setData({ licenseImageUrl: first.tempFileURL })
+      } catch (e) {
+        /* ignore */
+      }
+      return
+    }
+    this.setData({ licenseImageUrl: src })
+  },
+
+  chooseLicense() {
+    if (this.data.uploading) return
+    const choose = wx.chooseMedia
+      ? (opts) => wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], ...opts })
+      : (opts) => wx.chooseImage({ count: 1, sourceType: ['album', 'camera'], ...opts })
+    choose({
+      success: async (res) => {
+        const file = wx.chooseMedia ? res.tempFiles && res.tempFiles[0] : null
+        const path = wx.chooseMedia ? (file && file.tempFilePath) : (res.tempFilePaths && res.tempFilePaths[0])
+        if (!path) return
+        this.setData({ uploading: true })
+        try {
+          if (!wx.cloud || !wx.cloud.uploadFile) throw new Error('云存储不可用')
+          const uploaded = await wx.cloud.uploadFile({
+            cloudPath: 'licenses/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg',
+            filePath: path,
+          })
+          this.setData({
+            'form.licenseImage': uploaded.fileID,
+            licenseImageUrl: path,
+          })
+          wx.showToast({ title: '营业执照已上传', icon: 'success' })
+        } catch (e) {
+          wx.showToast({ title: e.message || '图片上传失败', icon: 'none' })
+        } finally {
+          this.setData({ uploading: false })
+        }
+      },
+    })
   },
 
   onField(e) {
@@ -48,6 +100,10 @@ Page({
       wx.showToast({ title: '请填写营业执照号和地址', icon: 'none' })
       return
     }
+    if (!f.licenseImage) {
+      wx.showToast({ title: '请上传营业执照图片', icon: 'none' })
+      return
+    }
     this.setData({ saving: true })
     try {
       await api.saveQualification({
@@ -56,6 +112,7 @@ Page({
         licenseNo: f.licenseNo.trim(),
         contactPhone: f.contactPhone.trim(),
         address: f.address.trim(),
+        licenseImage: f.licenseImage,
         brand: f.shopName.trim(),
         contactName: f.legalPerson.trim(),
       })

@@ -14,6 +14,16 @@
         <input class="input" value="{{form.licenseNo}}" data-field="licenseNo" bindinput="onField" placeholder="统一社会信用代码" placeholder-class="placeholder" />
       </view>
       <view class="field">
+        <text class="field-label">营业执照图片</text>
+        <view class="license-upload" bindtap="chooseLicense">
+          <image wx:if="{{licenseImageUrl}}" class="license-img" src="{{licenseImageUrl}}" mode="aspectFit" />
+          <view wx:else class="license-placeholder">
+            <text class="license-plus">＋</text>
+            <text class="license-text">{{uploading ? '上传中…' : '点击上传营业执照'}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="field">
         <text class="field-label">联系电话</text>
         <input class="input" type="number" maxlength="11" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onField" placeholder="商家联系电话" placeholder-class="placeholder" />
       </view>
