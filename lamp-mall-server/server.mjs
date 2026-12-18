@@ -5,6 +5,11 @@ import tcb from '@cloudbase/node-sdk'
 import fs from 'node:fs'
 import path from 'node:path'
 import qrcode from 'qrcode'
+import { adminOrdersRouter } from './admin-orders.mjs'
+import { createImageSearch, createImageWorker } from './image-search.mjs'
+import workflow from '../lamp-mall-miniprogram/cloudfunctions/mall/order-workflow.js'
+
+const { readDocument, setDocument } = workflow
 
 const ENSEMBLE_MAP = JSON.parse(fs.readFileSync(new URL('./friend2-map.json', import.meta.url), 'utf8'))
 const PORT = Number(process.env.PORT || 8000)
@@ -30,6 +35,8 @@ if (!process.env.CLOUDBASE_APIKEY) {
 
 const app = tcb.init({ env: ENV_ID, accessKey: process.env.CLOUDBASE_APIKEY })
 const db = app.database()
+const searchImage = createImageSearch(SEARCH_API_BASE, ENSEMBLE_MAP)
+const pollImageJobs = createImageWorker(db, searchImage)
 
 const server = express()
 server.use(
@@ -39,11 +46,12 @@ server.use(
       if (/^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+):\d+$/.test(origin)) {
         return cb(null, true)
       }
-      cb(null, true)
+      cb(null, false)
     },
   }),
 )
 server.use(express.json({ limit: '30mb' }))
+server.use('/api/admin/orders', adminOrdersRouter(db, allDocs))
 
 async function allDocs(name) {
   const out = []
@@ -159,17 +167,8 @@ server.post('/api/friend-search', async (req, res) => {
   const base64 = String((req.body && req.body.imageBase64) || '').replace(/^data:[^,]+,/, '')
   if (!base64) return res.status(400).json({ code: 400, message: '缺少图片', data: null })
   try {
-    const form = new FormData()
-    form.append('file', new Blob([Buffer.from(base64, 'base64')], { type: 'image/jpeg' }), 'query.jpg')
-    const upstream = await fetch(SEARCH_API_BASE + '/api/customer/search/image?top_k=8', { method: 'POST', body: form })
-    const data = await upstream.json()
-    if (data && data.data && Array.isArray(data.data.results)) {
-      data.data.results = data.data.results.map((item) => {
-        const mapped = ENSEMBLE_MAP[item.assetId]
-        return mapped ? { ...item, spuId: mapped.spuId, mallImage: mapped.image } : item
-      })
-    }
-    res.status(upstream.status).json(data)
+    const data = await searchImage(base64)
+    res.json({ code: 200, message: 'ok', data })
   } catch (e) {
     res.status(502).json({ code: 502, message: e.message || '图搜服务不可用', data: null })
   }
@@ -450,6 +449,23 @@ async function getDoc(name, id) {
   }
 }
 
+const managedOrderId = /^ord-[a-f0-9]{32}$/
+
+async function mergeOffer(change, id) {
+  return db.runTransaction(async (tx) => {
+    const current = await readDocument(tx, 'offers', id)
+    const { doc, conflicts } = mergeDoc(change.base || null, current, change.doc)
+    if (!doc) return null
+    // An older browser snapshot must not overwrite stock reserved by the order service.
+    if (current?.openOrderCount || conflicts.includes('stock')) doc.stock = current.stock
+    if (current?.openOrderCount !== undefined) doc.openOrderCount = current.openOrderCount
+    else delete doc.openOrderCount
+    doc.id ||= id
+    await setDocument(tx, 'offers', id, doc)
+    return { id, conflicts }
+  })
+}
+
 server.post('/api/sync/push', async (req, res) => {
   const { collection, docs, changes, deletedIds } = req.body || {}
   if (!COLLECTIONS.includes(collection)) {
@@ -468,12 +484,30 @@ server.post('/api/sync/push', async (req, res) => {
     for (const id of Array.isArray(deletedIds) ? deletedIds : []) {
       const key = String(id || '')
       if (!key) continue
+      if (collection === 'auditLogs') continue
+      if (collection === 'orders' && managedOrderId.test(key)) continue
+      if (collection === 'offers') {
+        await db.runTransaction(async (tx) => {
+          const offer = await readDocument(tx, 'offers', key)
+          if (offer) await setDocument(tx, 'offers', key, { ...offer, status: 'expired', deletedAt: new Date().toISOString() })
+        })
+        continue
+      }
       await db.collection(collection).doc(key).remove().catch(() => {})
     }
     for (const change of list) {
       const doc = change.doc || {}
       const id = String(change.id || doc.id || doc._id || '')
       if (!id) continue
+      if (collection === 'orders' && (managedOrderId.test(id) || doc.stockManaged)) continue
+      if (collection === 'offers') {
+        const result = await mergeOffer(change, id)
+        if (result) {
+          count += 1
+          results.push(result)
+        }
+        continue
+      }
       const current = await getDoc(collection, id)
       const { doc: merged, conflicts } = mergeDoc(change.base || null, current, doc)
       if (!merged) continue
@@ -549,50 +583,11 @@ server.post('/api/customer/search/image', express.raw({ type: '*/*', limit: '12m
   }
 })
 
-let imagePolling = false
-async function pollImageJobs() {
-  if (imagePolling) return
-  imagePolling = true
-  try {
-    const res = await db.collection('image_jobs').where({ status: 'pending' }).orderBy('createdAt', 'asc').limit(3).get()
-    if ((res.data || []).length) console.log('[image-jobs] pending', res.data.length)
-    for (const job of res.data || []) {
-      const id = job._id || job.id
-      if (!id) continue
-      await db.collection('image_jobs').doc(id).update({ status: 'processing' })
-      try {
-        const response = await fetch(`http://127.0.0.1:${PORT}/api/friend-search`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ imageBase64: job.imageBase64 || '' }),
-        })
-        const payload = await response.json()
-        if (!response.ok || payload.code !== 200) throw new Error(payload.message || '图搜失败')
-        const data = payload.data || {}
-        await db.collection('image_jobs').doc(id).update({
-          status: 'done',
-          results: data.results || [],
-          hit: !!data.hit,
-          threshold: data.threshold || 0,
-          modelVersion: data.modelVersion || '',
-          imageBase64: '',
-          finishedAt: Date.now(),
-        })
-      } catch (e) {
-        await db.collection('image_jobs').doc(id).update({
-          status: 'error', message: (e && e.message) || '图搜失败', imageBase64: '', finishedAt: Date.now(),
-        })
-      }
-    }
-  } catch (e) {
-    console.error('[image-jobs] poll failed', e.message)
-  } finally {
-    imagePolling = false
-  }
-}
-
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`LampMall backend on http://0.0.0.0:${PORT}`)
-  setInterval(() => { pollImageJobs() }, 700)
-  pollImageJobs()
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`LampMall backend on http://127.0.0.1:${PORT}`)
+  const poll = () => { void pollImageJobs().catch((error) => console.error('[image-jobs] poll failed', error.message)) }
+  void Promise.all([ensureCollection('image_jobs'), ensureCollection('auditLogs')]).then(() => {
+    setInterval(poll, 700)
+    poll()
+  })
 })

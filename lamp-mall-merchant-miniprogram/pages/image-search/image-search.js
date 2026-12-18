@@ -1,6 +1,6 @@
 const api = require('../../utils/api')
 
-const FRIEND_SEARCH_URL = 'http://10.138.33.104:8000/api/friend-search'
+const REMOTE_TIMEOUT_MS = 18000
 const compressForSearch = (src) => new Promise((resolve) => {
   if (!wx.compressImage) return resolve(src)
   wx.compressImage({ src, quality: 55, compressedWidth: 320, success: (res) => resolve(res.tempFilePath || src), fail: () => resolve(src) })
@@ -48,39 +48,55 @@ Page({
   },
 
   async search(path) {
-    let imageBase64 = ''
-    const smallPath = await compressForSearch(path)
+    const request = this.searchRequest = {}
+    let timer
     try {
-      imageBase64 = await new Promise((resolve, reject) => {
-        wx.getFileSystemManager().readFile({
-          filePath: smallPath,
-          encoding: 'base64',
-          success: (res) => resolve(res.data || ''),
-          fail: reject,
-        })
-      })
-    } catch (e) {
-      this.setData({ stage: 'idle', error: '图片读取失败' })
-      return
-    }
-    try {
-      const job = await api.submitImageSearch(imageBase64)
-      const id = job && job.id
-      if (!id) throw new Error('图搜任务提交失败')
-      const started = Date.now()
-      while (Date.now() - started < 45000) {
-        await new Promise((resolve) => setTimeout(resolve, 700))
-        const result = await api.getImageSearchResult(id)
-        if (!result || result.status === 'pending' || result.status === 'processing') continue
-        if (result.status === 'error') throw new Error(result.message || '搜图失败')
-        if (result.status !== 'done') continue
-        this.applyResults(result.results || [])
-        return
+      const hits = await Promise.race([
+        this.searchCloud(path, request),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('图搜超时，请重试')), REMOTE_TIMEOUT_MS) }),
+      ])
+      if (this.searchRequest === request) this.applyResults(hits)
+    } catch (error) {
+      if (this.searchRequest === request) {
+        const message = error?.message || ''
+        const hint = error?.code !== 'CLOUD_FAIL' && /[\u4e00-\u9fff]/.test(message)
+          ? message
+          : '图搜服务暂不可用，请稍后重试或使用商品库'
+        this.setData({ stage: 'idle', error: hint })
       }
-      throw new Error('图搜超时，请重试')
-    } catch (e) {
-      this.setData({ stage: 'idle', error: e.message || '图搜服务不可用' })
+    } finally {
+      request.ended = true
+      clearTimeout(timer)
     }
+  },
+
+  async searchCloud(path, request) {
+    const smallPath = await compressForSearch(path)
+    const imageBase64 = await new Promise((resolve, reject) => {
+      wx.getFileSystemManager().readFile({
+        filePath: smallPath,
+        encoding: 'base64',
+        success: (res) => resolve(res.data || ''),
+        fail: () => reject(new Error('图片读取失败')),
+      })
+    })
+    if (this.searchRequest !== request || request.ended) return []
+    const job = await api.submitImageSearch(imageBase64)
+    const id = job && job.id
+    if (!id) throw new Error('图搜任务提交失败')
+    while (this.searchRequest === request && !request.ended) {
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      if (this.searchRequest !== request || request.ended) return []
+      const result = await api.getImageSearchResult(id)
+      if (!result || result.status === 'pending' || result.status === 'processing') continue
+      if (result.status === 'error') throw new Error(result.message || '搜图失败')
+      if (result.status === 'done') return result.hit === false ? [] : result.results || []
+    }
+    return []
+  },
+
+  onUnload() {
+    this.searchRequest = null
   },
 
   applyResults(results) {
@@ -93,11 +109,7 @@ Page({
       const mappedId = item.spuId && String(item.spuId).indexOf('spu-') === 0
         ? String(item.spuId)
         : (match ? 'spu-f' + String(Number(match[1])).padStart(2, '0') : '')
-      let product = mappedId ? byId[mappedId] : null
-      if (!product) {
-        const title = String(item.title || '')
-        product = products.find((p) => p.title && (title.indexOf(p.title) >= 0 || p.title.indexOf(title) >= 0))
-      }
+      const product = mappedId ? byId[mappedId] : null
       if (!product) return
       if (hits.some((h) => h.spuId === product.id)) return
       hits.push({
@@ -105,13 +117,13 @@ Page({
         spuId: product.id,
         title: product.title,
         image: product.image,
-        scoreText: Math.round(Number(item.score || 0) * 100) + '%',
+        scoreText: Number.isFinite(item.score) && item.score >= 0 && item.score <= 1 ? Math.round(item.score * 100) + '%' : '',
         status: product.status,
         minPriceText: product.minPriceText,
       })
     })
     if (!hits.length) {
-      this.setData({ stage: 'idle', error: '没有找到相似的在售灯具，请换一张图片试试' })
+      this.setData({ hits: [], stage: 'done', error: '' })
       return
     }
     this.setData({ hits, stage: 'done', error: '' })

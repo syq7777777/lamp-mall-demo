@@ -1,4 +1,5 @@
 import { DB_VERSION, readDB, saveDBLocal, setDBWriteListener, type DB } from './db'
+import type { AuditLog, Offer, Order } from '../types'
 
 const API_BASE = String((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '')
 const COLLECTIONS = [
@@ -54,7 +55,7 @@ function toDB(raw: Record<string, any>, local: DB): DB {
     categories: (raw.categories || []).map(withId),
     merchants: (raw.merchants || []).map(withId),
     spus: (raw.spus || []).map(withId),
-    offers: (raw.offers || []).map(withId),
+    offers: (raw.offers || []).map(toWebOffer),
     orders: (raw.orders || []).map(mapCustomer),
     reviews: (raw.reviews || []).map(mapCustomer),
     addresses: (raw.addresses || []).map(mapCustomer),
@@ -62,11 +63,21 @@ function toDB(raw: Record<string, any>, local: DB): DB {
   }
 }
 
+function toWebOffer(offer: Offer) {
+  const row = withId(offer)
+  return String(row.status) === 'pending_review' ? { ...row, status: 'pending' as const } : row
+}
+
 async function requestJSON(path: string, init?: RequestInit) {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
   try {
-    const res = await fetch(url(path), { ...init, signal: controller.signal })
+    let res: Response
+    try {
+      res = await fetch(url(path), { ...init, signal: controller.signal })
+    } catch {
+      throw new Error('云端操作暂未确认，请检查连接后重试')
+    }
     const body = await res.json().catch(() => null)
     if (!res.ok || !body || body.code !== 200) {
       throw new Error(body?.message || `HTTP ${res.status}`)
@@ -75,6 +86,73 @@ async function requestJSON(path: string, init?: RequestInit) {
   } finally {
     clearTimeout(timeout)
   }
+}
+
+const ORDER_SESSION = 'lumina.admin-order-session'
+
+export async function openOrderSession(phone: string, password: string) {
+  sessionStorage.removeItem(ORDER_SESSION)
+  const { data } = await requestJSON('/api/admin/orders/session', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password }),
+  })
+  sessionStorage.setItem(ORDER_SESSION, data.token)
+}
+
+export function closeOrderSession() {
+  const token = sessionStorage.getItem(ORDER_SESSION)
+  sessionStorage.removeItem(ORDER_SESSION)
+  if (token) void requestJSON('/api/admin/orders/session', {
+    method: 'DELETE', headers: { authorization: `Bearer ${token}` },
+  }).catch(() => {})
+}
+
+interface OrderResult {
+  order: Order
+  offer?: Offer | null
+  audit?: AuditLog
+}
+
+function rememberOrderResult(result: OrderResult) {
+  const upsert = <T extends { id: string }>(rows: T[], row: T) => [row, ...rows.filter((item) => item.id !== row.id)]
+  const update = (db: DB): DB => ({
+    ...db,
+    orders: upsert(db.orders, result.order),
+    offers: result.offer ? upsert(db.offers, result.offer) : db.offers,
+    auditLogs: result.audit ? upsert(db.auditLogs, result.audit) : db.auditLogs,
+  })
+  // Keep the base of already queued sync writes. Moving it forward with a
+  // server response would turn an older snapshot's stock into a local edit.
+  if (pending) pending = update(pending)
+  saveDBLocal(update(readDB()))
+}
+
+export async function submitCloudOrder(path: string, input: object): Promise<Order> {
+  const token = sessionStorage.getItem(ORDER_SESSION)
+  if (!token) throw new Error('云端订单会话不可用，请确认服务已启动后退出并重新登录管理端')
+  const { data } = await requestJSON(`/api/admin/orders${path}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+  })
+  try {
+    rememberOrderResult(data)
+  } catch (error) {
+    console.warn('[cloudSync] order committed, local cache update failed', error)
+  }
+  return data.order
+}
+
+export async function readCloudOrders(): Promise<Order[]> {
+  const token = sessionStorage.getItem(ORDER_SESSION)
+  if (!token) throw new Error('云端订单会话不可用')
+  const { data } = await requestJSON('/api/admin/orders', { headers: { authorization: `Bearer ${token}` } })
+  if (!Array.isArray(data)) throw new Error('云端订单数据格式异常')
+  return data.map(withId)
+}
+
+export async function readCloudOffers(): Promise<Offer[]> {
+  const { data } = await requestJSON('/api/sync/pull/offers')
+  if (!Array.isArray(data)) throw new Error('云端报价数据格式异常')
+  return data.map(toWebOffer)
 }
 
 async function pushCollection(name: string, changes: any[], deletedIds: string[] = []) {

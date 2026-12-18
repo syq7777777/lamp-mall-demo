@@ -3,8 +3,8 @@ const navTitle = require('../../utils/nav-title')
 const { featureFromPixels, compare } = require('../../utils/image-features')
 const { localizeTitle } = require('../../utils/content-i18n')
 
-const FRIEND_SEARCH_URL = 'http://10.138.33.104:8000/api/friend-search'
-const FRIEND_IMAGE_BASE = 'http://10.138.33.104:8000'
+const REMOTE_TIMEOUT_MS = 18000
+const config = require('../../config')
 const compressForSearch = (src) => new Promise((resolve) => {
   if (!wx.compressImage) return resolve(src)
   wx.compressImage({ src, quality: 55, compressedWidth: 320, success: (res) => resolve(res.tempFilePath || src), fail: () => resolve(src) })
@@ -16,6 +16,7 @@ Page({
     stage: 'idle',
     hits: [],
     error: '',
+    localMatch: false,
     lang: 'zh',
     samples: [
       { label: '锥形吊灯', labelEn: 'Cone pendant', path: '/assets/products/pendant-cone.jpg' },
@@ -45,16 +46,36 @@ Page({
     this.start(e.currentTarget.dataset.path)
   },
 
-  start(path) {
-    this.setData({ preview: path, stage: 'searching', hits: [], error: '' })
-    this.searchWithFriend(path).catch((err) => {
-      const message = (err && err.message) || (this.data.lang === 'en' ? 'Image search service is unavailable. Check the network and try again.' : '图搜服务不可用，请检查网络后重试')
+  async start(path) {
+    const request = this.searchRequest = {}
+    this.setData({ preview: path, stage: 'searching', hits: [], error: '', localMatch: false })
+    let timer
+    if (config.CLOUD_ENV) {
+      try {
+        const hits = await Promise.race([
+          this.searchCloud(path, request),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('图搜超时')), REMOTE_TIMEOUT_MS) }),
+        ])
+        if (this.searchRequest === request) this.showHits(hits, false)
+        return
+      } catch (error) {
+        request.cloudEnded = true
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    if (this.searchRequest !== request) return
+    try {
+      const hits = await this.searchLocal(await this.extract(path))
+      if (this.searchRequest === request) this.showHits(hits, true)
+    } catch (error) {
+      if (this.searchRequest !== request) return
+      const message = this.data.lang === 'en' ? 'Image search is unavailable. Try another photo or use text search.' : '图搜暂不可用，请换一张图片或使用文字搜索'
       this.setData({ stage: 'idle', error: message })
-      wx.showToast({ title: message, icon: 'none' })
-    })
+    }
   },
 
-  async searchWithFriend(path) {
+  async searchCloud(path, request) {
     const smallPath = await compressForSearch(path)
     const imageBase64 = await new Promise((resolve, reject) => {
       wx.getFileSystemManager().readFile({
@@ -64,28 +85,23 @@ Page({
         fail: (err) => reject(err),
       })
     })
+    if (this.searchRequest !== request || request.cloudEnded) return []
     const job = await api.submitImageSearch(imageBase64)
     const id = job && job.id
     if (!id) throw new Error('图搜任务提交失败')
-    const started = Date.now()
-    while (Date.now() - started < 45000) {
+    while (this.searchRequest === request && !request.cloudEnded) {
       await new Promise((resolve) => setTimeout(resolve, 700))
+      if (this.searchRequest !== request || request.cloudEnded) return []
       const result = await api.getImageSearchResult(id)
       if (!result) continue
       if (result.status === 'error') throw new Error(result.message || '搜图失败')
       if (result.status !== 'done') continue
-      const hits = await this.buildFriendHits(result.results || [])
-      if (!hits.length) {
-        this.setData({ stage: 'idle', error: this.data.lang === 'en' ? 'No similar on-sale lamps found. Try another photo.' : '没有找到相似的在售灯具，请换一张图片试试' })
-        return []
-      }
-      this.setData({ hits, stage: 'done', error: '' })
-      return hits
+      return result.hit === false ? [] : this.buildCloudHits(result.results || [])
     }
-    throw new Error('图搜超时，请重试')
+    return []
   },
 
-  async buildFriendHits(results) {
+  async buildCloudHits(results) {
     const candidates = results.map((item, index) => {
       const match = /^SPU(\d+)_/i.exec(String(item.assetId || ''))
       const mappedId = item.spuId && String(item.spuId).indexOf('spu-') === 0
@@ -95,14 +111,15 @@ Page({
         key: item.assetId || ('image-' + index),
         spuId: mappedId,
         score: item.score,
-        scoreText: Math.round(Number(item.score || 0) * 100) + '%',
-        image: item.mallImage || (item.mainImage && item.mainImage.indexOf('/') === 0 ? FRIEND_IMAGE_BASE + item.mainImage : item.mainImage),
+        scoreText: Number.isFinite(item.score) && item.score >= 0 && item.score <= 1 ? Math.round(item.score * 100) + '%' : '',
+        image: item.mallImage || (item.mainImage && /^https:\/\//.test(item.mainImage) ? item.mainImage : ''),
         title: item.title,
       }
     }).filter((item) => item.spuId)
     const hits = []
     for (const item of candidates) {
       if (hits.length >= 8) break
+      if (hits.some((hit) => hit.spuId === item.spuId)) continue
       let product = null
       let detail = null
       try {
@@ -111,7 +128,8 @@ Page({
       } catch (e) {
         product = null
       }
-      if (!product) continue
+      const skus = (detail && detail.skus) || []
+      if (!product || (product.status && product.status !== 'on_sale') || !skus.some((sku) => (sku.offers || []).length)) continue
       hits.push({
         key: item.key,
         spuId: item.spuId,
@@ -161,45 +179,34 @@ Page({
     navTitle.apply(wx.getStorageSync('lumina.lang') || 'zh')
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     if (lang === this.data.lang) return
-    this.setData({ lang }, () => {
-      if (this.lastQuery && this.data.stage === 'done') this.search(this.lastQuery)
-    })
+    this.setData({ lang })
   },
 
-  async search(query) {
-    this.lastQuery = query
-    try {
-      const candidates = await api.getImageCandidates()
-      const scored = (candidates || [])
-        .map((c) => {
-          const result = compare(query, c.feature)
-          return Object.assign({}, c, result)
-        })
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 5)
+  async searchLocal(query) {
+    const candidates = await api.getImageCandidates()
+    return (candidates || [])
+      .map((candidate) => Object.assign({}, candidate, compare(query, candidate.feature)))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+      .map((hit) => Object.assign({}, hit, {
+        key: hit.spuId,
+        title: localizeTitle(hit.title, this.data.lang),
+        reason: this.data.lang === 'en' ? 'Ranked by color and outline' : '按颜色与轮廓排序',
+      }))
+  },
 
-      const raw = scored.map((s) => s.score)
-      const min = Math.min.apply(null, raw)
-      const max = Math.max.apply(null, raw)
-      const hits = scored.map((h) => {
-        const score = max > min ? 0.45 + (0.55 * (h.score - min)) / (max - min) : 0.6
-        return Object.assign({}, h, {
-          score: score,
-          scoreText: Math.round(score * 100) + '%',
-          title: localizeTitle(h.title, this.data.lang),
-          reason: this.data.lang === 'en' ? 'Visual match by color and outline' : '按颜色与轮廓匹配的相似款',
-        })
-      })
-      this.setData({ hits, stage: 'done' })
-    } catch (e) {
-      const fallback = this.data.lang === 'en' ? 'Search failed. Please try again.' : '检索失败'
-      this.setData({ stage: 'idle', error: e.message || fallback })
-      wx.showToast({ title: e.message || fallback, icon: 'none' })
-    }
+  showHits(hits, localMatch) {
+    const error = hits.length ? '' : this.data.lang === 'en' ? 'No similar on-sale lamps found. Try another photo.' : '没有找到相似的在售灯具，请换一张图片试试'
+    this.setData({ hits, stage: hits.length ? 'done' : 'empty', error, localMatch })
   },
 
   reset() {
-    this.setData({ preview: '', stage: 'idle', hits: [], error: '' })
+    this.searchRequest = null
+    this.setData({ preview: '', stage: 'idle', hits: [], error: '', localMatch: false })
+  },
+
+  onUnload() {
+    this.searchRequest = null
   },
 
   goSearch() {

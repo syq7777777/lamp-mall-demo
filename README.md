@@ -18,11 +18,13 @@
 
 ## 本地运行
 
+先确认要运行的场景。只复现本地测试可直接运行 `npm --prefix lamp-mall-server test`，不需要云开发凭证。三端联调时，先配置明确授权的测试环境，再启动后端和管理端。
+
 ### 管理端
 
 ```bash
 cd lamp-mall
-npm install
+npm ci
 npm run dev
 ```
 
@@ -32,13 +34,15 @@ npm run dev
 
 ```bash
 cd lamp-mall-server
-npm install
+npm ci
 cp .env.example .env
-# 填写 CloudBase 环境 ID 与服务 API Key
+# 填写测试 CLOUDBASE_ENV、CLOUDBASE_APIKEY 和 SEARCH_API_BASE
 npm start
 ```
 
-默认端口 `8000`，提供 `/api/health`、`/api/sync/pull`、`/api/sync/push`、`/api/collect`。`.env` 不要提交。
+服务默认监听 `127.0.0.1:8000`，管理端通过 Vite 代理访问。`/api/health` 检查云数据库连接，`/api/customer/search/health` 显示是否配置检索服务。`.env` 不要提交。
+
+Windows PowerShell 中可用 `Copy-Item .env.example .env` 创建配置文件。`SEARCH_API_BASE` 填运行后端的电脑能访问的检索服务地址。两项服务在同一台电脑时可用本机地址和实际端口。使用组员电脑上的服务时，填当时可达的局域网 IP 和端口。
 
 ### 小程序
 
@@ -49,21 +53,26 @@ npm start
 
 ### 云函数部署
 
-云函数源码在 `lamp-mall-miniprogram/cloudfunctions/mall/`，需要用微信开发者工具或 CLI 部署到顾客端云环境：
+云函数源码在 `lamp-mall-miniprogram/cloudfunctions/`。在仓库根目录可以用 Python 3 从源码重建并核对本地部署包：
+
+```bash
+python lamp-mall-miniprogram/deploy/package-functions.py
+python lamp-mall-miniprogram/deploy/package-functions.py --check
+```
+
+`deploy/mall.zip` 和 `deploy/cloudbase_auth.zip` 包含各函数源码和依赖清单。部署 `mall` 时在微信开发者工具选择「上传并部署：云端安装依赖」，或从源码目录安装锁定依赖后使用以下 CLI：
 
 ```bash
 cd lamp-mall-miniprogram/cloudfunctions/mall
-npm install --omit=dev
+npm ci --omit=dev
 cd ../../..
 wechatide -c <clientName> cloud_fn_deploy \
   --appid wx2c749139b961f846 \
-  --env cloud1-d2gcyqijw756569b5 \
+  --env <测试环境ID> \
   --path ./lamp-mall-miniprogram/cloudfunctions/mall
 ```
 
-先本地安装 `wx-server-sdk` 再部署，避免云端出现 `Cannot find module 'wx-server-sdk'`。`node_modules` 不提交 GitHub。
-
-部署时开发者工具会弹确认，确认后新代码才生效。只改小程序页面不需要部署云函数；改 `cloudfunctions/mall/index.js` 必须重新部署。
+部署时开发者工具会弹确认，确认后新代码才生效。修改 `cloudfunctions/mall/` 下的入口或模块后，都需要重新打包和部署 `mall`。云数据库须有 `image_jobs` 和 `auditLogs` 集合。新环境由云函数初始化，旧环境可在 CloudBase 控制台核对集合是否齐全。
 
 ### 真机预览
 
@@ -80,13 +89,26 @@ wechatide -c <clientName> cloud_fn_deploy \
 
 ## 订单规则
 
+- 管理员登录后，建单页按商家、商品和 SKU 选择有效报价作为库存来源。最终成交单价由管理员填写。
+- 云端将订单、报价扣减和审计日志放进同一事务。界面收到云端确认后才提示成功；响应丢失时提交同一份表单会复用原提交编号。
 - 管理端代客建单后进入「待商家确认」，商家确认后才进入「待发货」。
 - 待确认超过 24 小时未处理，订单自动取消，库存释放。
 - 待发货超过 48 小时未发货，订单自动取消，库存释放。
 - 已发货超过 7 天顾客未确认收货，订单自动完成。
-- 已取消订单会从采购列表隐藏；旧订单不强制套用超时规则。
+- 已取消订单会从采购列表隐藏。新单取消或商家拒绝时释放一次库存，旧单沿用原履约规则。
 
 > 订单归属：管理端代客建单按手机号绑定 `phone-手机号`。顾客用「手机号登录」才能看到对应订单；仅微信 openid 登录且未绑定手机号时，不会自动关联手机号订单。
+
+## 以图搜图
+
+- 在 `lamp-mall-server/.env` 配置 `SEARCH_API_BASE` 为可稳定访问的检索服务。服务需提供 `POST /api/customer/search/image?top_k=8`，接收 multipart `file` 字段并返回 `{code: 200, data: {results, hit, threshold, modelVersion}}`。
+- 两个小程序将压缩图片交给 `mall` 云函数，Node 服务轮询 `image_jobs`、调用检索服务并写回结果。成功或失败后，任务记录清除原图数据。检索返回无匹配时显示无结果。
+- 云图搜失败或超时时，顾客端尝试用现有的颜色和轮廓特征匹配商城候选商品，并标记「本机颜色与轮廓匹配」。商家端提示重试，按商品 ID 匹配本店商品。
+- 本地测试可运行 `cd lamp-mall-server` 后的 `npm test`。测试使用模拟云库和检索服务。真机联调时用已知灯具图、无匹配图和停用检索服务分别验证结果、空状态和回退。
+
+## 验收材料
+
+订单演练实际使用管理端浏览器，顾客端和商家端通过页面脚本连接同一套模拟数据库。图搜演练运行了本机 ResNet18 实际推理，微信云 SDK 和数据库使用本地模拟。实际 CloudBase、外部检索服务与微信真机结果待验证。
 
 ## 演示账号
 
@@ -97,5 +119,4 @@ wechatide -c <clientName> cloud_fn_deploy \
 ## 注意
 
 - 顾客端不含在线支付；订单由管理端创建。
-- 图搜暂未接入外部模型服务，使用本地匹配逻辑。
 - 仓库不包含 `.env`、`node_modules`、`dist` 和云服务密钥。

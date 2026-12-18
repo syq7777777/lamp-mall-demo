@@ -28,7 +28,7 @@
         <view class="hit-title">{{item.title}}</view>
         <view class="hit-meta">
           <text class="hit-price">¥{{item.minPriceText}}</text>
-          <text class="hit-score">相似 {{item.scoreText}}</text>
+          <text class="hit-score" wx:if="{{item.scoreText}}">相似 {{item.scoreText}}</text>
         </view>
       </view>
       <view class="hit-arrow">›</view>

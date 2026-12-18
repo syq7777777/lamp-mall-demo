@@ -1,4 +1,5 @@
 import { readDB, readSession, resetDB, writeDB, writeSession, uid } from './db'
+import { closeOrderSession, openOrderSession, readCloudOffers, readCloudOrders, submitCloudOrder } from './cloudSync'
 import type { DB, SessionScope } from './db'
 import { demoPasswords } from '../data/seed'
 import { allProductCards, avgRating, isOfferSellable, productCardView, sellableSkus } from '../lib/catalog'
@@ -116,6 +117,10 @@ export async function login(phone: string, password: string): Promise<User> {
       sessionScope === 'merchant' ? '商家工作台' : sessionScope === 'admin' ? '平台管理端' : '顾客端'
     throw new ApiError('WRONG_APP', `该账号无权登录${scopeName}`)
   }
+  if (sessionScope === 'admin') {
+    // The local demo can still be opened offline, but it cannot place a cloud order.
+    await openOrderSession(phone, password).catch(() => {})
+  }
   writeSession(sessionScope, user.id)
   return user
 }
@@ -123,6 +128,7 @@ export async function login(phone: string, password: string): Promise<User> {
 export async function logout(): Promise<void> {
   await sleep(80)
   writeSession(sessionScope, null)
+  if (sessionScope === 'admin') closeOrderSession()
 }
 
 export function currentUser(): User | null {
@@ -479,7 +485,7 @@ const applyOrderTimeouts = (db: DB) => {
     changed = true
   }
   db.orders.forEach((order) => {
-    if (!order.timeoutEnabled || order.status === 'cancelled' || order.status === 'completed') return
+    if (order.stockManaged || !order.timeoutEnabled || order.status === 'cancelled' || order.status === 'completed') return
     if (order.status === 'pending_confirm' && ageMs(order.createdAt, now) > ORDER_TIMEOUTS.confirmMs) {
       cancel(order, '商家超时未确认，订单自动取消，库存已释放')
       return
@@ -1651,7 +1657,10 @@ export async function listAdminOrders(): Promise<Order[]> {
   const db = readDB()
   expireUnpaidOrders(db)
   applyOrderTimeouts(db)
-  return db.orders.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const cloud = await readCloudOrders().catch(() => null)
+  const orders = new Map(db.orders.map((order) => [order.id, order]))
+  for (const order of cloud || []) if (order.stockManaged || !orders.has(order.id)) orders.set(order.id, order)
+  return [...orders.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
 
 export async function adminCancelOrder(id: string, reason: string): Promise<Order> {
@@ -1662,6 +1671,9 @@ export async function adminCancelOrder(id: string, reason: string): Promise<Orde
   expireUnpaidOrders(db)
   applyOrderTimeouts(db)
   const order = db.orders.find((o) => o.id === id)
+  if (order?.stockManaged || /^ord-[a-f0-9]{32}$/.test(id)) {
+    return submitCloudOrder(`/${encodeURIComponent(id)}/cancel`, { reason })
+  }
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   if (!['pending_payment', 'pending_confirm', 'pending_ship'].includes(order.status))
     throw new ApiError('INVALID_STATE', '当前订单状态不支持平台取消')
@@ -2328,15 +2340,14 @@ export async function listQuoteAlerts(): Promise<QuoteAlertRow[]> {
 }
 
 export interface AdminOrderInput {
+  requestId: string
   merchantId: string
   spuId: string
   skuId: string
+  offerId: string
   qty: number
   price: number
-  photo?: string
-  customerId?: string
-  customerName: string
-  customerPhone: string
+  customerId: string
   customerAddress: string
   serviceName: string
   shippingStatus?: 'unshipped' | 'shipped'
@@ -2347,107 +2358,14 @@ export interface AdminOrderInput {
 }
 
 export async function adminCreateOrder(input: AdminOrderInput): Promise<Order> {
-  await latency()
-  const admin = requireAdmin()
-  const db = readDB()
-  const spu = db.spus.find((s) => s.id === input.spuId)
-  const sku = spu?.skus.find((s) => s.id === input.skuId)
-  const merchant = db.merchants.find((m) => m.id === input.merchantId)
-  if (!spu || !sku) throw new ApiError('NOT_FOUND', '商品或规格不存在')
-  if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
+  requireAdmin()
+  return submitCloudOrder('', input)
+}
 
-  const customer = input.customerId
-    ? db.users.find((u) => u.id === input.customerId && u.role === 'customer')
-    : null
-  if (input.customerId && !customer) throw new ApiError('NOT_FOUND', '客户不存在')
-  const customerName = customer?.name || input.customerName.trim()
-  const customerPhone = customer?.phone || input.customerPhone.trim()
-  if (!customer && (!customerName || !customerPhone)) throw new ApiError('VALIDATION_ERROR', '请选择客户')
-
-  if (!Number.isInteger(input.qty) || input.qty < 1) throw new ApiError('VALIDATION_ERROR', '数量至少为 1')
-  if (!(input.price > 0)) throw new ApiError('VALIDATION_ERROR', '价格必须大于 0')
-
-  const shipped = input.shippingStatus === 'shipped'
-  if (shipped && (!input.trackingNo?.trim() || !input.shippingVoucher)) {
-    throw new ApiError('VALIDATION_ERROR', '已发货需要填写快递单号并上传发货凭证')
-  }
-  const purchased = input.procurementStatus === 'purchased'
-  const at = nowIso()
-  const timeline: Order['timeline'] = [
-    { at, status: 'created', text: `管理端创建订单，对接客服：${input.serviceName || '—'}`, operator: '平台管理员' },
-  ]
-  if (shipped) {
-    timeline.push({
-      at,
-      status: 'shipped',
-      text: `管理端创建订单时标记已发货，快递单号：${input.trackingNo?.trim()}`,
-      operator: '平台管理员',
-    })
-  }
-  const order: Order = {
-    id: uid('ord'),
-    no: `LM${at.slice(0, 10).replace(/-/g, '')}${String(db.orders.length + 1).padStart(4, '0')}`,
-    customerId: customer?.id || `phone-${customerPhone}`,
-    customerName,
-    customerPhone,
-    merchantId: merchant.id,
-    merchantName: merchant.brand,
-    items: [
-      {
-        id: uid('item'),
-        spuId: spu.id,
-        skuId: sku.id,
-        offerId: '',
-        merchantId: merchant.id,
-        merchantName: merchant.brand,
-        title: spu.title,
-        image: input.photo || spu.images[0],
-        skuLabel: sku.label,
-        unitPrice: input.price,
-        qty: input.qty,
-        reviewed: false,
-      },
-    ],
-    amount: input.price * input.qty,
-    address: {
-      receiver: customerName,
-      phone: customerPhone,
-      region: '',
-      detail: input.customerAddress.trim(),
-    },
-    status: shipped ? 'shipped' : 'pending_confirm',
-    timeline,
-    ship: shipped
-      ? {
-          carrier: '平台代发',
-          trackingNo: input.trackingNo!.trim(),
-          voucher: input.shippingVoucher!,
-          shippedAt: at,
-        }
-      : null,
-    payment: null,
-    payDeadline: null,
-    cancelReason: null,
-    createdAt: at,
-    updatedAt: at,
-    source: 'admin',
-    note: input.note || '',
-    timeoutEnabled: true,
-    procurementStatus: purchased ? 'purchased' : 'unpurchased',
-    procurementReceipt: null,
-  }
-  audit(db, admin, {
-    action: '管理端创建订单',
-    targetType: 'order',
-    targetId: order.id,
-    targetLabel: `${order.no}（${merchant.brand}）`,
-    before: '无',
-    after: shipped ? '已发货' : '待确认',
-    note: `${input.note || '管理端代客建单'}；采购：${purchased ? '已采购' : '未采购'}`,
-  })
-  db.orders.push(order)
-  writeDB(db)
-  return order
+export async function listAdminOrderOffers(): Promise<Offer[]> {
+  requireAdmin()
+  const offers = await readCloudOffers().catch(() => readDB().offers)
+  return offers.filter((offer) => isOfferSellable(offer))
 }
 
 export interface ProcurementRow {
@@ -2457,10 +2375,9 @@ export interface ProcurementRow {
 }
 
 export async function listProcurements(): Promise<ProcurementRow[]> {
-  await latency()
-  requireAdmin()
+  const orders = await listAdminOrders()
   const db = readDB()
-  return db.orders
+  return orders
     .filter((o) => o.source === 'admin' && o.status !== 'cancelled')
     .map((order) => ({
       order,
@@ -2476,6 +2393,9 @@ export async function markProcurementPurchased(id: string, receipt: string): Pro
   if (!receipt.trim()) throw new ApiError('VALIDATION_ERROR', '请填写收据单地址')
   const db = readDB()
   const order = db.orders.find((o) => o.id === id)
+  if (order?.stockManaged || /^ord-[a-f0-9]{32}$/.test(id)) {
+    return submitCloudOrder(`/${encodeURIComponent(id)}/procurement`, { receipt })
+  }
   if (!order) throw new ApiError('NOT_FOUND', '订单不存在')
   order.procurementStatus = 'purchased'
   order.procurementReceipt = receipt.trim()

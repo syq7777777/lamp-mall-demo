@@ -19,6 +19,7 @@ Page({
     spuTitle: '',
     skuLabel: '',
     saving: false,
+    loadedStock: null,
     statuses: STATUSES,
     statusIndex: 1,
     imagePreview: '',
@@ -65,6 +66,7 @@ Page({
           skuLabel: (data.sku && data.sku.label) || '',
           statusIndex,
           imagePreview: offer.image || '',
+          loadedStock: Number(offer.stock || 0),
           form: {
             price: String(offer.price || ''),
             stock: String(offer.stock || 0),
@@ -133,6 +135,10 @@ Page({
 
   async save() {
     if (this.data.saving) return
+    if (this.data.id && this.data.loadedStock === null) {
+      wx.showToast({ title: '请先加载当前报价', icon: 'none' })
+      return
+    }
     const form = this.data.form
     this.setData({ saving: true })
     try {
@@ -142,6 +148,7 @@ Page({
         skuId: this.data.skuId,
         price: Number(form.price),
         stock: Number(form.stock),
+        expectedStock: this.data.loadedStock,
         validFrom: form.validFrom,
         validTo: form.validTo,
         status: STATUSES[this.data.statusIndex].value,

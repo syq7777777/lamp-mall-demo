@@ -1,13 +1,16 @@
 const crypto = require('crypto')
 const https = require('https')
 
-// 朋友提供的 ResNet50 以图搜图服务（Cloudflare 公网隧道）
-const IMAGE_SEARCH_BASE = 'https://okay-arizona-debut-cgi.trycloudflare.com'
+const IMAGE_SEARCH_BASE = (process.env.SEARCH_API_BASE || '').replace(/\/$/, '')
 const cloud = require('wx-server-sdk')
 const seed = require('./seed.json')
+const { createOrderWorkflow, readDocument, setDocument, timeoutAction } = require('./order-workflow')
+const { decodeImage, MAX_JOB_AGE_MS } = require('./image-jobs')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
+const orderDb = cloud.database({ throwOnNotFound: false })
+const orderWorkflow = createOrderWorkflow(orderDb, true)
 const _ = db.command
 
 async function writeAudit(actor, action, targetType, targetId, targetLabel, before, after, note) {
@@ -244,7 +247,7 @@ async function ensureSmsCollection() {
 
 const PAY_TTL = 15 * 60 * 1000
 const MERCHANT_PASSWORDS = { '13900000001': '123456', '13900000002': '123456' }
-const COLLECTIONS = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses', 'merchant_sessions']
+const COLLECTIONS = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses', 'merchant_sessions', 'auditLogs', 'image_jobs']
 
 let readyPromise = null
 
@@ -282,7 +285,9 @@ function imageName(src) {
 
 function postImageToSearch(buffer, category, topK) {
   return new Promise((resolve, reject) => {
+    if (!IMAGE_SEARCH_BASE) throw new Error('云函数直连图搜未配置')
     const target = new URL(IMAGE_SEARCH_BASE + '/api/customer/search/image')
+    if (target.protocol !== 'https:') throw new Error('云函数直连图搜需要 HTTPS 地址')
     target.searchParams.set('top_k', String(topK || 5))
     if (category) target.searchParams.set('category', String(category))
     const boundary = '----LampMall' + Date.now()
@@ -295,6 +300,7 @@ function postImageToSearch(buffer, category, topK) {
     const body = Buffer.concat([head, buffer, tail])
     const req = https.request({
       hostname: target.hostname,
+      port: target.port || 443,
       path: target.pathname + target.search,
       method: 'POST',
       headers: {
@@ -315,6 +321,7 @@ function postImageToSearch(buffer, category, topK) {
       })
     })
     req.on('error', reject)
+    req.setTimeout(12000, () => req.destroy(new Error('图搜服务响应超时')))
     req.write(body)
     req.end()
   })
@@ -452,6 +459,16 @@ async function applyOrderTimeouts() {
   const now = Date.now()
   const at = nowIso()
   for (const order of orders) {
+    if (order.stockManaged) {
+      if (timeoutAction(order, now)) {
+        try {
+          await orderWorkflow.change(order._id || order.id, { actor: { id: 'system', name: '系统' }, timeout: true })
+        } catch (error) {
+          console.error('[order-timeout]', order.id, error.message)
+        }
+      }
+      continue
+    }
     if (!order.timeoutEnabled || order.status === 'cancelled' || order.status === 'completed') continue
     let nextStatus = ''
     let reason = ''
@@ -1020,6 +1037,13 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.customerId !== customerId) throw new Error('无权操作该订单')
+      if (order.stockManaged) {
+        const result = await orderWorkflow.change(payload.id, {
+          actor: { id: customerId, name: '顾客' }, actorField: 'customerId', from: ['pending_confirm'],
+          status: 'cancelled', action: '顾客取消订单', note: '顾客取消',
+        })
+        return decorateOrder(result.order)
+      }
       if (order.status !== 'pending_payment' && order.status !== 'pending_confirm')
         throw new Error('商家已确认订单，如需取消请联系商家')
       for (const item of order.items) {
@@ -1050,6 +1074,13 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.customerId !== customerId) throw new Error('无权操作该订单')
+      if (order.stockManaged) {
+        const result = await orderWorkflow.change(payload.id, {
+          actor: { id: customerId, name: '顾客' }, actorField: 'customerId', from: ['shipped'],
+          status: 'completed', action: '顾客确认收货', note: '顾客确认收货，订单完成',
+        })
+        return decorateOrder(result.order)
+      }
       if (order.status !== 'shipped') throw new Error('当前订单状态不支持确认收货')
       const at = nowIso()
       const timeline = order.timeline.concat([
@@ -1215,24 +1246,30 @@ async function handle(action, payload, openid, customerPhone, token) {
       return { ok: true, data: { fileID: uploaded.fileID, url } }
     }
     case 'submitImageSearch': {
-      const base64 = String(payload.imageBase64 || '').replace(/^data:[^,]+,/, '')
-      if (!base64) throw new Error('缺少图片')
-      const id = 'img-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+      const owner = openid || (token && `merchant-${(await requireMerchant(token)).id}`)
+      if (!owner) throw new Error('请从微信小程序提交图搜')
+      const { base64 } = decodeImage(payload.imageBase64)
+      const id = 'img-' + crypto.randomBytes(16).toString('hex')
       await db.collection('image_jobs').doc(id).set({
-        data: { id, imageBase64: base64, status: 'pending', createdAt: Date.now() },
+        data: { id, owner, imageBase64: base64, status: 'pending', createdAt: Date.now() },
       })
       return { id }
     }
     case 'imageSearchResult': {
       const id = String(payload.id || '')
-      if (!id) throw new Error('缺少图搜任务')
-      let job = null
-      try {
-        job = unwrapDoc((await db.collection('image_jobs').doc(id).get()).data)
-      } catch (e) {
-        job = null
+      if (!/^img-[a-f0-9]{32}$/.test(id)) throw new Error('图搜任务不存在，请重新提交')
+      const owner = openid || (token && `merchant-${(await requireMerchant(token)).id}`)
+      const job = await readDocument(orderDb, 'image_jobs', id)
+      if (!owner || !job || job.owner !== owner) throw new Error('图搜任务不存在，请重新提交')
+      if (['pending', 'processing'].includes(job.status) && Date.now() - job.createdAt >= MAX_JOB_AGE_MS) {
+        await orderDb.runTransaction(async (tx) => {
+          const current = await readDocument(tx, 'image_jobs', id)
+          if (current && ['pending', 'processing'].includes(current.status)) {
+            await setDocument(tx, 'image_jobs', id, { ...current, status: 'error', message: '图搜任务已过期，请重新提交', imageBase64: '', finishedAt: Date.now() }, true)
+          }
+        })
+        return { status: 'error', message: '图搜任务已过期，请重新提交' }
       }
-      if (!job) throw new Error('图搜任务不存在')
       return {
         status: job.status,
         results: job.results || [],
@@ -1633,7 +1670,14 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
-      if (order.status !== 'pending_confirm') throw new Error('只有已支付待确认的订单可以确认')
+      if (order.stockManaged) {
+        const result = await orderWorkflow.change(payload.id, {
+          actor: merchant, actorField: 'merchantId', from: ['pending_confirm'], status: 'pending_ship',
+          action: '商家确认订单', note: '商家已确认订单，准备发货',
+        })
+        return decorateOrder(result.order)
+      }
+      if (order.status !== 'pending_confirm') throw new Error('只有待确认订单可以确认')
       const at = nowIso()
       const timeline = order.timeline.concat([
         { at, status: 'pending_ship', text: '商家已确认订单，准备发货', operator: merchant.brand },
@@ -1656,6 +1700,13 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
+      if (order.stockManaged) {
+        const result = await orderWorkflow.change(payload.id, {
+          actor: merchant, actorField: 'merchantId', from: ['pending_confirm'], status: 'cancelled',
+          action: '商家拒绝订单', note: `商家拒绝：${reason}`,
+        })
+        return decorateOrder(result.order)
+      }
       if (order.status !== 'pending_confirm') throw new Error('只有待确认订单可以拒绝')
       for (const item of order.items) {
         try {
@@ -1688,6 +1739,14 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       if (!order) throw new Error('订单不存在')
       if (order.merchantId !== merchant.id) throw new Error('无权操作该订单')
+      if (order.stockManaged) {
+        const result = await orderWorkflow.change(payload.id, {
+          actor: merchant, actorField: 'merchantId', from: ['pending_ship'], status: 'shipped',
+          action: '商家发货', note: `商家已发货：${carrier} ${trackingNo}`,
+          ship: { carrier, trackingNo, voucher: payload.voucher || '商家小程序发货' },
+        })
+        return decorateOrder(result.order)
+      }
       if (order.status !== 'pending_ship') throw new Error('只有待发货订单可以发货')
       const at = nowIso()
       const ship = { carrier, trackingNo, voucher: payload.voucher || '商家小程序发货', shippedAt: at }
@@ -1786,52 +1845,54 @@ async function handle(action, payload, openid, customerPhone, token) {
       if (!sku) throw new Error('SKU 不存在')
       const price = Number(input.price)
       const stock = Number(input.stock)
-      if (!price || price <= 0) throw new Error('请填写有效价格')
-      if (isNaN(stock) || stock < 0) throw new Error('请填写有效库存')
+      if (!Number.isFinite(price) || price <= 0) throw new Error('请填写有效价格')
+      if (!Number.isSafeInteger(stock) || stock < 0) throw new Error('库存应为非负整数')
       const id = input.id ? String(input.id) : 'offer-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
-      let existing = null
-      try {
-        existing = unwrapDoc(unwrapDoc((await db.collection('offers').doc(id).get()).data))
-      } catch (e) {
-        existing = null
-      }
-      if (existing && existing.merchantId !== merchant.id) throw new Error('无权编辑该报价')
-      const requested = ['active', 'pending_review', 'paused'].indexOf(input.status) >= 0
-        ? input.status
-        : existing
-          ? existing.status
-          : 'pending_review'
-      const status = requested === 'active' && (!existing || existing.status !== 'active')
-        ? 'pending_review'
-        : requested
-      const data = {
-        id,
-        spuId,
-        skuId,
-        merchantId: merchant.id,
-        price,
-        stock,
-        validFrom: String(input.validFrom || new Date().toISOString().slice(0, 10)),
-        validTo: String(input.validTo || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)),
-        status,
-        note: String(input.note || (existing && existing.note) || ''),
-        image: String(input.image || (existing && existing.image) || ''),
-        reviewNote: status === 'pending_review' ? null : existing ? existing.reviewNote || null : null,
-        submittedAt: status === 'pending_review' ? nowIso() : existing ? existing.submittedAt || null : null,
-        reviewedAt: existing ? existing.reviewedAt || null : null,
-      }
-      await db.collection('offers').doc(id).set({ data })
-      return Object.assign({ id }, data)
+      return orderDb.runTransaction(async (tx) => {
+        const existing = await readDocument(tx, 'offers', id)
+        if (input.id && (!existing || existing.merchantId !== merchant.id)) throw new Error('无权编辑该报价')
+        let nextStock = stock
+        if (existing) {
+          if (stock === input.expectedStock) nextStock = existing.stock
+          else if (existing.stock !== stock && existing.stock !== input.expectedStock) {
+            throw new Error('库存已变化，请重新打开报价再调整库存')
+          }
+          if (existing.openOrderCount && (existing.spuId !== spuId || existing.skuId !== skuId || existing.stock !== nextStock)) {
+            throw new Error('该报价有待履约订单，暂不能修改规格或库存')
+          }
+        }
+        const requested = ['active', 'pending_review', 'paused'].includes(input.status) ? input.status : (existing?.status || 'pending_review')
+        const status = requested === 'active' && existing?.status !== 'active' ? 'pending_review' : requested
+        const data = {
+          id,
+          spuId,
+          skuId,
+          merchantId: merchant.id,
+          price,
+          stock: nextStock,
+          validFrom: String(input.validFrom || new Date().toISOString().slice(0, 10)),
+          validTo: String(input.validTo || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)),
+          status,
+          note: String(input.note || existing?.note || ''),
+          image: String(input.image || existing?.image || ''),
+          reviewNote: status === 'pending_review' ? null : existing?.reviewNote || null,
+          submittedAt: status === 'pending_review' ? nowIso() : existing?.submittedAt || null,
+          reviewedAt: existing?.reviewedAt || null,
+        }
+        if (existing?.openOrderCount !== undefined) data.openOrderCount = existing.openOrderCount
+        await setDocument(tx, 'offers', id, data, true)
+        return data
+      })
     }
     case 'merchantDeleteOffer': {
       const merchant = await requireMerchant(token)
       const id = String(payload.id || '')
-      const offer = unwrapDoc(unwrapDoc((await db.collection('offers').doc(id).get()).data))
-      if (!offer || offer.merchantId !== merchant.id) throw new Error('无权删除该报价')
-      const data = Object.assign({}, offer, { status: 'expired', deletedAt: nowIso() })
-      delete data._id
-      await db.collection('offers').doc(id).set({ data })
-      return { id, status: 'expired' }
+      return orderDb.runTransaction(async (tx) => {
+        const offer = await readDocument(tx, 'offers', id)
+        if (!offer || offer.merchantId !== merchant.id) throw new Error('无权删除该报价')
+        await setDocument(tx, 'offers', id, { ...offer, status: 'expired', deletedAt: nowIso() }, true)
+        return { id, status: 'expired' }
+      })
     }
     case 'merchantSaveQualification': {
       const merchant = await requireMerchant(token, true)
@@ -1875,7 +1936,7 @@ async function handle(action, payload, openid, customerPhone, token) {
     }
     case 'webPush': {
       const name = String(payload.collection || '')
-      const allowed = ['users', 'categories', 'merchants', 'spus', 'offers', 'orders', 'reviews', 'addresses']
+      const allowed = ['users', 'categories', 'merchants', 'spus', 'reviews', 'addresses']
       if (allowed.indexOf(name) < 0) throw new Error('不允许同步该集合')
       const docs = Array.isArray(payload.docs) ? payload.docs : []
       for (const doc of docs) {
@@ -1894,14 +1955,18 @@ async function handle(action, payload, openid, customerPhone, token) {
 
 exports.main = async (event) => {
   let OPENID = ''
+  let imageOpenid = ''
   try {
-    OPENID = (cloud.getWXContext() || {}).OPENID || ''
+    const context = cloud.getWXContext() || {}
+    OPENID = context.OPENID || ''
+    imageOpenid = context.FROM_OPENID || OPENID
   } catch (e) {
     OPENID = ''
   }
   const action = event && event.action
   try {
-    const data = await handle(action, (event && event.payload) || {}, OPENID, event && event.customerPhone, event && event.token)
+    const openid = ['submitImageSearch', 'imageSearchResult'].includes(action) ? imageOpenid : OPENID
+    const data = await handle(action, (event && event.payload) || {}, openid, event && event.customerPhone, event && event.token)
     return { ok: true, data }
   } catch (e) {
     return { ok: false, code: e.code || 'ERROR', message: e.message || '云函数执行失败' }

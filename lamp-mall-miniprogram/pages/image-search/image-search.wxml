@@ -9,13 +9,13 @@
     <view class="upload" wx:if="{{!preview}}" bindtap="chooseImage">
       <view class="upload-icon">◉</view>
       <view class="upload-title">{{lang === 'en' ? 'Upload or take a reference photo' : '上传或拍摄参考图'}}</view>
-      <view class="upload-hint">{{lang === 'en' ? 'Choose from album or camera; the image is analyzed only on this device.' : '支持相册选择与拍照，图片只在本机分析'}}</view>
+      <view class="upload-hint">{{lang === 'en' ? 'Choose from your album or camera. Cloud search uses a compressed copy.' : '支持相册选择与拍照，云端图搜会使用压缩后的图片'}}</view>
     </view>
 
     <view class="preview-wrap" wx:else>
       <image class="preview" src="{{preview}}" mode="aspectFill" />
       <view class="clear" bindtap="reset">×</view>
-      <view class="preview-state">{{stage === 'searching' ? (lang === 'en' ? 'Finding similar lamps…' : '正在匹配相似灯具…') : (stage === 'done' ? (lang === 'en' ? 'Similar lamps found' : '已找到相似灯具') : (lang === 'en' ? 'Image search unavailable' : '图搜暂不可用'))}}</view>
+      <view class="preview-state" wx:if="{{stage === 'searching' || stage === 'done'}}">{{stage === 'searching' ? (lang === 'en' ? 'Finding similar lamps…' : '正在匹配相似灯具…') : (lang === 'en' ? 'Similar lamps found' : '已找到相似灯具')}}</view>
     </view>
 
     <view class="samples" wx:if="{{!preview}}">
@@ -39,7 +39,7 @@
   <view class="results" wx:if="{{stage === 'done'}}">
     <view class="results-head">
       <text class="results-title">{{lang === 'en' ? 'Similar products' : '相似商品'}} Top {{hits.length}}</text>
-      <text class="results-note">{{lang === 'en' ? 'Only on-sale products in the mall' : '仅显示商城内上架商品'}}</text>
+      <text class="results-note">{{localMatch ? (lang === 'en' ? 'On-device matching' : '本机颜色与轮廓匹配') : (lang === 'en' ? 'Cloud image search' : '云端图搜')}}</text>
     </view>
     <view class="hit" wx:for="{{hits}}" wx:key="key" data-id="{{item.spuId}}" bindtap="goProduct">
       <image class="hit-img" src="{{item.image}}" mode="aspectFill" />
@@ -50,7 +50,7 @@
           <text class="hit-price" wx:if="{{item.spuId && (item.platformPriceText || item.minPriceText)}}">¥{{item.platformPriceText || item.minPriceText}}<text class="hit-price-note"> {{lang === 'en' ? 'from' : '起'}} · {{item.skuCount}} {{lang === 'en' ? 'SKUs' : '个规格'}}</text></text>
           <text class="hit-price" wx:elif="{{item.spuId}}">{{lang === 'en' ? 'View product' : '查看商品'}}</text>
           <text class="hit-price" wx:else>{{lang === 'en' ? 'View product' : '查看商品'}}</text>
-          <view class="hit-score">
+          <view class="hit-score" wx:if="{{item.scoreText}}">
             <view class="score-bar"><view class="score-bar-in" style="width: {{item.scoreText}}"></view></view>
             <text>{{item.scoreText}}</text>
           </view>
@@ -60,7 +60,7 @@
     <view class="note">{{lang === 'en' ? 'Results are ranked by visual similarity and are for reference only.' : '结果按视觉相似度排序，仅供挑选参考。'}}</view>
   </view>
 
-  <view class="tail" wx:if="{{stage === 'idle' && !preview}}">
+  <view class="tail" wx:if="{{stage === 'idle' || stage === 'empty'}}">
     <view class="tail-text">{{lang === 'en' ? 'If image search is unavailable, text and filter search still work.' : '图搜不可用时，文字与条件检索仍然可用。'}}</view>
     <button class="btn btn-ghost" bindtap="goSearch">{{lang === 'en' ? 'Use text search' : '改用文字搜索'}}</button>
   </view>
