@@ -2163,6 +2163,11 @@ export async function createAdminAccount(input: {
     note: `权限 ${input.permissions.length} 个模块`,
   })
   writeDB(db)
+  await fetch('/api/sync/push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection: 'users', changes: [{ id: user.id, base: null, doc: user }] }),
+  }).catch(() => {})
   return user
 }
 
