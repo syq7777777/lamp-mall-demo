@@ -27,9 +27,17 @@ Page({
           setTimeout(() => wx.navigateBack(), 400)
           return
         }
+        let phone = item.phone || ''
+        if (phone.indexOf('*') >= 0) {
+          const user = api.currentUser && api.currentUser()
+          const accountPhone = user && user.phone ? String(user.phone) : ''
+          if (accountPhone && phone.slice(0, 3) === accountPhone.slice(0, 3) && phone.slice(-4) === accountPhone.slice(-4)) {
+            phone = accountPhone
+          }
+        }
         this.setData({
           receiver: item.receiver || '',
-          phone: item.phone || '',
+          phone,
           region: item.region || '',
           detail: item.detail || '',
           loading: false,

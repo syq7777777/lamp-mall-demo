@@ -64,7 +64,7 @@ export const addresses: Address[] = [
     id: 'addr-1',
     customerId: 'u-cus-1',
     receiver: '林小满',
-    phone: '138****0001',
+    phone: '13800000001',
     region: '浙江省 杭州市 西湖区',
     detail: '文三路 478 号 华星时代广场 A 座 1203',
     isDefault: true,
@@ -73,7 +73,7 @@ export const addresses: Address[] = [
     id: 'addr-2',
     customerId: 'u-cus-1',
     receiver: '林小满',
-    phone: '138****0001',
+    phone: '13800000001',
     region: '上海市 徐汇区',
     detail: '漕溪北路 88 号 圣爱大厦 21F',
     isDefault: false,
@@ -613,7 +613,7 @@ const mkItem = (
 
 const addrSnapshot = {
   receiver: '林小满',
-  phone: '138****0001',
+  phone: '13800000001',
   region: '浙江省 杭州市 西湖区',
   detail: '文三路 478 号 华星时代广场 A 座 1203',
 }
