@@ -18,11 +18,7 @@ Page({
     error: '',
     localMatch: false,
     lang: 'zh',
-    samples: [
-      { label: '锥形吊灯', labelEn: 'Cone pendant', path: '/assets/products/pendant-cone.jpg' },
-      { label: '蘑菇台灯', labelEn: 'Mushroom table lamp', path: '/assets/products/table-mushroom.jpg' },
-      { label: '弧形落地灯', labelEn: 'Arc floor lamp', path: '/assets/products/floor-arc.jpg' },
-    ],
+
   },
 
   onLoad() {
@@ -42,9 +38,7 @@ Page({
     })
   },
 
-  useSample(e) {
-    this.start(e.currentTarget.dataset.path)
-  },
+
 
   async start(path) {
     const request = this.searchRequest = {}

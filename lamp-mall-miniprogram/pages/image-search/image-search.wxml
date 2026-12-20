@@ -18,14 +18,6 @@
       <view class="preview-state" wx:if="{{stage === 'searching' || stage === 'done'}}">{{stage === 'searching' ? (lang === 'en' ? 'Finding similar lamps…' : '正在匹配相似灯具…') : (lang === 'en' ? 'Similar lamps found' : '已找到相似灯具')}}</view>
     </view>
 
-    <view class="samples" wx:if="{{!preview}}">
-      <text class="samples-label">{{lang === 'en' ? 'No photo? Try a sample:' : '没有图片？试试示例：'}}</text>
-      <view class="sample" wx:for="{{samples}}" wx:key="path" data-path="{{item.path}}" bindtap="useSample">
-        <image class="sample-icon" src="{{item.path}}" mode="aspectFill" />
-        <text>{{lang === 'en' ? item.labelEn : item.label}}</text>
-      </view>
-    </view>
-
     <view class="error" wx:if="{{error}}">{{error}}</view>
   </view>
 
