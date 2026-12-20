@@ -804,6 +804,9 @@ async function handle(action, payload, openid, customerPhone, token) {
       }
       const fallback = { '13800000001': '123456', '13800000002': '123456' }
       if (user && user.status === 'disabled') throw new Error('账号已被平台禁用，请联系客服')
+      if (user && user.role && user.role !== 'customer') {
+        throw new Error(user.role === 'merchant' ? '该手机号是商家账号，请使用商家端登录' : '该账号不能从顾客端登录')
+      }
       const expected = user && user.password ? user.password : fallback[phone]
       if (!expected || expected !== password) throw new Error('手机号或密码不正确')
       const name = phone === '13800000001' ? '林小满' : phone === '13800000002' ? '周一鸣' : '用户' + phone.slice(-4)
