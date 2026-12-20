@@ -131,7 +131,7 @@ Page({
         image: (product.images && product.images[0]) || item.image,
         score: item.score,
         scoreText: item.scoreText,
-        reason: this.data.lang === 'en' ? 'AI visual similarity' : 'AI 视觉相似度',
+        reason: this.data.lang === 'en' ? 'Visual similarity' : '视觉相似度',
         external: false,
         skuCount: ((detail && detail.skus) || product.skus || []).length,
       })

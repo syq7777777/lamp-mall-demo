@@ -2,7 +2,7 @@
   <view class="head">
     <view class="title">{{lang === 'en' ? 'Image search' : '以图搜图'}}</view>
     <view class="sub">{{lang === 'en' ? 'Upload a lamp photo to find similar on-sale lamps in the mall.' : '上传一张灯具照片，帮你找商城里的同款和相似款'}}</view>
-    <view class="tag">{{lang === 'en' ? 'AI image search · matched to mall products' : 'AI 以图搜图 · 商城在售匹配'}}</view>
+    <view class="tag">{{lang === 'en' ? 'Image search · matched to mall products' : '以图搜图 · 商城在售匹配'}}</view>
   </view>
 
   <view class="stage">
@@ -23,7 +23,7 @@
 
   <view class="steps" wx:if="{{!preview}}">
     <view class="step"><text class="step-no">01</text><text class="step-title">{{lang === 'en' ? 'Validate input' : '输入校验'}}</text><text class="step-desc">{{lang === 'en' ? 'Format, size and decodability' : '格式、大小与可解码性'}}</text></view>
-    <view class="step"><text class="step-no">02</text><text class="step-title">{{lang === 'en' ? 'Analyze image' : '智能识图'}}</text><text class="step-desc">{{lang === 'en' ? 'AI visual features' : 'AI 识别灯具特征'}}</text></view>
+    <view class="step"><text class="step-no">02</text><text class="step-title">{{lang === 'en' ? 'Analyze image' : '智能识图'}}</text><text class="step-desc">{{lang === 'en' ? 'Visual features' : '识别灯具特征'}}</text></view>
     <view class="step"><text class="step-no">03</text><text class="step-title">{{lang === 'en' ? 'Similarity match' : '相似匹配'}}</text><text class="step-desc">{{lang === 'en' ? 'Ranked by visual similarity' : '按视觉相似度排序'}}</text></view>
     <view class="step"><text class="step-no">04</text><text class="step-title">{{lang === 'en' ? 'Business filter' : '业务过滤'}}</text><text class="step-desc">{{lang === 'en' ? 'Only on-sale products with quotes' : '仅保留在售有报价'}}</text></view>
   </view>
