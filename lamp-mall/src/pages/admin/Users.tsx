@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from '../../api'
+import { bootstrapCloud } from '../../api/cloudSync'
 import type { User } from '../../types'
 import { Icon } from '../../components/Icon'
 import { Loading } from '../../components/ui'
@@ -27,8 +28,9 @@ export const AdminUsers = ({ embedded = false, refreshToken = 0, onEditAdmin, on
 
   const load = () => {
     setLoading(true)
-    api
-      .listAdminUsers()
+    bootstrapCloud()
+      .catch(() => false)
+      .then(() => api.listAdminUsers())
       .then(setUsers)
       .catch((err) => toast(errorMessage(err), 'error'))
       .finally(() => setLoading(false))

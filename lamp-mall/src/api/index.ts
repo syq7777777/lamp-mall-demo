@@ -1893,6 +1893,17 @@ export async function setUserStatus(id: string, status: 'active' | 'disabled', n
   return user
 }
 
+async function removeCloudDocs(collection: string, ids: string[]): Promise<void> {
+  if (!ids.length) return
+  const res = await fetch('/api/sync/push', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ collection, deletedIds: ids }),
+  })
+  const body = await res.json().catch(() => null)
+  if (!res.ok || (body && body.code && body.code !== 200)) throw new Error('云端账号删除失败，请稍后重试')
+}
+
 export async function deleteUserAccount(id: string): Promise<void> {
   await latency()
   const admin = requireAdmin()
@@ -1924,32 +1935,10 @@ export async function deleteUserAccount(id: string): Promise<void> {
   if (addressIds.length) db.addresses = db.addresses.filter((a) => addressIds.indexOf(a.id) < 0)
   writeDB(db)
   await Promise.all([
-    fetch('/api/sync/push', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ collection: 'users', deletedIds: [user.id] }),
-    }).catch(() => {}),
-    orderIds.length
-      ? fetch('/api/sync/push', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ collection: 'orders', deletedIds: orderIds }),
-        }).catch(() => {})
-      : Promise.resolve(),
-    reviewIds.length
-      ? fetch('/api/sync/push', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ collection: 'reviews', deletedIds: reviewIds }),
-        }).catch(() => {})
-      : Promise.resolve(),
-    addressIds.length
-      ? fetch('/api/sync/push', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ collection: 'addresses', deletedIds: addressIds }),
-        }).catch(() => {})
-      : Promise.resolve(),
+    removeCloudDocs('users', [user.id]),
+    removeCloudDocs('orders', orderIds),
+    removeCloudDocs('reviews', reviewIds),
+    removeCloudDocs('addresses', addressIds),
   ])
 }
 
@@ -2243,11 +2232,7 @@ export async function removeAdminAccount(id: string): Promise<void> {
   })
   db.users = db.users.filter((u) => u.id !== id)
   writeDB(db)
-  await fetch('/api/sync/push', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ collection: 'users', deletedIds: [id] }),
-  }).catch(() => {})
+  await removeCloudDocs('users', [id])
 }
 
 export interface BannerItem {
