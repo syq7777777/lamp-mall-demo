@@ -16,6 +16,7 @@ export const AdminProducts = () => {
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState<api.AdminProductRow | null>(null)
   const [busy, setBusy] = useState(false)
+  const [statusFilter, setStatusFilter] = useState<'all' | Spu['status']>('all')
 
   const load = () => {
     setLoading(true)
@@ -31,7 +32,7 @@ export const AdminProducts = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const shown = rows
+  const shown = statusFilter === 'all' ? rows : rows.filter((row) => row.spu.status === statusFilter)
 
   const review = async (pass: boolean, note: string) => {
     if (!active) return
@@ -72,7 +73,23 @@ export const AdminProducts = () => {
                 <th>商家</th>
                 <th>分类 / 空间</th>
                 <th>SKU</th>
-                <th>状态</th>
+                <th>
+                  <select
+                    aria-label="按状态筛选商品"
+                    className="input"
+                    style={{ width: 110, padding: '3px 6px', fontSize: 12 }}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                  >
+                    <option value="all">全部状态</option>
+                    <option value="pending">待审核</option>
+                    <option value="approved">已批准</option>
+                    <option value="rejected">已驳回</option>
+                    <option value="on_sale">已上架</option>
+                    <option value="off_sale">已下架</option>
+                    <option value="draft">草稿</option>
+                  </select>
+                </th>
                 <th>更新时间</th>
                 <th style={{ width: 130 }}>操作</th>
               </tr>
