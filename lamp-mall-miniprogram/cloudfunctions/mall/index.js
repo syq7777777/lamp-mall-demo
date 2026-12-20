@@ -1865,7 +1865,7 @@ async function handle(action, payload, openid, customerPhone, token) {
           }
         }
         const requested = ['active', 'pending_review', 'paused'].includes(input.status) ? input.status : (existing?.status || 'pending_review')
-        const status = requested === 'active' && existing?.status !== 'active' ? 'pending_review' : requested
+        const status = requested === 'paused' ? 'paused' : 'pending_review'
         const data = {
           id,
           spuId,
@@ -1880,7 +1880,7 @@ async function handle(action, payload, openid, customerPhone, token) {
           image: String(input.image || existing?.image || ''),
           reviewNote: status === 'pending_review' ? null : existing?.reviewNote || null,
           submittedAt: status === 'pending_review' ? nowIso() : existing?.submittedAt || null,
-          reviewedAt: existing?.reviewedAt || null,
+          reviewedAt: status === 'pending_review' ? null : existing?.reviewedAt || null,
         }
         if (existing?.openOrderCount !== undefined) data.openOrderCount = existing.openOrderCount
         await setDocument(tx, 'offers', id, data, true)
