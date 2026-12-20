@@ -147,7 +147,6 @@
   align-items: baseline;
   margin-top: 14rpx;
   padding-top: 14rpx;
-  border-top: 1rpx solid rgba(23, 25, 31, 0.08);
   font-size: 23rpx;
 }
 
