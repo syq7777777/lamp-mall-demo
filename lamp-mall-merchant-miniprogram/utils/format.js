@@ -61,7 +61,9 @@ const spuStatusMeta = {
 const offerStatusMeta = {
   draft: { label: '草稿', tone: 'gray' },
   pending: { label: '待审核', tone: 'amber' },
+  pending_review: { label: '待审核', tone: 'amber' },
   active: { label: '生效中', tone: 'green' },
+  paused: { label: '已暂停', tone: 'gray' },
   rejected: { label: '已驳回', tone: 'red' },
   expired: { label: '已失效', tone: 'gray' },
 }
