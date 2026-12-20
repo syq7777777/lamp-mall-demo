@@ -15,3 +15,5 @@
 
 .code-btn[disabled] { opacity: 1 !important; color: #8a6435 !important; background: #f5efe4 !important; border: 1rpx solid #e3d8c8 !important; }
 
+.agreement { margin-top: 18rpx; text-align: center; color: #8a8f98; font-size: 21rpx; line-height: 1.6; }
+.agreement-link { color: #c47c22; }

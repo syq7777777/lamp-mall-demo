@@ -11,6 +11,7 @@
     "pages/products/products",
     "pages/product/product",
     "pages/product-preview/product-preview",
+    "pages/agreement/agreement",
     "pages/offers/offers",
     "pages/orders/orders",
     "pages/order-detail/order-detail",

@@ -72,4 +72,9 @@ Page({
   goLogin() {
     wx.navigateBack()
   },
+
+  openAgreement(e) {
+    const type = e.currentTarget.dataset.type || 'user'
+    wx.navigateTo({ url: '/pages/agreement/agreement?type=' + type })
+  },
 })
