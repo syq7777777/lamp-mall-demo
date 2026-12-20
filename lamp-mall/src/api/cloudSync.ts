@@ -90,17 +90,47 @@ async function requestJSON(path: string, init?: RequestInit) {
 
 const ORDER_SESSION = 'lumina.admin-order-session'
 
-export async function openOrderSession(phone: string, password: string) {
+function getOrderToken(): string {
+  try {
+    const persisted = localStorage.getItem(ORDER_SESSION)
+    if (persisted) return persisted
+    const legacy = sessionStorage.getItem(ORDER_SESSION)
+    if (legacy) {
+      localStorage.setItem(ORDER_SESSION, legacy)
+      sessionStorage.removeItem(ORDER_SESSION)
+      return legacy
+    }
+  } catch (e) {
+    // ignore storage access errors
+  }
+  return ''
+}
+
+function setOrderToken(token: string) {
+  localStorage.setItem(ORDER_SESSION, token)
   sessionStorage.removeItem(ORDER_SESSION)
+}
+
+function clearOrderToken() {
+  try {
+    localStorage.removeItem(ORDER_SESSION)
+    sessionStorage.removeItem(ORDER_SESSION)
+  } catch (e) {
+    // ignore storage access errors
+  }
+}
+
+export async function openOrderSession(phone: string, password: string) {
+  clearOrderToken()
   const { data } = await requestJSON('/api/admin/orders/session', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, password }),
   })
-  sessionStorage.setItem(ORDER_SESSION, data.token)
+  setOrderToken(data.token)
 }
 
 export function closeOrderSession() {
-  const token = sessionStorage.getItem(ORDER_SESSION)
-  sessionStorage.removeItem(ORDER_SESSION)
+  const token = getOrderToken()
+  clearOrderToken()
   if (token) void requestJSON('/api/admin/orders/session', {
     method: 'DELETE', headers: { authorization: `Bearer ${token}` },
   }).catch(() => {})
@@ -127,7 +157,7 @@ function rememberOrderResult(result: OrderResult) {
 }
 
 export async function submitCloudOrder(path: string, input: object): Promise<Order> {
-  const token = sessionStorage.getItem(ORDER_SESSION)
+  const token = getOrderToken()
   if (!token) throw new Error('云端订单会话不可用，请确认服务已启动后退出并重新登录管理端')
   const { data } = await requestJSON(`/api/admin/orders${path}`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -142,7 +172,7 @@ export async function submitCloudOrder(path: string, input: object): Promise<Ord
 }
 
 export async function readCloudOrders(): Promise<Order[]> {
-  const token = sessionStorage.getItem(ORDER_SESSION)
+  const token = getOrderToken()
   if (!token) throw new Error('云端订单会话不可用')
   const { data } = await requestJSON('/api/admin/orders', { headers: { authorization: `Bearer ${token}` } })
   if (!Array.isArray(data)) throw new Error('云端订单数据格式异常')
