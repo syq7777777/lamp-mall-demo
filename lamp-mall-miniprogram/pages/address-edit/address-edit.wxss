@@ -50,3 +50,23 @@
   color: #8f949f;
   font-size: 24rpx;
 }
+.region-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68rpx;
+  line-height: 68rpx;
+  font-size: 27rpx;
+  color: #17191f;
+}
+
+.region-empty {
+  color: #b8b5ae;
+}
+
+.region-arrow {
+  padding-right: 4rpx;
+  color: #b8b5ae;
+  font-size: 36rpx;
+  line-height: 1;
+}

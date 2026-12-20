@@ -10,7 +10,12 @@
     </view>
     <view class="field">
       <text class="field-label">所在地区</text>
-      <input class="input" value="{{region}}" data-key="region" bindinput="onField" placeholder="例如：浙江省 杭州市 西湖区" placeholder-class="placeholder" />
+      <picker mode="region" value="{{regionArray}}" bindchange="onRegionChange">
+        <view class="region-picker {{region ? '' : 'region-empty'}}">
+          <text>{{region || '请选择省 / 市 / 区'}}</text>
+          <text class="region-arrow">›</text>
+        </view>
+      </picker>
     </view>
     <view class="field">
       <text class="field-label">详细地址</text>

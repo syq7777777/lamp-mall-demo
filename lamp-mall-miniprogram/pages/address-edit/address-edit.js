@@ -7,6 +7,7 @@ Page({
     receiver: '',
     phone: '',
     region: '',
+    regionArray: [],
     detail: '',
     saving: false,
   },
@@ -15,6 +16,14 @@ Page({
     const id = options.id || ''
     this.setData({ id, loading: !!id })
     if (id) this.load(id)
+  },
+
+  regionParts(text) {
+    const parts = String(text || '').trim().split(/\s+/).filter(Boolean)
+    if (!parts.length) return []
+    if (parts.length >= 3) return parts.slice(0, 3)
+    if (parts.length === 2) return [parts[0], parts[0], parts[1]]
+    return [parts[0], parts[0], parts[0]]
   },
 
   load(id) {
@@ -39,6 +48,7 @@ Page({
           receiver: item.receiver || '',
           phone,
           region: item.region || '',
+          regionArray: this.regionParts(item.region),
           detail: item.detail || '',
           loading: false,
         })
@@ -54,6 +64,11 @@ Page({
     this.setData({ [key]: e.detail.value })
   },
 
+  onRegionChange(e) {
+    const regionArray = e.detail.value || []
+    this.setData({ regionArray, region: regionArray.join(' ') })
+  },
+
   async save() {
     if (this.data.saving) return
     const receiver = String(this.data.receiver || '').trim()
@@ -62,7 +77,7 @@ Page({
     const detail = String(this.data.detail || '').trim()
     if (!receiver) return wx.showToast({ title: '请输入收货人', icon: 'none' })
     if (!/^1[3-9]\d{9}$/.test(phone)) return wx.showToast({ title: '请输入正确手机号', icon: 'none' })
-    if (!region) return wx.showToast({ title: '请输入所在地区', icon: 'none' })
+    if (!region) return wx.showToast({ title: '请选择所在地区', icon: 'none' })
     if (!detail) return wx.showToast({ title: '请输入详细地址', icon: 'none' })
     this.setData({ saving: true })
     try {
