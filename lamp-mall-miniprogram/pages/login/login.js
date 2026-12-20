@@ -14,6 +14,7 @@ Page({
     codeText: '获取验证码',
     mode: 'login',
     busy: false,
+    busyAction: '',
     error: '',
     lang: 'zh',
   },
@@ -145,7 +146,7 @@ Page({
 
   async cloudLogin() {
     if (this.data.busy) return
-    this.setData({ busy: true, error: '' })
+    this.setData({ busy: true, busyAction: 'wechat', error: '' })
     try {
       const user = await api.login()
       wx.showToast({ title: this.pick('欢迎，', 'Welcome, ') + (user.username || user.name), icon: 'success' })
@@ -163,7 +164,7 @@ Page({
       this.setData({ error: this.pick('请输入手机号与密码', 'Enter phone and password') })
       return
     }
-    this.setData({ busy: true, error: '' })
+    this.setData({ busy: true, busyAction: 'phone', error: '' })
     try {
       const user = await api.loginByPhone(phone, password)
       wx.showToast({ title: this.pick('欢迎回来，', 'Welcome back, ') + (user.username || user.name), icon: 'success' })
