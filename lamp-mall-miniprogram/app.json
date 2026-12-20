@@ -7,6 +7,7 @@
     "pages/orders/orders",
     "pages/order-detail/order-detail",
     "pages/me/me",
+    "pages/address-edit/address-edit",
     "pages/login/login",
     "pages/profile-setup/profile-setup",
     "pages/agreement/agreement",

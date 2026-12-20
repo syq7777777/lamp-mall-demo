@@ -172,26 +172,13 @@ Page({
   },
 
   openForm() {
-    this.setData({
-      showForm: true,
-      editingId: '',
-      form: { receiver: '', phone: '', region: '', detail: '' },
-    })
+    wx.navigateTo({ url: '/pages/address-edit/address-edit' })
   },
 
   editAddress(e) {
     const item = this.data.addresses[Number(e.currentTarget.dataset.index)]
     if (!item) return
-    this.setData({
-      showForm: true,
-      editingId: item.id,
-      form: {
-        receiver: item.receiver,
-        phone: item.phone,
-        region: item.region,
-        detail: item.detail,
-      },
-    })
+    wx.navigateTo({ url: '/pages/address-edit/address-edit?id=' + encodeURIComponent(item.id) })
   },
 
   closeForm() {

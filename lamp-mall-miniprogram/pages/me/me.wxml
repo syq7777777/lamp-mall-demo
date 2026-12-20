@@ -49,30 +49,6 @@
       </view>
     </view>
 
-    <view class="card form-card" wx:if="{{showForm}}">
-      <view class="card-head">
-        <text class="card-title">{{editingId ? (lang === 'en' ? 'Edit address' : '编辑地址') : (lang === 'en' ? 'Add address' : '新增地址')}}</text>
-        <text class="link" bindtap="closeForm">{{lang === 'en' ? 'Close' : '收起'}}</text>
-      </view>
-      <view class="field">
-        <text class="field-label">{{lang === 'en' ? 'Receiver' : '收货人'}}</text>
-        <input class="input" value="{{form.receiver}}" data-key="receiver" bindinput="onField" placeholder="{{lang === 'en' ? 'Name' : '姓名'}}" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">{{lang === 'en' ? 'Phone' : '手机号'}}</text>
-        <input class="input" value="{{form.phone}}" data-key="phone" bindinput="onField" type="number" maxlength="11" placeholder="{{lang === 'en' ? '11-digit phone' : '11 位手机号'}}" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">{{lang === 'en' ? 'Region' : '所在地区'}}</text>
-        <input class="input" value="{{form.region}}" data-key="region" bindinput="onField" placeholder="{{lang === 'en' ? 'City / district' : '例如：浙江省 杭州市 西湖区'}}" placeholder-class="placeholder" />
-      </view>
-      <view class="field">
-        <text class="field-label">{{lang === 'en' ? 'Address' : '详细地址'}}</text>
-        <input class="input" value="{{form.detail}}" data-key="detail" bindinput="onField" placeholder="{{lang === 'en' ? 'Street and number' : '街道、门牌号'}}" placeholder-class="placeholder" />
-      </view>
-      <button class="btn btn-primary btn-block" loading="{{saving}}" bindtap="saveAddress">{{lang === 'en' ? 'Save address' : '保存地址'}}</button>
-    </view>
-
     <view class="card menu-card">
       <picker class="language-picker" mode="selector" range="{{languages}}" value="{{langIndex}}" bindchange="onLangChange">
         <view class="menu">
