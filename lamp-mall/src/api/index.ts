@@ -1997,11 +1997,16 @@ export async function setReviewVisibility(
 ): Promise<Review> {
   await latency()
   const admin = requireAdmin()
+  const res = await request<{ code: number; data: { review: Review } }>(
+    `/admin/reviews/${encodeURIComponent(id)}/visibility`,
+    { method: 'POST', body: JSON.stringify({ status }) },
+  )
+  const updated = res.data.review
   const db = readDB()
   const review = db.reviews.find((r) => r.id === id)
   if (!review) throw new ApiError('NOT_FOUND', '评价不存在')
   const before = review.status
-  review.status = status
+  review.status = updated.status || status
   audit(db, admin, {
     action: status === 'hidden' ? '隐藏违规评价' : '恢复评价展示',
     targetType: 'review',
@@ -2012,7 +2017,7 @@ export async function setReviewVisibility(
     note: note.trim() || '（未填写原因）',
   })
   writeDB(db)
-  return review
+  return Object.assign({}, review, updated)
 }
 
 export interface CustomerRow {
