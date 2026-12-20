@@ -85,7 +85,7 @@ export const AdminPermissions = () => {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><div><h1>账号权限</h1><p>统一管理平台账号状态、管理账号职务与可操作模块。</p></div></header>
+      <header className="admin-head"><div><h1>账号权限</h1><p>统一管理平台账号状态、管理账号职务与可操作模块。</p></div><button className="btn btn-ghost" onClick={() => setRefreshKey((n) => n + 1)}>刷新账号</button></header>
       <div className="row" style={{ marginBottom: 14 }}>
         <button className="btn btn-primary" onClick={() => setCreateOpen(true)}>新建权限账号</button>
         <button className="btn btn-ghost" onClick={() => setPasswordOpen(true)}>修改我的密码</button>

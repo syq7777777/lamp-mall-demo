@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as api from '../../api'
+import { bootstrapCloud } from '../../api/cloudSync'
 import type { CustomerRow, CustomerOrderLookup } from '../../api'
 import { Empty, Loading } from '../../components/ui'
 import { errorMessage, useApp } from '../../state/AppContext'
@@ -15,7 +16,12 @@ export const AdminCustomers = () => {
 
   const load = () => {
     setLoading(true)
-    api.listCustomers().then(setRows).catch((e) => toast(errorMessage(e), 'error')).finally(() => setLoading(false))
+    bootstrapCloud()
+      .catch(() => false)
+      .then(() => api.listCustomers())
+      .then(setRows)
+      .catch((e) => toast(errorMessage(e), 'error'))
+      .finally(() => setLoading(false))
   }
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [])
 
@@ -39,7 +45,7 @@ export const AdminCustomers = () => {
     <div className="admin-page">
       <header className="admin-head">
         <div><h1>客户管理</h1><p>按用户名、姓名或电话搜索客户，查看订单数与地址数；禁用后不能登录。</p></div>
-        <input className="input" style={{ maxWidth: 260 }} placeholder="搜索客户" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+        <div className="row" style={{ gap: 8, alignItems: 'center' }}><input className="input" style={{ maxWidth: 260 }} placeholder="搜索客户" value={keyword} onChange={(e) => setKeyword(e.target.value)} /><button className="btn btn-ghost" onClick={load}>刷新客户</button></div>
       </header>
       <div className="row" style={{ gap: 8, marginBottom: 14 }}>
         <input
