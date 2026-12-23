@@ -16,7 +16,6 @@ const STATUSES = [
   { value: 'pending', label: '待审核' },
   { value: 'on_sale', label: '在售' },
   { value: 'off_sale', label: '已下架' },
-  { value: 'draft', label: '草稿' },
 ]
 
 function emptySku() {
