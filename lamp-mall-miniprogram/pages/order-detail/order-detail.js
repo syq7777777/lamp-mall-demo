@@ -24,6 +24,7 @@ Page({
     videos: [],
     imagePreviews: [],
     videoPreviews: [],
+    videoUploading: false,
     submitting: false,
     canEditAddress: false,
     addresses: [],
@@ -173,6 +174,10 @@ Page({
 
   async submitReview() {
     if (this.data.submitting || !this.data.reviewItem) return
+    if (this.data.videoUploading) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Videos are still uploading' : '视频上传中，请稍候', icon: 'none' })
+      return
+    }
     if (!String(this.data.content || '').trim()) {
       wx.showToast({ title: this.data.lang === 'en' ? 'Comment cannot be empty' : '不可空白评论', icon: 'none' })
       return
@@ -225,20 +230,31 @@ Page({
   },
 
   chooseVideos() {
+    if (this.data.videoUploading) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Videos are still uploading' : '视频上传中，请稍候', icon: 'none' })
+      return
+    }
     wx.chooseMedia({
       count: 9,
       mediaType: ['video'],
       maxDuration: 30,
       success: async (res) => {
-        const files = await this.uploadAll(res.tempFiles.map((f) => f.tempFilePath), 'video')
-        if (wx.cloud && wx.cloud.uploadFile && files.some((f) => f.indexOf('cloud://') !== 0)) {
-          wx.showToast({ title: this.data.lang === 'en' ? 'Video upload failed, please retry' : '视频上传失败，请重试', icon: 'none' })
-          return
-        }
+        const paths = res.tempFiles.map((f) => f.tempFilePath)
         this.setData({
-          videos: this.data.videos.concat(files),
-          videoPreviews: this.data.videoPreviews.concat(res.tempFiles.map((f) => f.tempFilePath)),
+          videoPreviews: this.data.videoPreviews.concat(paths),
+          videoUploading: true,
         })
+        try {
+          const files = await this.uploadAll(paths, 'video')
+          if (wx.cloud && wx.cloud.uploadFile && files.some((f) => f.indexOf('cloud://') !== 0)) {
+            this.setData({ videoPreviews: this.data.videoPreviews.filter((p) => paths.indexOf(p) < 0) })
+            wx.showToast({ title: this.data.lang === 'en' ? 'Video upload failed, please retry' : '视频上传失败，请重试', icon: 'none' })
+            return
+          }
+          this.setData({ videos: this.data.videos.concat(files) })
+        } finally {
+          this.setData({ videoUploading: false })
+        }
       },
     })
   },
@@ -307,19 +323,32 @@ Page({
   },
 
   async chooseFollowUpVideos() {
+    if (this.data.videoUploading) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Videos are still uploading' : '视频上传中，请稍候', icon: 'none' })
+      return
+    }
     wx.chooseMedia({
       count: 9,
       mediaType: ['video'],
       success: async (res) => {
         const paths = res.tempFiles.map((f) => f.tempFilePath)
+        this.setData({
+          followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths),
+          videoUploading: true,
+        })
         try {
           const uploaded = await this.uploadAll(paths, 'video')
-          this.setData({
-            followUpVideos: this.data.followUpVideos.concat(uploaded),
-            followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths),
-          })
+          if (wx.cloud && wx.cloud.uploadFile && uploaded.some((f) => f.indexOf('cloud://') !== 0)) {
+            this.setData({ followUpVideoPreviews: this.data.followUpVideoPreviews.filter((p) => paths.indexOf(p) < 0) })
+            wx.showToast({ title: this.data.lang === 'en' ? 'Upload failed' : '上传失败', icon: 'none' })
+            return
+          }
+          this.setData({ followUpVideos: this.data.followUpVideos.concat(uploaded) })
         } catch (e) {
+          this.setData({ followUpVideoPreviews: this.data.followUpVideoPreviews.filter((p) => paths.indexOf(p) < 0) })
           wx.showToast({ title: this.data.lang === 'en' ? 'Upload failed' : '上传失败', icon: 'none' })
+        } finally {
+          this.setData({ videoUploading: false })
         }
       },
     })
@@ -349,6 +378,10 @@ Page({
 
   async submitFollowUp() {
     if (this.data.followUpSubmitting) return
+    if (this.data.videoUploading) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Videos are still uploading' : '视频上传中，请稍候', icon: 'none' })
+      return
+    }
     const content = this.data.followUpContent.trim()
     if (!content) {
       wx.showToast({ title: this.data.lang === 'en' ? 'Comment cannot be empty' : '不可空白评论', icon: 'none' })
