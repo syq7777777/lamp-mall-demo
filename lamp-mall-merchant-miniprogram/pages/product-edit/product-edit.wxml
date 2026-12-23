@@ -41,7 +41,11 @@
           <view class="picker-value">{{styles[styleIndex]}}</view>
         </picker>
       </view>
-      <view class="field">
+      <view class="field" wx:if="{{isNew}}">
+        <text class="field-label">状态</text>
+        <view class="picker-value">提交后由平台审核</view>
+      </view>
+      <view class="field" wx:else>
         <text class="field-label">状态</text>
         <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="onStatus">
           <view class="picker-value">{{statuses[statusIndex].label}}</view>

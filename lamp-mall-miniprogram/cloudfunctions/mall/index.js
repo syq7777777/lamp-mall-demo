@@ -1824,11 +1824,14 @@ async function handle(action, payload, openid, customerPhone, token) {
         : existing && existing.images && existing.images.length
           ? existing.images
           : ['/assets/products/pendant-cone.jpg']
-      const status = ['on_sale', 'off_sale', 'off_shelf', 'draft'].indexOf(input.status) >= 0
+      const requestedStatus = ['on_sale', 'off_sale', 'off_shelf', 'draft'].indexOf(input.status) >= 0
         ? (input.status === 'off_shelf' ? 'off_sale' : input.status)
         : existing
           ? existing.status
-          : 'on_sale'
+          : 'pending'
+      const status = !existing || ['pending', 'draft', 'rejected'].includes(existing.status)
+        ? (existing && requestedStatus === 'draft' ? 'draft' : 'pending')
+        : requestedStatus
       const data = {
         id,
         merchantId: merchant.id,

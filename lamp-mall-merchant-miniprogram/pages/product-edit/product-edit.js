@@ -13,6 +13,7 @@ const CATEGORIES = [
 const SPACES = ['客厅', '卧室', '餐厅', '书房', '玄关', '户外']
 const STYLES = ['现代简约', '轻奢', '中古', '北欧', '日式', '工业']
 const STATUSES = [
+  { value: 'pending', label: '待审核' },
   { value: 'on_sale', label: '在售' },
   { value: 'off_sale', label: '已下架' },
   { value: 'draft', label: '草稿' },
@@ -25,6 +26,7 @@ function emptySku() {
 Page({
   data: {
     id: '',
+    isNew: true,
     saving: false,
     categories: CATEGORIES,
     spaces: SPACES,
@@ -43,17 +45,18 @@ Page({
       description: '',
       imagesText: '',
       featuresText: '',
-      status: 'on_sale',
+      status: 'pending',
     },
     skus: [emptySku()],
   },
 
   onLoad(options) {
     if (options.id) {
-      this.setData({ id: options.id })
+      this.setData({ id: options.id, isNew: false })
       wx.setNavigationBarTitle({ title: '编辑商品' })
       this.load(options.id)
     } else {
+      this.setData({ isNew: true })
       wx.setNavigationBarTitle({ title: '新增商品' })
     }
   },
