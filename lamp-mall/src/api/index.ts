@@ -1424,94 +1424,95 @@ export async function adminSetRecycled(id: string, recycled: boolean): Promise<S
   return spu
 }
 
+export interface AdminProductSkuInput {
+  id?: string
+  label: string
+  spec: { power?: string; color?: string; colorTemp?: string; size?: string; material?: string }
+  image?: string
+}
+
 export async function adminSaveProduct(input: {
   id?: string
   title: string
   categoryId: string
   merchantId: string
-  price: number
-  stock: number
+  subtitle?: string
+  brand?: string
+  space?: string
+  style?: string
   images?: string[]
   miniImages?: string[]
   description?: string
-  subtitle?: string
+  features?: string[]
+  skus: AdminProductSkuInput[]
 }): Promise<Spu> {
   await latency()
   requireAdmin()
   if (!input.title.trim()) throw new ApiError('VALIDATION_ERROR', '请填写商品名称')
   if (!input.categoryId) throw new ApiError('VALIDATION_ERROR', '请选择商品分类')
   if (!input.merchantId) throw new ApiError('VALIDATION_ERROR', '请选择商家')
-  if (!(input.price > 0)) throw new ApiError('VALIDATION_ERROR', '价格必须大于 0')
-  if (!Number.isInteger(input.stock) || input.stock < 0) throw new ApiError('VALIDATION_ERROR', '库存必须是非负整数')
+  if (!input.skus.length) throw new ApiError('VALIDATION_ERROR', '至少添加一个规格')
   const db = readDB()
+  const merchant = db.merchants.find((m) => m.id === input.merchantId)
+  if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
   const at = nowIso()
+  const normalizedSkus = input.skus.map((sku, index) => ({
+    id: sku.id || uid('sku'),
+    spuId: input.id || '',
+    label: sku.label.trim() || ('规格 ' + (index + 1)),
+    spec: {
+      power: String(sku.spec?.power || '').trim(),
+      color: String(sku.spec?.color || '').trim(),
+      colorTemp: String(sku.spec?.colorTemp || '').trim(),
+      size: String(sku.spec?.size || '').trim(),
+      material: String(sku.spec?.material || '').trim(),
+    },
+    image: sku.image || '',
+  }))
+  const features = (input.features || []).map((x) => String(x).trim()).filter(Boolean)
   if (input.id) {
     const spu = db.spus.find((s) => s.id === input.id)
     if (!spu) throw new ApiError('NOT_FOUND', '商品不存在')
     spu.title = input.title.trim()
     spu.categoryId = input.categoryId
     spu.merchantId = input.merchantId
-    spu.initialPrice = input.price
+    spu.subtitle = input.subtitle || ''
+    spu.brand = input.brand?.trim() || merchant.brand || '平台商品'
+    spu.space = input.space || '客厅'
+    spu.style = input.style || '现代简约'
+    spu.description = input.description || ''
+    spu.features = features
     if (input.images?.length) spu.images = input.images
     if (input.miniImages?.length) spu.miniImages = input.miniImages
-    if (input.description) spu.description = input.description
-    if (input.subtitle) spu.subtitle = input.subtitle
+    spu.skus = normalizedSkus.map((sku) => ({ ...sku, spuId: spu.id }))
     spu.updatedAt = at
-    const offer = db.offers.find((o) => o.spuId === spu.id)
-    if (offer) {
-      offer.price = input.price
-      offer.stock = input.stock
-    }
     writeDB(db)
     return spu
   }
   const spuId = uid('spu')
-  const skuId = uid('sku')
-  const image = input.images?.[0] || '/img/pendant-globe.svg'
+  const images = input.images?.length ? input.images : ['/img/pendant-globe.svg']
   const spu: Spu = {
     id: spuId,
     merchantId: input.merchantId,
     title: input.title.trim(),
-    subtitle: input.subtitle || '平台管理端新增商品',
-    brand: db.merchants.find((m) => m.id === input.merchantId)?.brand ?? '平台商品',
+    subtitle: input.subtitle || '',
+    brand: input.brand?.trim() || merchant.brand || '平台商品',
     categoryId: input.categoryId,
-    space: '客厅',
-    style: '现代简约',
-    images: input.images?.length ? input.images : [image],
+    space: input.space || '客厅',
+    style: input.style || '现代简约',
+    images,
     miniImages: input.miniImages?.length ? input.miniImages : undefined,
-    description: input.description || input.title.trim(),
-    features: [],
-    skus: [
-      {
-        id: skuId,
-        spuId,
-        label: '默认规格',
-        spec: { power: '12W', colorTemp: '3000K', size: 'Ø40cm', material: '铝合金' },
-      },
-    ],
-    status: 'on_sale',
+    description: input.description || '',
+    features,
+    skus: normalizedSkus.map((sku) => ({ ...sku, spuId })),
+    status: 'pending',
     reviewNote: null,
     createdAt: at,
     updatedAt: at,
     sales: 0,
     sort: 0,
-    initialPrice: input.price,
   }
   db.spus.push(spu)
-  db.offers.push({
-    id: uid('offer'),
-    spuId,
-    skuId,
-    merchantId: input.merchantId,
-    price: input.price,
-    stock: input.stock,
-    validFrom: at.slice(0, 10),
-    validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    status: 'active',
-    reviewNote: null,
-    submittedAt: at,
-    reviewedAt: at,
-  })
   writeDB(db)
   return spu
 }

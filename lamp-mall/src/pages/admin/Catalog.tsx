@@ -7,6 +7,14 @@ import { Empty, Loading, Modal, StatusBadge } from '../../components/ui'
 import { money, dateOnly } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
+const SPACES = ['客厅', '卧室', '餐厅', '书房', '玄关', '其他']
+const STYLES = ['现代简约', '轻奢', '中古', '北欧', '日式', '工业']
+const emptySku = () => ({ key: Math.random().toString(36).slice(2), id: '', label: '', power: '', color: '', colorTemp: '', size: '', material: '', image: '' })
+const emptyForm = (categories: Category[], merchants: Merchant[]) => ({
+  title: '', subtitle: '', brand: '', categoryId: categories[0]?.id || '', merchantId: merchants[0]?.id || '',
+  space: '客厅', style: '现代简约', description: '', imagesText: '', featuresText: '',
+})
+
 export const AdminCatalog = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<AdminCatalogRow[]>([])
@@ -18,7 +26,8 @@ export const AdminCatalog = () => {
   const [boards, setBoards] = useState<Record<string, SkuOfferBoardRow[]>>({})
   const [modal, setModal] = useState<'add' | 'edit' | null>(null)
   const [editing, setEditing] = useState<AdminCatalogRow | null>(null)
-  const [form, setForm] = useState({ title: '', categoryId: '', merchantId: '', price: '', stock: '', url: '' })
+  const [form, setForm] = useState(emptyForm([], []))
+  const [skus, setSkus] = useState<ReturnType<typeof emptySku>[]>([emptySku()])
   const [busy, setBusy] = useState(false)
 
   const load = async () => {
@@ -69,7 +78,8 @@ export const AdminCatalog = () => {
 
   const openAdd = () => {
     setEditing(null)
-    setForm({ title: '', categoryId: categories[0]?.id || '', merchantId: merchants[0]?.id || '', price: '', stock: '', url: '' })
+    setForm(emptyForm(categories, merchants))
+    setSkus([emptySku()])
     setModal('add')
   }
 
@@ -77,25 +87,59 @@ export const AdminCatalog = () => {
     setEditing(row)
     setForm({
       title: row.spu.title,
+      subtitle: row.spu.subtitle || '',
+      brand: row.spu.brand || '',
       categoryId: row.spu.categoryId,
       merchantId: row.spu.merchantId,
-      price: String(row.minPrice ?? 0),
-      stock: String(row.totalStock),
-      url: '',
+      space: row.spu.space || '客厅',
+      style: row.spu.style || '现代简约',
+      description: row.spu.description || '',
+      imagesText: (row.spu.images || []).join('\n'),
+      featuresText: (row.spu.features || []).join('\n'),
     })
+    setSkus((row.spu.skus || []).map((sku, index) => ({
+      key: sku.id || String(index),
+      id: sku.id || '',
+      label: sku.label || '',
+      power: sku.spec?.power || '',
+      color: sku.spec?.color || '',
+      colorTemp: sku.spec?.colorTemp || '',
+      size: sku.spec?.size || '',
+      material: sku.spec?.material || '',
+      image: sku.image || '',
+    })))
     setModal('edit')
   }
 
+  const updateSku = (index: number, field: string, value: string) => {
+    setSkus((current) => current.map((sku, i) => i === index ? { ...sku, [field]: value } : sku))
+  }
+
   const saveProduct = async () => {
+    if (!form.title.trim()) return toast('请填写商品名称', 'error')
+    if (!form.categoryId) return toast('请选择商品分类', 'error')
+    if (!form.merchantId) return toast('请选择商家', 'error')
+    if (!skus.length) return toast('至少添加一个规格', 'error')
     setBusy(true)
     try {
       await api.adminSaveProduct({
         id: editing?.spu.id,
         title: form.title,
+        subtitle: form.subtitle,
+        brand: form.brand,
         categoryId: form.categoryId,
         merchantId: form.merchantId,
-        price: Number(form.price),
-        stock: Number(form.stock),
+        space: form.space,
+        style: form.style,
+        description: form.description,
+        features: form.featuresText.split('\n').map((x) => x.trim()).filter(Boolean),
+        images: form.imagesText.split(/[\n,，]/).map((x) => x.trim()).filter(Boolean),
+        skus: skus.map((sku) => ({
+          id: sku.id || undefined,
+          label: sku.label,
+          image: sku.image,
+          spec: { power: sku.power, color: sku.color, colorTemp: sku.colorTemp, size: sku.size, material: sku.material },
+        })),
       })
       toast(editing ? '商品已更新' : '商品已添加', 'success')
       setModal(null)
@@ -106,7 +150,6 @@ export const AdminCatalog = () => {
       setBusy(false)
     }
   }
-
   return (
     <div className="admin-page">
       <header className="admin-head">
@@ -249,6 +292,8 @@ export const AdminCatalog = () => {
         >
           <div className="col" style={{ gap: 12 }}>
             <div className="field"><label>商品名称</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
+            <div className="field"><label>副标题</label><input className="input" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} /></div>
+            <div className="field"><label>品牌</label><input className="input" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} /></div>
             <div className="field"><label>商品分类</label>
               <select className="input" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -260,9 +305,37 @@ export const AdminCatalog = () => {
               </select>
             </div>
             <div className="row" style={{ gap: 10 }}>
-              <div className="field"><label>售价</label><input className="input" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-              <div className="field"><label>库存</label><input className="input" type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></div>
+              <div className="field" style={{ flex: 1 }}><label>空间</label><select className="input" value={form.space} onChange={(e) => setForm({ ...form, space: e.target.value })}>{SPACES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
+              <div className="field" style={{ flex: 1 }}><label>风格</label><select className="input" value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })}>{STYLES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
             </div>
+            <div className="field"><label>图片路径（每行一个）</label><textarea className="textarea" value={form.imagesText} onChange={(e) => setForm({ ...form, imagesText: e.target.value })} placeholder="图片地址，每行一个" /></div>
+            <div className="field"><label>商品描述</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="材质、光效、适用场景" /></div>
+            <div className="field"><label>卖点（每行一条）</label><textarea className="textarea" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="铝旋压一体成型" /></div>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong>SKU 规格</strong>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSkus((current) => [...current, emptySku()])}>+ 新增 SKU</button>
+            </div>
+            {skus.map((sku, index) => (
+              <div key={sku.key} className="panel" style={{ padding: 12 }}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>SKU {index + 1}</strong>
+                  <button type="button" className="btn btn-quiet btn-sm" disabled={skus.length <= 1} onClick={() => setSkus((current) => current.filter((_, i) => i !== index))}>删除</button>
+                </div>
+                <div className="field"><label>规格名称</label><input className="input" value={sku.label} onChange={(e) => updateSku(index, 'label', e.target.value)} placeholder="12W · 3000K · Ø40cm · 铝合金" /></div>
+                <div className="row" style={{ gap: 8 }}>
+                  <div className="field" style={{ flex: 1 }}><label>颜色</label><input className="input" value={sku.color} onChange={(e) => updateSku(index, 'color', e.target.value)} placeholder="例如：黑色 / 暖光" /></div>
+                  <div className="field" style={{ flex: 1 }}><label>功率</label><input className="input" value={sku.power} onChange={(e) => updateSku(index, 'power', e.target.value)} placeholder="12W" /></div>
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  <div className="field" style={{ flex: 1 }}><label>色温</label><input className="input" value={sku.colorTemp} onChange={(e) => updateSku(index, 'colorTemp', e.target.value)} placeholder="3000K" /></div>
+                  <div className="field" style={{ flex: 1 }}><label>尺寸</label><input className="input" value={sku.size} onChange={(e) => updateSku(index, 'size', e.target.value)} placeholder="Ø40cm" /></div>
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  <div className="field" style={{ flex: 1 }}><label>材质</label><input className="input" value={sku.material} onChange={(e) => updateSku(index, 'material', e.target.value)} placeholder="铝合金" /></div>
+                  <div className="field" style={{ flex: 1 }}><label>SKU 图片地址</label><input className="input" value={sku.image} onChange={(e) => updateSku(index, 'image', e.target.value)} placeholder="/assets/products/pendant-cone.jpg" /></div>
+                </div>
+              </div>
+            ))}
           </div>
         </Modal>
       ) : null}
