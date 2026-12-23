@@ -32,8 +32,10 @@ Page({
     const fetcher = this.data.readOnly ? api.publicProduct : api.productDetail
     fetcher(this.data.id)
       .then((data) => {
+        const me = api.currentMerchant ? api.currentMerchant() : null
         const skus = (data.skus || []).map((entry, index) => {
           const offers = entry.offers || []
+          const mine = me ? offers.find((o) => o.merchantId === me.id) : null
           const prices = offers
             .map((o) => Number(o.price != null ? o.price : String(o.priceText || '').replace(/,/g, '')) || 0)
             .filter((n) => n > 0)
@@ -41,6 +43,7 @@ Page({
             key: index,
             minPriceText: prices.length ? fmt.money(Math.min.apply(null, prices)) : '—',
             totalStock: offers.reduce((sum, o) => sum + (Number(o.stock) || 0), 0),
+            myOfferId: mine ? (mine.offerId || mine.id || '') : '',
           })
         })
         const reviews = (data.reviews || []).map((r) => Object.assign({}, r, {
@@ -71,6 +74,18 @@ Page({
 
   pickSku(e) {
     this.setData({ skuIndex: Number(e.currentTarget.dataset.index) || 0 })
+  },
+
+  quoteOffer(e) {
+    const index = Number(e.currentTarget.dataset.index) || 0
+    const entry = (this.data.skus || [])[index]
+    const spu = this.data.spu
+    if (!entry || !entry.sku || !spu) return
+    if (entry.myOfferId) {
+      wx.navigateTo({ url: '/pages/offer-edit/offer-edit?id=' + encodeURIComponent(entry.myOfferId) })
+      return
+    }
+    wx.navigateTo({ url: '/pages/offer-edit/offer-edit?spuId=' + encodeURIComponent(spu.id) + '&skuId=' + encodeURIComponent(entry.sku.id) + '&spuTitle=' + encodeURIComponent(spu.title || '') + '&skuLabel=' + encodeURIComponent(entry.sku.label || '') })
   },
 
   replyReview(e) {

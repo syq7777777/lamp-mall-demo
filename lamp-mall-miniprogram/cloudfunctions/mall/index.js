@@ -1869,7 +1869,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const spuId = String(input.spuId || '')
       const skuId = String(input.skuId || '')
       const spu = unwrapDoc((await db.collection('spus').doc(spuId).get()).data)
-      if (!spu || spu.merchantId !== merchant.id) throw new Error('无权操作该商品')
+      if (!spu || (spu.merchantId !== merchant.id && (spu.status !== 'on_sale' || spu.recycled))) throw new Error('该商品暂不可报价')
       const sku = (spu.skus || []).find((x) => x.id === skuId)
       if (!sku) throw new Error('SKU 不存在')
       const price = Number(input.price)

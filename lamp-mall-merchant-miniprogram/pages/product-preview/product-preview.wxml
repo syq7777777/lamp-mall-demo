@@ -30,6 +30,9 @@
           <text class="sku-price">¥{{item.minPriceText}} 起</text>
         </view>
       </view>
+      <view class="quote-row" wx:if="{{readOnly && skus[skuIndex]}}">
+        <button class="btn btn-primary btn-block quote-btn" data-index="{{skuIndex}}" bindtap="quoteOffer">{{skus[skuIndex].myOfferId ? '修改我的报价' : '我要报价'}}</button>
+      </view>
       <view class="spec-grid" wx:if="{{skus[skuIndex]}}">
         <view class="spec"><text class="spec-key">功率</text><text class="spec-val">{{skus[skuIndex].sku.spec.power}}</text></view>
         <view class="spec"><text class="spec-key">色温</text><text class="spec-val">{{skus[skuIndex].sku.spec.colorTemp}}</text></view>
