@@ -107,8 +107,7 @@ Page({
       return
     }
     if (username.length < 2 || username.length > 16) {
-      this.setData({ editingName: false })
-      wx.showToast({ title: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符', icon: 'none' })
+      this.setData({ nameError: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符' })
       return
     }
     this.setData({ savingName: true })
@@ -129,7 +128,7 @@ Page({
       const message = this.data.lang === 'en'
         ? (taken ? 'This username is already taken' : (raw || 'Save failed'))
         : (taken ? '该用户名已被占用' : (raw || '保存失败'))
-      this.setData({ editingName: false, nameError: message })
+      this.setData({ nameError: message })
     } finally {
       this.setData({ savingName: false })
     }
