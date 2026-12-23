@@ -1136,7 +1136,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const rating = Number(payload.rating)
       if (!rating || rating < 1 || rating > 5) throw new Error('请选择 1–5 星评分')
       const content = (payload.content || '').trim()
-      if (!content) throw new Error('请填写评价内容')
+      if (!content) throw new Error('不可空白评论')
       await db.collection('reviews').add({
         data: {
           orderId: order._id,
@@ -1170,7 +1170,7 @@ async function handle(action, payload, openid, customerPhone, token) {
       const age = Date.now() - new Date(review.createdAt).getTime()
       if (!Number.isFinite(age) || age > 15 * 24 * 60 * 60 * 1000) throw new Error('超过 15 天，不能追评')
       const content = String(payload.content || '').trim()
-      if (!content) throw new Error('请填写追评内容')
+      if (!content) throw new Error('不可空白评论')
       const followUp = {
         content,
         images: Array.isArray(payload.images) ? payload.images : [],

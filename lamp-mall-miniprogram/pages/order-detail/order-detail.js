@@ -173,6 +173,10 @@ Page({
 
   async submitReview() {
     if (this.data.submitting || !this.data.reviewItem) return
+    if (!String(this.data.content || '').trim()) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Comment cannot be empty' : '不可空白评论', icon: 'none' })
+      return
+    }
     this.setData({ submitting: true })
     try {
       await api.submitReview({
@@ -343,7 +347,7 @@ Page({
     if (this.data.followUpSubmitting) return
     const content = this.data.followUpContent.trim()
     if (!content) {
-      wx.showToast({ title: this.data.lang === 'en' ? 'Enter follow-up content' : '请填写追评内容', icon: 'none' })
+      wx.showToast({ title: this.data.lang === 'en' ? 'Comment cannot be empty' : '不可空白评论', icon: 'none' })
       return
     }
     if (!this.data.myReview || !this.data.myReview.id) return
