@@ -10,10 +10,10 @@ import { errorMessage, useApp } from '../../state/AppContext'
 const SPACES = ['客厅', '卧室', '餐厅', '书房', '玄关', '其他']
 const STYLES = ['现代简约', '轻奢', '中古', '北欧', '日式', '工业']
 const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
-const emptySku = () => ({ key: Math.random().toString(36).slice(2), id: '', label: '', power: '', color: '', colorTemp: '', size: '', material: '', image: '' })
+const emptySku = () => ({ key: Math.random().toString(36).slice(2), id: '', label: '', power: '', color: '', colorTemp: '', size: '', material: '', image: '', price: '', stock: '', unit: '件', offerId: '' })
 const emptyForm = (categories: Category[], merchants: Merchant[]) => ({
   title: '', subtitle: '', brand: '', categoryId: categories[0]?.id || '', merchantId: merchants[0]?.id || '',
-  space: '客厅', style: '现代简约', description: '', images: [] as string[], featuresText: '', price: '', stock: '', unit: '件',
+  space: '客厅', style: '现代简约', description: '', images: [] as string[], featuresText: '',
 })
 
 export const AdminCatalog = () => {
@@ -85,7 +85,7 @@ export const AdminCatalog = () => {
     setModal('add')
   }
 
-  const openEdit = (row: AdminCatalogRow) => {
+  const openEdit = async (row: AdminCatalogRow) => {
     setEditing(row)
     setForm({
       title: row.spu.title,
@@ -98,9 +98,6 @@ export const AdminCatalog = () => {
       description: row.spu.description || '',
       images: row.spu.images || [],
       featuresText: (row.spu.features || []).join('\n'),
-      price: row.editPrice != null ? String(row.editPrice) : '',
-      stock: String(row.editStock),
-      unit: row.editUnit === '个' ? '个' : '件',
     })
     setSkus((row.spu.skus || []).map((sku, index) => ({
       key: sku.id || String(index),
@@ -112,8 +109,39 @@ export const AdminCatalog = () => {
       size: sku.spec?.size || '',
       material: sku.spec?.material || '',
       image: sku.image || '',
+      price: '',
+      stock: '',
+      unit: '件',
+      offerId: '',
     })))
     setModal('edit')
+    let board = boards[row.spu.id]
+    if (!board) {
+      try {
+        board = await api.getAdminOfferBoard(row.spu.id)
+        setBoards((prev) => ({ ...prev, [row.spu.id]: board }))
+      } catch (err) {
+        toast(errorMessage(err), 'error')
+        return
+      }
+    }
+    const offersBySku: Record<string, SkuOfferBoardRow['offers'][number]> = {}
+    for (const boardRow of board) {
+      const offers = boardRow.offers || []
+      const chosen = offers.find((offer) => offer.sellable) || offers[0]
+      if (chosen) offersBySku[boardRow.sku.id] = chosen
+    }
+    setSkus((current) => current.map((sku) => {
+      const offer = offersBySku[sku.id]
+      if (!offer) return sku
+      return {
+        ...sku,
+        offerId: offer.id,
+        price: String(offer.price),
+        stock: String(offer.stock),
+        unit: offer.unit === '个' ? '个' : '件',
+      }
+    }))
   }
 
   const updateSku = (index: number, field: string, value: string) => {
@@ -175,8 +203,12 @@ export const AdminCatalog = () => {
     if (!form.categoryId) return toast('请选择商品分类', 'error')
     if (!form.merchantId) return toast('请选择商家', 'error')
     if (!skus.length) return toast('至少添加一个规格', 'error')
-    if (!(Number(form.price) > 0)) return toast('请填写售价', 'error')
-    if (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) return toast('请填写正确库存', 'error')
+    for (let i = 0; i < skus.length; i += 1) {
+      const sku = skus[i]
+      const name = sku.label.trim() || ('SKU ' + (i + 1))
+      if (!(Number(sku.price) > 0)) return toast('请填写规格「' + name + '」的售价', 'error')
+      if (!Number.isInteger(Number(sku.stock)) || Number(sku.stock) < 0) return toast('请填写规格「' + name + '」的正确库存', 'error')
+    }
     setBusy(true)
     try {
       await api.adminSaveProduct({
@@ -191,13 +223,14 @@ export const AdminCatalog = () => {
         description: form.description,
         features: form.featuresText.split('\n').map((x) => x.trim()).filter(Boolean),
         images: form.images,
-        price: Number(form.price),
-        stock: Number(form.stock),
-        unit: form.unit as '件' | '个',
         skus: skus.map((sku) => ({
           id: sku.id || undefined,
           label: sku.label,
           image: sku.image,
+          offerId: sku.offerId || undefined,
+          price: Number(sku.price),
+          stock: Number(sku.stock),
+          unit: sku.unit === '个' ? '个' as const : '件' as const,
           spec: { power: sku.power, color: sku.color, colorTemp: sku.colorTemp, size: sku.size, material: sku.material },
         })),
       })
@@ -210,6 +243,7 @@ export const AdminCatalog = () => {
       setBusy(false)
     }
   }
+
   return (
     <div className="admin-page">
       <header className="admin-head">
@@ -385,11 +419,6 @@ export const AdminCatalog = () => {
             </div>
             <div className="field"><label>商品描述</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="材质、光效、适用场景" /></div>
             <div className="field"><label>卖点（每行一条）</label><textarea className="textarea" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="铝旋压一体成型" /></div>
-            <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
-              <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例如：699" /></div>
-              <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="例如：20" /></div>
-              <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}><option value="件">件</option><option value="个">个</option></select></div>
-            </div>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>SKU 规格</strong>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSkus((current) => [...current, emptySku()])}>+ 新增 SKU</button>
@@ -399,6 +428,11 @@ export const AdminCatalog = () => {
                 <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <strong>SKU {index + 1}</strong>
                   <button type="button" className="btn btn-quiet btn-sm" disabled={skus.length <= 1} onClick={() => setSkus((current) => current.filter((_, i) => i !== index))}>删除</button>
+                </div>
+                <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
+                  <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={sku.price} onChange={(e) => updateSku(index, 'price', e.target.value)} placeholder="例如：699" /></div>
+                  <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={sku.stock} onChange={(e) => updateSku(index, 'stock', e.target.value)} placeholder="例如：20" /></div>
+                  <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={sku.unit} onChange={(e) => updateSku(index, 'unit', e.target.value)}><option value="件">件</option><option value="个">个</option></select></div>
                 </div>
                 <div className="field"><label>规格名称</label><input className="input" value={sku.label} onChange={(e) => updateSku(index, 'label', e.target.value)} placeholder="12W · 3000K · Ø40cm · 铝合金" /></div>
                 <div className="row" style={{ gap: 8 }}>

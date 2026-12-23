@@ -1440,6 +1440,10 @@ export interface AdminProductSkuInput {
   label: string
   spec: { power?: string; color?: string; colorTemp?: string; size?: string; material?: string }
   image?: string
+  offerId?: string
+  price?: number
+  stock?: number
+  unit?: '件' | '个'
 }
 
 export async function adminSaveProduct(input: {
@@ -1455,9 +1459,6 @@ export async function adminSaveProduct(input: {
   miniImages?: string[]
   description?: string
   features?: string[]
-  price?: number
-  stock?: number
-  unit?: '件' | '个'
   skus: AdminProductSkuInput[]
 }): Promise<Spu> {
   await latency()
@@ -1466,25 +1467,42 @@ export async function adminSaveProduct(input: {
   if (!input.categoryId) throw new ApiError('VALIDATION_ERROR', '请选择商品分类')
   if (!input.merchantId) throw new ApiError('VALIDATION_ERROR', '请选择商家')
   if (!input.skus.length) throw new ApiError('VALIDATION_ERROR', '至少添加一个规格')
-  if (input.price !== undefined && !(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '售价必须大于 0')
-  if (input.stock !== undefined && (!Number.isInteger(input.stock) || input.stock < 0)) throw new ApiError('VALIDATION_ERROR', '库存必须是非负整数')
   const db = readDB()
   const merchant = db.merchants.find((m) => m.id === input.merchantId)
   if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
   const at = nowIso()
-  const normalizedSkus = input.skus.map((sku, index) => ({
-    id: sku.id || uid('sku'),
-    spuId: input.id || '',
-    label: sku.label.trim() || ('规格 ' + (index + 1)),
-    spec: {
-      power: String(sku.spec?.power || '').trim(),
-      color: String(sku.spec?.color || '').trim(),
-      colorTemp: String(sku.spec?.colorTemp || '').trim(),
-      size: String(sku.spec?.size || '').trim(),
-      material: String(sku.spec?.material || '').trim(),
-    },
-    image: sku.image || '',
-  }))
+  const normalizedSkus = input.skus.map((sku, index) => {
+    if (!(Number(sku.price) > 0)) throw new ApiError('VALIDATION_ERROR', '请填写规格「' + (sku.label || '规格 ' + (index + 1)) + '」的售价')
+    if (!Number.isInteger(Number(sku.stock)) || Number(sku.stock) < 0) throw new ApiError('VALIDATION_ERROR', '请填写规格「' + (sku.label || '规格 ' + (index + 1)) + '」的正确库存')
+    return {
+      id: sku.id || uid('sku'),
+      spuId: input.id || '',
+      label: sku.label.trim() || ('规格 ' + (index + 1)),
+      spec: {
+        power: String(sku.spec?.power || '').trim(),
+        color: String(sku.spec?.color || '').trim(),
+        colorTemp: String(sku.spec?.colorTemp || '').trim(),
+        size: String(sku.spec?.size || '').trim(),
+        material: String(sku.spec?.material || '').trim(),
+      },
+      image: sku.image || '',
+    }
+  })
+  const makeOffer = (spuId: string, skuId: string, sku: AdminProductSkuInput) => ({
+    id: uid('offer'),
+    spuId,
+    skuId,
+    merchantId: input.merchantId,
+    price: Number(sku.price),
+    stock: Number(sku.stock),
+    unit: sku.unit === '个' ? '个' as const : '件' as const,
+    validFrom: at.slice(0, 10),
+    validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
+    status: 'active' as const,
+    reviewNote: null,
+    submittedAt: at,
+    reviewedAt: at,
+  })
   const features = (input.features || []).map((x) => String(x).trim()).filter(Boolean)
   if (input.id) {
     const spu = db.spus.find((s) => s.id === input.id)
@@ -1501,39 +1519,25 @@ export async function adminSaveProduct(input: {
     if (input.images?.length) spu.images = input.images
     if (input.miniImages?.length) spu.miniImages = input.miniImages
     spu.skus = normalizedSkus.map((sku) => ({ ...sku, spuId: spu.id }))
-    if (input.price !== undefined || input.stock !== undefined || input.unit !== undefined) {
-      const editOffer = db.offers.find((o) => o.spuId === spu.id && o.skuId === spu.skus[0]?.id) || db.offers.find((o) => o.spuId === spu.id)
-      if (editOffer) {
-        if (input.price !== undefined) editOffer.price = Number(input.price)
-        if (input.stock !== undefined) editOffer.stock = Number(input.stock)
-        if (input.unit !== undefined) editOffer.unit = input.unit === '个' ? '个' : '件'
+    input.skus.forEach((skuInput, index) => {
+      const skuId = normalizedSkus[index].id
+      let offer = skuInput.offerId
+        ? db.offers.find((o) => o.id === skuInput.offerId && o.spuId === spu.id && o.skuId === skuId)
+        : undefined
+      if (!offer) offer = db.offers.find((o) => o.spuId === spu.id && o.skuId === skuId)
+      if (offer) {
+        offer.price = Number(skuInput.price)
+        offer.stock = Number(skuInput.stock)
+        offer.unit = skuInput.unit === '个' ? '个' : '件'
       } else {
-        if (!(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '请填写售价')
-        if (!Number.isInteger(Number(input.stock)) || Number(input.stock) < 0) throw new ApiError('VALIDATION_ERROR', '请填写正确库存')
-        db.offers.push({
-          id: uid('offer'),
-          spuId: spu.id,
-          skuId: spu.skus[0].id,
-          merchantId: spu.merchantId,
-          price: Number(input.price),
-          stock: Number(input.stock),
-          unit: input.unit === '个' ? '个' : '件',
-          validFrom: at.slice(0, 10),
-          validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-          status: 'active',
-          reviewNote: null,
-          submittedAt: at,
-          reviewedAt: at,
-        })
+        db.offers.push(makeOffer(spu.id, skuId, skuInput))
       }
-    }
+    })
     spu.updatedAt = at
     writeDB(db)
     return spu
   }
   const spuId = uid('spu')
-  if (!(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '请填写售价')
-  if (!Number.isInteger(input.stock) || Number(input.stock) < 0) throw new ApiError('VALIDATION_ERROR', '请填写正确库存')
   const images = input.images?.length ? input.images : ['/img/pendant-globe.svg']
   const spu: Spu = {
     id: spuId,
@@ -1555,23 +1559,11 @@ export async function adminSaveProduct(input: {
     updatedAt: at,
     sales: 0,
     sort: 0,
-    initialPrice: Number(input.price),
+    initialPrice: Number(input.skus[0].price),
   }
   db.spus.push(spu)
-  db.offers.push({
-    id: uid('offer'),
-    spuId,
-    skuId: normalizedSkus[0].id,
-    merchantId: input.merchantId,
-    price: Number(input.price),
-    stock: Number(input.stock),
-    unit: input.unit === '个' ? '个' : '件',
-    validFrom: at.slice(0, 10),
-    validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    status: 'active',
-    reviewNote: null,
-    submittedAt: at,
-    reviewedAt: at,
+  input.skus.forEach((skuInput, index) => {
+    db.offers.push(makeOffer(spuId, normalizedSkus[index].id, skuInput))
   })
   writeDB(db)
   return spu
