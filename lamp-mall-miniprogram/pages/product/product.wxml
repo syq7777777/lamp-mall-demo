@@ -57,8 +57,11 @@
     </view>
 
     <view class="card section-card">
-      <view class="card-title">{{lang === 'en' ? 'Reviews' : '买家评价'}} <text class="card-note">{{reviewCount}} {{lang === 'en' ? 'in total' : '条'}}</text></view>
-      <view class="review" wx:for="{{product.reviews}}" wx:key="id" data-index="{{index}}" bindtap="previewReviewSet">
+      <view class="card-title reviews-title">
+        <view>{{lang === 'en' ? 'Reviews' : '买家评价'}} <text class="card-note">{{reviewCount}} {{lang === 'en' ? 'in total' : '条'}}</text></view>
+        <text class="reviews-more" wx:if="{{reviewCount > 3}}" bindtap="goAllReviews">{{lang === 'en' ? 'More ›' : '更多 ›'}}</text>
+      </view>
+      <view class="review" wx:for="{{shownReviews}}" wx:key="id" data-index="{{index}}" bindtap="previewReviewSet">
         <view class="review-head">
           <text class="review-user">{{item.customerName}}</text>
           <text class="review-stars">{{item.stars}}</text>

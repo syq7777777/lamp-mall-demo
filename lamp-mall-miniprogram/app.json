@@ -4,6 +4,7 @@
     "pages/search/search",
     "pages/image-search/image-search",
     "pages/product/product",
+    "pages/product-reviews/product-reviews",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
     "pages/me/me",

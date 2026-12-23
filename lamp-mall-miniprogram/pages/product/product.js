@@ -33,6 +33,7 @@ Page({
     offerIndex: 0,
     ratingText: '—',
     reviewCount: 0,
+    shownReviews: [],
     logged: false,
     lang: 'zh',
     platformPriceText: '',
@@ -121,6 +122,7 @@ Page({
         colors,
         ratingText: data.rating ? data.rating.toFixed(1) : '—',
         reviewCount,
+        shownReviews: reviews.slice(0, 3),
         platformPriceText,
         serviceQrUrl: localizedSpu.serviceQrUrl || '',
         merchantName: (data.merchant && (data.merchant.brand || data.merchant.name)) || '',
@@ -226,6 +228,10 @@ Page({
 
   pickOffer(e) {
     this.setData({ offerIndex: Number(e.currentTarget.dataset.index) })
+  },
+
+  goAllReviews() {
+    wx.navigateTo({ url: '/pages/product-reviews/product-reviews?id=' + encodeURIComponent(this.data.id) })
   },
 
   async localPreviewUrls(urls) {
