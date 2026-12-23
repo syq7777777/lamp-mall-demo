@@ -19,6 +19,7 @@ const spaces = [
   { value: '客厅', label: '客厅', labelEn: 'Living room' },
   { value: '卧室', label: '卧室', labelEn: 'Bedroom' },
   { value: '餐厅', label: '餐厅', labelEn: 'Dining room' },
+  { value: '其他', label: '其他', labelEn: 'Other' },
   { value: '书房', label: '书房', labelEn: 'Study' },
   { value: '玄关', label: '玄关', labelEn: 'Entryway' },
   { value: '户外', label: '户外', labelEn: 'Outdoor' },
