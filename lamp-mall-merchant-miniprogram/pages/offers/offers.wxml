@@ -19,7 +19,7 @@
       <view class="offer-sku">{{item.skuLabel}}</view>
       <view class="offer-foot">
         <text class="offer-price">¥{{item.priceText}}</text>
-        <text class="offer-stock">库存 {{item.stock}}</text>
+        <text class="offer-stock">库存 {{item.stock}} {{item.unit || '件'}}</text>
         <text class="offer-valid">有效至 {{item.validToText}}</text>
       </view>
       <view class="offer-note" wx:if="{{item.note}}">备注：{{item.note}}</view>

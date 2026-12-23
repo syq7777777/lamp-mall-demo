@@ -34,7 +34,7 @@
       <view class="offer" wx:for="{{entry.offers}}" wx:key="id" wx:for-item="offer">
         <view class="offer-main">
           <view class="offer-price">¥{{offer.priceText}}</view>
-          <view class="offer-meta">库存 {{offer.stock}} · 有效至 {{offer.validToText}}</view>
+          <view class="offer-meta">库存 {{offer.stock}} {{offer.unit || '件'}} · 有效至 {{offer.validToText}}</view>
         </view>
         <text class="badge badge-{{offer.statusTone}}">{{offer.statusLabel}}</text>
         <text class="offer-edit" data-id="{{offer.id}}" catchtap="editOffer">编辑</text>

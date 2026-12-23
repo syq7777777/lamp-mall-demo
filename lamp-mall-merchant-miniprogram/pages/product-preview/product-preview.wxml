@@ -18,7 +18,7 @@
       </view>
       <view class="price-row">
         <view class="price-main"><text class="symbol">¥</text>{{skus[skuIndex].minPriceText || '—'}}</view>
-        <view class="stock">库存 {{skus[skuIndex].totalStock || 0}} 件</view>
+        <view class="stock">库存 {{skus[skuIndex].totalStock || 0}} {{skus[skuIndex].unit || '件'}}</view>
       </view>
     </view>
 

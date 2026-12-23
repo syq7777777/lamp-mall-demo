@@ -43,6 +43,7 @@ Page({
             key: index,
             minPriceText: prices.length ? fmt.money(Math.min.apply(null, prices)) : '—',
             totalStock: offers.reduce((sum, o) => sum + (Number(o.stock) || 0), 0),
+            unit: (offers[0] && offers[0].unit) || '件',
             myOfferId: mine ? (mine.offerId || mine.id || '') : '',
           })
         })

@@ -26,6 +26,7 @@ Page({
     form: {
       price: '',
       stock: '',
+      unit: '件',
       validFrom: today(0),
       validTo: today(30),
       status: 'pending_review',
@@ -70,6 +71,7 @@ Page({
           form: {
             price: String(offer.price || ''),
             stock: String(offer.stock || 0),
+            unit: offer.unit === '个' ? '个' : '件',
             validFrom: offer.validFrom || today(0),
             validTo: offer.validTo || today(30),
             status: targetStatus,
@@ -84,6 +86,10 @@ Page({
 
   onField(e) {
     this.setData({ ['form.' + e.currentTarget.dataset.field]: e.detail.value })
+  },
+
+  pickUnit(e) {
+    this.setData({ 'form.unit': e.currentTarget.dataset.unit === '个' ? '个' : '件' })
   },
 
   async resolveImage(src) {
@@ -148,6 +154,7 @@ Page({
         skuId: this.data.skuId,
         price: Number(form.price),
         stock: Number(form.stock),
+        unit: form.unit === '个' ? '个' : '件',
         expectedStock: this.data.loadedStock,
         validFrom: form.validFrom,
         validTo: form.validTo,

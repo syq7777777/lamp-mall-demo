@@ -12,7 +12,13 @@
       </view>
       <view class="field">
         <text class="field-label">库存</text>
-        <input class="input" type="number" value="{{form.stock}}" data-field="stock" bindinput="onField" placeholder="36" placeholder-class="placeholder" />
+        <view class="stock-row">
+          <input class="input stock-input" type="number" value="{{form.stock}}" data-field="stock" bindinput="onField" placeholder="36" placeholder-class="placeholder" />
+          <view class="unit-toggle">
+            <text class="unit-option {{form.unit === '件' ? 'on' : ''}}" data-unit="件" bindtap="pickUnit">件</text>
+            <text class="unit-option {{form.unit === '个' ? 'on' : ''}}" data-unit="个" bindtap="pickUnit">个</text>
+          </view>
+        </view>
       </view>
       <view class="field">
         <text class="field-label">有效期开始</text>

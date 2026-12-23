@@ -18,7 +18,7 @@
       </view>
       <view class="price-row">
         <view class="price-main"><text class="symbol">¥</text>{{offers[offerIndex] ? offers[offerIndex].priceText : skus[skuIndex].minPriceText}}<text class="from">{{lang === 'en' ? 'from' : '起'}}</text></view>
-        <view class="stock">{{lang === 'en' ? 'Stock' : '库存'}} {{skus[skuIndex].totalStock}} {{lang === 'en' ? 'pcs' : '件'}}</view>
+        <view class="stock">{{lang === 'en' ? 'Stock' : '库存'}} {{skus[skuIndex].totalStock}} {{lang === 'en' ? 'pcs' : (offers[offerIndex].unit || '件')}}</view>
       </view>
     </view>
 
