@@ -159,10 +159,24 @@ function rememberOrderResult(result: OrderResult) {
 export async function submitCloudOrder(path: string, input: object): Promise<Order> {
   const token = getOrderToken()
   if (!token) throw new Error('云端订单会话不可用，请确认服务已启动后退出并重新登录管理端')
-  const { data } = await requestJSON(`/api/admin/orders${path}`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: JSON.stringify(input),
-  })
+  const { data } = await (async () => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await requestJSON(`/api/admin/orders${path}`, {
+          method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify(input),
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error || '')
+        const transient = /HTTP 50[234]|Failed to fetch|暂未确认|连接/.test(message)
+        if (attempt === 0 && !path && transient) {
+          await new Promise((resolve) => setTimeout(resolve, 800))
+          continue
+        }
+        throw error
+      }
+    }
+  })()
   try {
     rememberOrderResult(data)
   } catch (error) {
