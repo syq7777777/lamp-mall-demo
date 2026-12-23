@@ -1324,6 +1324,7 @@ export async function listAdminProducts(): Promise<AdminProductRow[]> {
 export interface AdminCatalogRow extends AdminProductRow {
   minPrice: number | null
   totalStock: number
+  stockUnit: string
   offerCount: number
   activeOfferCount: number
 }
@@ -1340,6 +1341,7 @@ export async function listAdminCatalog(): Promise<AdminCatalogRow[]> {
       merchantName: db.merchants.find((m) => m.id === spu.merchantId)?.brand ?? '未知商家',
       minPrice: active.length ? Math.min(...active.map((o) => o.price)) : null,
       totalStock: offers.reduce((sum, o) => sum + Math.max(0, o.stock), 0),
+      stockUnit: [...new Set(offers.map((o) => o.unit === '个' ? '个' : '件'))].join('/') || '件',
       offerCount: offers.length,
       activeOfferCount: active.length,
     }

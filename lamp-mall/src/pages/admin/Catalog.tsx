@@ -268,7 +268,7 @@ export const AdminCatalog = () => {
                       </td>
                       <td className="num">{row.minPrice ? `¥${money(row.minPrice)}` : '未报价'}</td>
                       <td className="num">{row.spu.sales}</td>
-                      <td className="num">{row.totalStock}</td>
+                      <td className="num">{row.totalStock} {row.stockUnit}</td>
                       <td className="num">{row.spu.sort ?? 0}</td>
                       <td>
                         {row.spu.recycled ? (
