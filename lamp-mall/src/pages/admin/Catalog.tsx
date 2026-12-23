@@ -370,7 +370,10 @@ export const AdminCatalog = () => {
                   </div>
                 ))}
               </div> : <p className="tiny muted">还没有商品图片。</p>}
-              <input type="file" accept="image/*" multiple disabled={uploading || form.images.length >= 6} onChange={(e) => void uploadProductImages(e)} />
+              <label className="btn btn-ghost btn-sm" style={{ width: 'fit-content', cursor: 'pointer' }}>
+                {form.images.length ? '继续添加图片' : '添加商品图片'}
+                <input type="file" accept="image/*" multiple disabled={uploading || form.images.length >= 6} onChange={(e) => void uploadProductImages(e)} style={{ display: 'none' }} />
+              </label>
             </div>
             <div className="field"><label>商品描述</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="材质、光效、适用场景" /></div>
             <div className="field"><label>卖点（每行一条）</label><textarea className="textarea" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="铝旋压一体成型" /></div>
@@ -393,16 +396,17 @@ export const AdminCatalog = () => {
                   <div className="field" style={{ flex: 1 }}><label>色温</label><input className="input" value={sku.colorTemp} onChange={(e) => updateSku(index, 'colorTemp', e.target.value)} placeholder="3000K" /></div>
                   <div className="field" style={{ flex: 1 }}><label>尺寸</label><input className="input" value={sku.size} onChange={(e) => updateSku(index, 'size', e.target.value)} placeholder="Ø40cm" /></div>
                 </div>
-                <div className="row" style={{ gap: 8 }}>
-                  <div className="field" style={{ flex: 1 }}><label>材质</label><input className="input" value={sku.material} onChange={(e) => updateSku(index, 'material', e.target.value)} placeholder="铝合金" /></div>
-                  <div className="field" style={{ flex: 1 }}>
-                    <label>SKU 图片</label>
-                    {sku.image ? <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}>
-                      <img src={mediaSrc(sku.image)} alt="SKU 图片预览" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
-                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => updateSku(index, 'image', '')}>删除图片</button>
-                    </div> : null}
-                    <input type="file" accept="image/*" disabled={uploading} onChange={(e) => void uploadSkuImage(e, index)} />
-                  </div>
+                <div className="field"><label>材质</label><input className="input" value={sku.material} onChange={(e) => updateSku(index, 'material', e.target.value)} placeholder="铝合金" /></div>
+                <div className="field">
+                  <label>SKU 图片</label>
+                  {sku.image ? <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <img src={mediaSrc(sku.image)} alt="SKU 图片预览" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => updateSku(index, 'image', '')}>删除图片</button>
+                  </div> : null}
+                  <label className="btn btn-ghost btn-sm" style={{ width: 'fit-content', cursor: 'pointer' }}>
+                    {sku.image ? '更换图片' : '添加图片'}
+                    <input type="file" accept="image/*" disabled={uploading} onChange={(e) => void uploadSkuImage(e, index)} style={{ display: 'none' }} />
+                  </label>
                 </div>
               </div>
             ))}
