@@ -1,7 +1,7 @@
 <view class="contact-page">
   <view class="contact-head">
     <text class="contact-title">{{merchantMode ? (lang === 'en' ? 'Contact merchant' : '联系商家 / Contact') : (lang === 'en' ? 'Contact service' : '联系客服 / Contact')}}</text>
-    <text class="contact-sub">{{merchantMode ? (lang === 'en' ? 'Add this merchant service WeChat for product questions.' : '添加该商品商家的客服微信，咨询商品与订单问题。') : (lang === 'en' ? 'Scan the QR code to ask about customization, wholesale and orders.' : '扫码添加客服微信，咨询定制、批发与订单问题。')}}</text>
+    <text class="contact-sub">{{merchantMode ? (lang === 'en' ? 'Add this merchant service WeChat for product questions.' : '添加该商品商家的客服微信，咨询商品与订单问题。') : (lang === 'en' ? 'Scan the QR code to ask about customization, wholesale and purchasing.' : '扫码添加客服微信，咨询定制、批发与购买问题。')}}</text>
   </view>
   <view class="contact-card">
     <image wx:if="{{showQr}}" class="contact-qr" src="{{qr}}" mode="aspectFit" />
