@@ -1325,6 +1325,10 @@ export interface AdminCatalogRow extends AdminProductRow {
   minPrice: number | null
   totalStock: number
   stockUnit: string
+  editOfferId: string | null
+  editPrice: number | null
+  editStock: number
+  editUnit: string
   offerCount: number
   activeOfferCount: number
 }
@@ -1336,12 +1340,17 @@ export async function listAdminCatalog(): Promise<AdminCatalogRow[]> {
   return db.spus.map((spu) => {
     const offers = db.offers.filter((o) => o.spuId === spu.id)
     const active = offers.filter((o) => isOfferSellable(o))
+    const editOffer = offers.find((o) => o.skuId === spu.skus?.[0]?.id) || offers[0]
     return {
       spu,
       merchantName: db.merchants.find((m) => m.id === spu.merchantId)?.brand ?? '未知商家',
       minPrice: active.length ? Math.min(...active.map((o) => o.price)) : null,
       totalStock: offers.reduce((sum, o) => sum + Math.max(0, o.stock), 0),
       stockUnit: [...new Set(offers.map((o) => o.unit === '个' ? '个' : '件'))].join('/') || '件',
+      editOfferId: editOffer ? editOffer.id : null,
+      editPrice: editOffer ? editOffer.price : null,
+      editStock: editOffer ? editOffer.stock : 0,
+      editUnit: editOffer && editOffer.unit === '个' ? '个' : '件',
       offerCount: offers.length,
       activeOfferCount: active.length,
     }
@@ -1492,6 +1501,32 @@ export async function adminSaveProduct(input: {
     if (input.images?.length) spu.images = input.images
     if (input.miniImages?.length) spu.miniImages = input.miniImages
     spu.skus = normalizedSkus.map((sku) => ({ ...sku, spuId: spu.id }))
+    if (input.price !== undefined || input.stock !== undefined || input.unit !== undefined) {
+      const editOffer = db.offers.find((o) => o.spuId === spu.id && o.skuId === spu.skus[0]?.id) || db.offers.find((o) => o.spuId === spu.id)
+      if (editOffer) {
+        if (input.price !== undefined) editOffer.price = Number(input.price)
+        if (input.stock !== undefined) editOffer.stock = Number(input.stock)
+        if (input.unit !== undefined) editOffer.unit = input.unit === '个' ? '个' : '件'
+      } else {
+        if (!(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '请填写售价')
+        if (!Number.isInteger(Number(input.stock)) || Number(input.stock) < 0) throw new ApiError('VALIDATION_ERROR', '请填写正确库存')
+        db.offers.push({
+          id: uid('offer'),
+          spuId: spu.id,
+          skuId: spu.skus[0].id,
+          merchantId: spu.merchantId,
+          price: Number(input.price),
+          stock: Number(input.stock),
+          unit: input.unit === '个' ? '个' : '件',
+          validFrom: at.slice(0, 10),
+          validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
+          status: 'active',
+          reviewNote: null,
+          submittedAt: at,
+          reviewedAt: at,
+        })
+      }
+    }
     spu.updatedAt = at
     writeDB(db)
     return spu

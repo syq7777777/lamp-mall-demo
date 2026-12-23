@@ -98,9 +98,9 @@ export const AdminCatalog = () => {
       description: row.spu.description || '',
       images: row.spu.images || [],
       featuresText: (row.spu.features || []).join('\n'),
-      price: row.minPrice != null ? String(row.minPrice) : '',
-      stock: String(row.totalStock),
-      unit: row.stockUnit === '个' ? '个' : '件',
+      price: row.editPrice != null ? String(row.editPrice) : '',
+      stock: String(row.editStock),
+      unit: row.editUnit === '个' ? '个' : '件',
     })
     setSkus((row.spu.skus || []).map((sku, index) => ({
       key: sku.id || String(index),
@@ -175,8 +175,8 @@ export const AdminCatalog = () => {
     if (!form.categoryId) return toast('请选择商品分类', 'error')
     if (!form.merchantId) return toast('请选择商家', 'error')
     if (!skus.length) return toast('至少添加一个规格', 'error')
-    if (!editing && !(Number(form.price) > 0)) return toast('请填写售价', 'error')
-    if (!editing && (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0)) return toast('请填写正确库存', 'error')
+    if (!(Number(form.price) > 0)) return toast('请填写售价', 'error')
+    if (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0) return toast('请填写正确库存', 'error')
     setBusy(true)
     try {
       await api.adminSaveProduct({
@@ -191,7 +191,9 @@ export const AdminCatalog = () => {
         description: form.description,
         features: form.featuresText.split('\n').map((x) => x.trim()).filter(Boolean),
         images: form.images,
-        ...(editing ? {} : { price: Number(form.price), stock: Number(form.stock), unit: form.unit as '件' | '个' }),
+        price: Number(form.price),
+        stock: Number(form.stock),
+        unit: form.unit as '件' | '个',
         skus: skus.map((sku) => ({
           id: sku.id || undefined,
           label: sku.label,
@@ -362,13 +364,11 @@ export const AdminCatalog = () => {
                 {merchants.map((m) => <option key={m.id} value={m.id}>{m.brand}</option>)}
               </select>
             </div>
-            {!editing ? (
-              <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
-                <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例如：699" /></div>
-                <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="例如：20" /></div>
-                <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}><option value="件">件</option><option value="个">个</option></select></div>
-              </div>
-            ) : null}
+            <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
+              <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例如：699" /></div>
+              <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="例如：20" /></div>
+              <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}><option value="件">件</option><option value="个">个</option></select></div>
+            </div>
             <div className="row" style={{ gap: 10 }}>
               <div className="field" style={{ flex: 1 }}><label>空间</label><select className="input" value={form.space} onChange={(e) => setForm({ ...form, space: e.target.value })}>{SPACES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
               <div className="field" style={{ flex: 1 }}><label>风格</label><select className="input" value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })}>{STYLES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
