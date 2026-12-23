@@ -12,7 +12,7 @@
         <input wx:else class="name-input" value="{{nameDraft}}" focus="{{editingName}}" maxlength="16" bindinput="onNameInput" bindblur="onNameBlur" bindconfirm="onNameConfirm" confirm-hold="{{true}}" />
         <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
       </view>
-      <view class="name-error" wx:if="{{nameError}}">{{nameError}}</view>
+      <view class="name-error" wx:if="{{nameError && editingName}}">{{nameError}}</view>
     </view>
 
     <view class="quick-grid" wx:if="{{user}}">

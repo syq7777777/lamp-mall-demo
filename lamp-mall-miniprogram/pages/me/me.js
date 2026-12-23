@@ -115,7 +115,8 @@ Page({
       return
     }
     if (username.length < 2 || username.length > 16) {
-      this.setData({ editingName: keepEditing ? true : false, nameError: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符' })
+      const message = this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符'
+      this.setData(keepEditing ? { nameError: message } : { editingName: false, nameError: '' })
       return
     }
     this.setData({ savingName: true })
@@ -136,7 +137,7 @@ Page({
       const message = this.data.lang === 'en'
         ? (taken ? 'This username is already taken' : (raw || 'Save failed'))
         : (taken ? '该用户名已被占用' : (raw || '保存失败'))
-      this.setData({ nameError: message, editingName: keepEditing ? true : false })
+      this.setData(keepEditing ? { nameError: message } : { editingName: false, nameError: '' })
     } finally {
       this.setData({ savingName: false })
     }
