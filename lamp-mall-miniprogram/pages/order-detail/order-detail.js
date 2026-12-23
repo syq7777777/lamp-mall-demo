@@ -226,7 +226,7 @@ Page({
 
   chooseVideos() {
     wx.chooseMedia({
-      count: 2,
+      count: 9,
       mediaType: ['video'],
       maxDuration: 30,
       success: async (res) => {
@@ -236,8 +236,8 @@ Page({
           return
         }
         this.setData({
-          videos: this.data.videos.concat(files).slice(0, 2),
-          videoPreviews: this.data.videoPreviews.concat(res.tempFiles.map((f) => f.tempFilePath)).slice(0, 2),
+          videos: this.data.videos.concat(files),
+          videoPreviews: this.data.videoPreviews.concat(res.tempFiles.map((f) => f.tempFilePath)),
         })
       },
     })
@@ -308,15 +308,15 @@ Page({
 
   async chooseFollowUpVideos() {
     wx.chooseMedia({
-      count: 2,
+      count: 9,
       mediaType: ['video'],
       success: async (res) => {
         const paths = res.tempFiles.map((f) => f.tempFilePath)
         try {
           const uploaded = await this.uploadAll(paths, 'video')
           this.setData({
-            followUpVideos: this.data.followUpVideos.concat(uploaded).slice(0, 2),
-            followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths).slice(0, 2),
+            followUpVideos: this.data.followUpVideos.concat(uploaded),
+            followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths),
           })
         } catch (e) {
           wx.showToast({ title: this.data.lang === 'en' ? 'Upload failed' : '上传失败', icon: 'none' })
