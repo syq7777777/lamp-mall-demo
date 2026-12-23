@@ -43,6 +43,15 @@
         <image class="offer-preview" wx:if="{{imagePreview}}" src="{{imagePreview}}" mode="aspectFill" />
       </view>
       <view class="field">
+        <text class="field-label">客服微信号</text>
+        <input class="input" value="{{form.serviceWechatId}}" data-field="serviceWechatId" bindinput="onField" placeholder="例如：lumina_service" placeholder-class="placeholder" />
+      </view>
+      <view class="field">
+        <text class="field-label">上传客服微信二维码（可选）</text>
+        <button class="btn btn-ghost" bindtap="chooseServiceQr">上传客服微信</button>
+        <image class="offer-preview" wx:if="{{serviceQrPreview}}" src="{{serviceQrPreview}}" mode="aspectFit" />
+      </view>
+      <view class="field">
         <text class="field-label">状态</text>
         <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="onStatus">
           <view class="picker-value">{{statuses[statusIndex].label}}</view>

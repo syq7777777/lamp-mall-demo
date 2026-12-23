@@ -85,6 +85,11 @@ Page({
         }),
       )
       await this.resolveSkuImages(skus)
+      for (const entry of skus) {
+        for (const offer of (entry.offers || [])) {
+          offer.serviceQrUrl = await this.resolveQrUrl(offer.serviceQrImage)
+        }
+      }
       const colors = []
       const seenColors = {}
       skus.forEach((entry) => {
@@ -135,20 +140,23 @@ Page({
     }
   },
 
-  async resolveServiceQr(product) {
-    const src = product.serviceQrImage || ''
-    if (!src) return
+  async resolveQrUrl(src) {
+    if (!src) return ''
     if (src.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
       try {
         const res = await wx.cloud.getTempFileURL({ fileList: [src] })
         const first = res.fileList && res.fileList[0]
-        if (first && first.tempFileURL) product.serviceQrUrl = first.tempFileURL
+        if (first && first.tempFileURL) return first.tempFileURL
       } catch (e) {
-        product.serviceQrUrl = src
+        return src
       }
-    } else {
-      product.serviceQrUrl = src
     }
+    return src
+  },
+
+  async resolveServiceQr(product) {
+    if (!product.serviceQrImage) return
+    product.serviceQrUrl = await this.resolveQrUrl(product.serviceQrImage)
   },
 
   async resolveSkuImages(skus) {
@@ -298,11 +306,14 @@ Page({
 
   goContact() {
     const product = this.data.product || {}
+    const offer = this.data.offers[this.data.offerIndex] || {}
+    const wechatId = offer.serviceWechatId || product.serviceWechatId || ''
+    const qrUrl = offer.serviceQrUrl || product.serviceQrUrl || ''
     const query = []
     if (product.id) query.push('spuId=' + encodeURIComponent(product.id))
-    if (product.serviceWechatId) query.push('wechatId=' + encodeURIComponent(product.serviceWechatId))
+    if (wechatId) query.push('wechatId=' + encodeURIComponent(wechatId))
     const merchantName = this.data.merchantName || product.brand || ''
-    if (product.serviceQrUrl) query.push('qr=' + encodeURIComponent(product.serviceQrUrl))
+    if (qrUrl) query.push('qr=' + encodeURIComponent(qrUrl))
     if (merchantName) query.push('merchant=' + encodeURIComponent(merchantName))
     wx.navigateTo({ url: '/pages/contact/contact' + (query.length ? '?' + query.join('&') : '') })
   },

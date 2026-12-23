@@ -204,10 +204,6 @@ Page({
       wx.showToast({ title: '请填写商品名称', icon: 'none' })
       return
     }
-    if (!this.data.id && !form.serviceWechatId.trim()) {
-      wx.showToast({ title: '请填写客服微信号', icon: 'none' })
-      return
-    }
     this.setData({ saving: true })
     try {
       await api.saveProduct({
@@ -215,8 +211,6 @@ Page({
         title: form.title,
         subtitle: form.subtitle,
         brand: form.brand,
-        serviceWechatId: form.serviceWechatId.trim(),
-        serviceQrImage: form.serviceQrImage,
         categoryId: CATEGORIES[this.data.categoryIndex].value,
         space: SPACES[this.data.spaceIndex],
         style: STYLES[this.data.styleIndex],

@@ -23,6 +23,7 @@ Page({
     statuses: STATUSES,
     statusIndex: 1,
     imagePreview: '',
+    serviceQrPreview: '',
     form: {
       price: '',
       stock: '',
@@ -32,6 +33,8 @@ Page({
       status: 'pending_review',
       note: '',
       image: '',
+      serviceWechatId: '',
+      serviceQrImage: '',
     },
   },
 
@@ -77,9 +80,12 @@ Page({
             status: targetStatus,
             note: offer.note || '',
             image: offer.image || '',
+            serviceWechatId: offer.serviceWechatId || '',
+            serviceQrImage: offer.serviceQrImage || '',
           },
         })
         this.resolveImage(offer.image)
+        if (offer.serviceQrImage) this.resolveServicePreview(offer.serviceQrImage)
       })
       .catch((e) => wx.showToast({ title: e.message || '加载失败', icon: 'none' }))
   },
@@ -101,6 +107,44 @@ Page({
     } catch (e) {
       // 保留云文件 ID
     }
+  },
+
+  async resolveServicePreview(src) {
+    if (!src || src.indexOf('cloud://') !== 0 || !wx.cloud || !wx.cloud.getTempFileURL) {
+      this.setData({ serviceQrPreview: src || '' })
+      return
+    }
+    try {
+      const res = await wx.cloud.getTempFileURL({ fileList: [src] })
+      const url = res.fileList && res.fileList[0] && res.fileList[0].tempFileURL
+      this.setData({ serviceQrPreview: url || src })
+    } catch (e) {
+      this.setData({ serviceQrPreview: src })
+    }
+  },
+
+  chooseServiceQr() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      success: async (res) => {
+        const path = res.tempFiles[0] && res.tempFiles[0].tempFilePath
+        if (!path) return
+        let fileID = path
+        if (wx.cloud && wx.cloud.uploadFile) {
+          try {
+            const uploaded = await wx.cloud.uploadFile({
+              cloudPath: 'offers/service-qr-' + Date.now() + '.jpg',
+              filePath: path,
+            })
+            fileID = uploaded.fileID
+          } catch (e) {
+            fileID = path
+          }
+        }
+        this.setData({ 'form.serviceQrImage': fileID, serviceQrPreview: path })
+      },
+    })
   },
 
   onFrom(e) {
@@ -161,6 +205,8 @@ Page({
         status: STATUSES[this.data.statusIndex].value,
         note: form.note || '',
         image: form.image || '',
+        serviceWechatId: (form.serviceWechatId || '').trim(),
+        serviceQrImage: form.serviceQrImage || '',
       })
       wx.showToast({ title: '已保存', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 500)

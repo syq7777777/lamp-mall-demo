@@ -769,6 +769,8 @@ async function handle(action, payload, openid, customerPhone, token) {
               validTo: o.validTo,
               note: o.note || '',
               image: o.image || '',
+              serviceWechatId: o.serviceWechatId || '',
+              serviceQrImage: o.serviceQrImage || '',
             }))
           if (!list.length) return null
           return {
@@ -1798,7 +1800,6 @@ async function handle(action, payload, openid, customerPhone, token) {
       const title = String(input.title || '').trim()
       if (!title) throw new Error('请填写商品名称')
       const serviceWechatId = String(input.serviceWechatId || '').trim()
-      if (!input.id && !serviceWechatId) throw new Error('请填写客服微信号')
       const id = input.id ? String(input.id) : 'spu-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
       let existing = null
       try {
@@ -1906,6 +1907,8 @@ async function handle(action, payload, openid, customerPhone, token) {
           price,
           stock: nextStock,
           unit: ['件', '个'].includes(input.unit) ? input.unit : existing?.unit || '件',
+          serviceWechatId: String(input.serviceWechatId !== undefined ? input.serviceWechatId : existing?.serviceWechatId || '').trim(),
+          serviceQrImage: String(input.serviceQrImage !== undefined ? input.serviceQrImage : existing?.serviceQrImage || '').trim(),
           validFrom: String(input.validFrom || new Date().toISOString().slice(0, 10)),
           validTo: String(input.validTo || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)),
           status,
