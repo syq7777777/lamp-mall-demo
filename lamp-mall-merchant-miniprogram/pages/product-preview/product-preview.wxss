@@ -116,8 +116,12 @@
 
 .sku-chip {
   display: flex;
-  flex-direction: column;
-  gap: 4rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12rpx;
   padding: 14rpx 18rpx;
   border: 1rpx solid #e3ddd2;
   border-radius: 14rpx;
