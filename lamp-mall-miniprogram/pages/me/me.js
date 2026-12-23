@@ -15,6 +15,7 @@ Page({
     editingName: false,
     nameDraft: '',
     savingName: false,
+    nameError: '',
     lang: 'zh',
     languages: ['中文', 'English'],
     langIndex: 0,
@@ -90,11 +91,11 @@ Page({
       return
     }
     if (this.data.savingName) return
-    this.setData({ editingName: true, nameDraft: this.data.user.username || this.data.user.name || '' })
+    this.setData({ editingName: true, nameError: '', nameDraft: this.data.user.username || this.data.user.name || '' })
   },
 
   onNameInput(e) {
-    this.setData({ nameDraft: e.detail.value })
+    this.setData({ nameDraft: e.detail.value, nameError: '' })
   },
 
   async saveName() {
@@ -119,11 +120,16 @@ Page({
         displayName,
         avatar: displayName.charAt(0) || '用',
         editingName: false,
+        nameError: '',
       })
       wx.showToast({ title: this.data.lang === 'en' ? 'Username saved' : '用户名已保存', icon: 'success' })
     } catch (e) {
-      this.setData({ editingName: false })
-      wx.showToast({ title: this.data.lang === 'en' ? 'Save failed' : (e.message || '保存失败'), icon: 'none' })
+      const raw = (e && e.message) || ''
+      const taken = raw.indexOf('占用') >= 0 || raw.indexOf('taken') >= 0
+      const message = this.data.lang === 'en'
+        ? (taken ? 'This username is already taken' : (raw || 'Save failed'))
+        : (taken ? '该用户名已被占用' : (raw || '保存失败'))
+      this.setData({ editingName: false, nameError: message })
     } finally {
       this.setData({ savingName: false })
     }

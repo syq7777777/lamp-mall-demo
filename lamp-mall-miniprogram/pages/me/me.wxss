@@ -226,3 +226,4 @@
 
 .language-picker { display: block; width: 100%; }
 .menu-caret { margin-left: 6rpx; color: #b0a89c; font-size: 18rpx; }
+.name-error { margin-top: 6rpx; color: #ff8c8c; font-size: 22rpx; line-height: 1.4; }
