@@ -1340,17 +1340,20 @@ export async function listAdminCatalog(): Promise<AdminCatalogRow[]> {
   return db.spus.map((spu) => {
     const offers = db.offers.filter((o) => o.spuId === spu.id)
     const active = offers.filter((o) => isOfferSellable(o))
-    const editOffer = offers.find((o) => o.skuId === spu.skus?.[0]?.id) || offers[0]
+    const skuOffers = (spu.skus || []).map((sku) => {
+      const list = offers.filter((o) => o.skuId === sku.id).sort((x, y) => x.price - y.price)
+      return list.find((o) => isOfferSellable(o)) || list[0]
+    }).filter(Boolean)
     return {
       spu,
       merchantName: db.merchants.find((m) => m.id === spu.merchantId)?.brand ?? '未知商家',
-      minPrice: active.length ? Math.min(...active.map((o) => o.price)) : null,
-      totalStock: offers.reduce((sum, o) => sum + Math.max(0, o.stock), 0),
-      stockUnit: [...new Set(offers.map((o) => o.unit === '个' ? '个' : '件'))].join('/') || '件',
-      editOfferId: editOffer ? editOffer.id : null,
-      editPrice: editOffer ? editOffer.price : null,
-      editStock: editOffer ? editOffer.stock : 0,
-      editUnit: editOffer && editOffer.unit === '个' ? '个' : '件',
+      minPrice: skuOffers.length ? Math.min(...skuOffers.map((o) => o.price)) : null,
+      totalStock: skuOffers.reduce((sum, o) => sum + Math.max(0, o.stock), 0),
+      stockUnit: [...new Set(skuOffers.map((o) => o.unit === '个' ? '个' : '件'))].join('/') || '件',
+      editOfferId: null,
+      editPrice: null,
+      editStock: 0,
+      editUnit: '件',
       offerCount: offers.length,
       activeOfferCount: active.length,
     }

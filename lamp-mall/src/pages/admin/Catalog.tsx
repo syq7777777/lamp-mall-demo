@@ -308,7 +308,7 @@ export const AdminCatalog = () => {
                       <td className="tiny muted nowrap">
                         {categories.find((c) => c.id === row.spu.categoryId)?.name || row.spu.categoryId}
                       </td>
-                      <td className="num">{row.minPrice ? `¥${money(row.minPrice)}` : '未报价'}</td>
+                      <td className="num">{row.minPrice != null ? `¥${money(row.minPrice)} 起` : '未报价'}</td>
                       <td className="num">{row.spu.sales}</td>
                       <td className="num">{row.totalStock} {row.stockUnit}</td>
                       <td className="num">{row.spu.sort ?? 0}</td>
