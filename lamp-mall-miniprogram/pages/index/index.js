@@ -70,7 +70,7 @@ Page({
         }
       }
       if (!hasConfiguredBanner) {
-        for (let i = 0; i < productList.length && i < 3; i += 1) {
+        for (let i = 0; i < productList.length && i < 6; i += 1) {
           banners.push({ id: productList[i].id, image: productList[i].image, title: localizeTitle(productList[i].title, this.data.lang) || productList[i].title })
         }
       }
