@@ -26,7 +26,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/sku-review', label: 'SKU审核', icon: 'check' },
   { to: '/orders', label: '订单管理', icon: 'receipt' },
   { to: '/procurement', label: '采购管理', icon: 'truck' },
-  { to: '/settings', label: '轮播/二维码', icon: 'camera' },
+  { to: '/settings', label: '展示规则', icon: 'camera' },
   { to: '/audit', label: '审计日志', icon: 'file' },
 ]
 

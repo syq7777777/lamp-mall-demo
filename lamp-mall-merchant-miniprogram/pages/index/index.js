@@ -48,15 +48,12 @@ Page({
         const recs = products.slice(0, 4).map((p) => Object.assign({}, p, {
           priceText: p.minPrice === p.maxPrice ? fmt.money(p.minPrice) : `${fmt.money(p.minPrice)} - ${fmt.money(p.maxPrice)}`,
         }))
-        const configured = (settings && settings.merchantBanners) || []
         const bannerProducts = products.slice(0, 6)
         this.setData({
           unread: offerUnread + orderUnread,
           recommendations: recs,
           categories,
-          banners: configured.filter((b) => b.image).length
-            ? configured.filter((b) => b.image).map((b) => ({ id: b.id, image: b.image, title: b.link || '活动' }))
-            : bannerProducts.map((p) => ({ id: p.id, image: p.image, title: p.title })),
+          banners: bannerProducts.map((p) => ({ id: p.id, image: p.image, title: p.title })),
         })
       })
       .catch((e) => {

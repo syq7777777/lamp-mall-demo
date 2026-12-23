@@ -57,23 +57,11 @@ Page({
       for (let i = 0; i < productList.length; i += 1) {
         if (brands.indexOf(productList[i].brand) < 0) brands.push(productList[i].brand)
       }
-      const configured = (settings && Array.isArray(settings.customerBanners)) ? settings.customerBanners : []
-      const banners = []
-      let hasConfiguredBanner = false
-      for (let i = 0; i < configured.length; i += 1) {
-        if (configured[i].image) {
-          hasConfiguredBanner = true
-          const rawTitle = configured[i].link || ''
-          const isUrl = /^https?:\/\//i.test(rawTitle)
-          const fallbackTitle = this.data.lang === 'en' ? 'Featured' : '精选'
-          banners.push({ id: configured[i].id, image: configured[i].image, title: isUrl ? fallbackTitle : (localizeTitle(rawTitle, this.data.lang) || fallbackTitle) })
-        }
-      }
-      if (!hasConfiguredBanner) {
-        for (let i = 0; i < productList.length && i < 6; i += 1) {
-          banners.push({ id: productList[i].id, image: productList[i].image, title: localizeTitle(productList[i].title, this.data.lang) || productList[i].title })
-        }
-      }
+      const banners = productList.slice(0, 6).map((p) => ({
+        id: p.id,
+        image: p.image,
+        title: localizeTitle(p.title, this.data.lang) || p.title,
+      }))
       this.setData({
         categories,
         products: productList,
