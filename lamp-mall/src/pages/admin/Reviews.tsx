@@ -7,10 +7,12 @@ import { dateTime, stars } from '../../lib/format'
 import { errorMessage, useApp } from '../../state/AppContext'
 
 const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
+const PAGE_SIZE = 30
 
 export const AdminReviews = () => {
   const { toast } = useApp()
   const [rows, setRows] = useState<api.AdminReviewRow[]>([])
+  const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [active, setActive] = useState<api.AdminReviewRow | null>(null)
   const [note, setNote] = useState('')
@@ -22,7 +24,7 @@ export const AdminReviews = () => {
     setLoading(true)
     api
       .listAdminReviews()
-      .then(setRows)
+      .then((data) => { setRows(data); setPage(1) })
       .catch((err) => toast(errorMessage(err), 'error'))
       .finally(() => setLoading(false))
   }
@@ -62,6 +64,10 @@ export const AdminReviews = () => {
     }
   }
 
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const safePage = Math.min(page, pageCount)
+  const pageRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
   return (
     <div className="admin-page">
       <header className="admin-head">
@@ -94,7 +100,7 @@ export const AdminReviews = () => {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {pageRows.map((row) => (
                 <tr key={row.review.id}>
                   <td className="ellipsis">{row.spuTitle}</td>
                   <td className="tiny">{row.merchantName}</td>
@@ -158,6 +164,15 @@ export const AdminReviews = () => {
       ) : (
         <Empty icon="star" title="还没有评价" text="顾客完成订单并提交评价后会出现在这里。" />
       )}
+      {!loading && rows.length > PAGE_SIZE ? (
+        <div className="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
+          <span className="tiny muted">共 {rows.length} 条，第 {safePage}/{pageCount} 页</span>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" disabled={safePage <= 1} onClick={() => setPage(Math.max(1, safePage - 1))}>上一页</button>
+            <button className="btn btn-ghost btn-sm" disabled={safePage >= pageCount} onClick={() => setPage(Math.min(pageCount, safePage + 1))}>下一页</button>
+          </div>
+        </div>
+      ) : null}
 
       {active ? (
         <div className="overlay overlay-center" onClick={() => setActive(null)} role="presentation">

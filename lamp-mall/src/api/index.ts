@@ -2008,10 +2008,15 @@ export interface AdminReviewRow {
 }
 
 export async function listAdminReviews(): Promise<AdminReviewRow[]> {
-  await latency()
   requireAdmin()
   const res = await request<{ code: number; data: AdminReviewRow[] }>('/admin/reviews')
   return Array.isArray(res.data) ? res.data : []
+}
+
+export async function countUnreadAdminReviews(since: string): Promise<number> {
+  requireAdmin()
+  const res = await request<{ code: number; data: { count: number } }>('/admin/reviews/unread?since=' + encodeURIComponent(since))
+  return Number(res.data && res.data.count) || 0
 }
 
 export async function replyReview(id: string, reply: string): Promise<Review> {

@@ -328,6 +328,19 @@ server.get('/api/admin/reviews', async (_req, res) => {
   }
 })
 
+server.get('/api/admin/reviews/unread', async (req, res) => {
+  const since = String(req.query.since || '')
+  try {
+    const query = since
+      ? db.collection('reviews').where({ createdAt: db.command.gt(since) })
+      : db.collection('reviews')
+    const result = await query.count()
+    res.json({ code: 200, message: 'ok', data: { count: Number(result.total) || 0 } })
+  } catch (e) {
+    res.status(503).json({ code: 503, message: e.message || '未读评论统计失败', data: null })
+  }
+})
+
 server.post('/api/admin/reviews/:id/reply', async (req, res) => {
   const id = String(req.params.id || '')
   const reply = String((req.body && req.body.reply) || '').trim()

@@ -63,21 +63,21 @@ export const AdminLayout = () => {
         if (pending > lastQuoteCount.current) setQuoteNotice(pending)
         lastQuoteCount.current = pending
       }).catch(() => {})
-      api.listAdminReviews().then((rows) => {
+      if (onReviewsRef.current) {
+        setReviewUnread(0)
+        lastReviewUnread.current = 0
+        return
+      }
+      const storedReadAt = window.localStorage.getItem(REVIEW_READ_KEY)
+      if (!storedReadAt) {
+        window.localStorage.setItem(REVIEW_READ_KEY, String(Date.now()))
+        setReviewUnread(0)
+        lastReviewUnread.current = 0
+        return
+      }
+      const readAt = Number(storedReadAt) || 0
+      api.countUnreadAdminReviews(new Date(readAt).toISOString()).then((unread) => {
         if (cancelled) return
-        if (onReviewsRef.current) {
-          setReviewUnread(0)
-          lastReviewUnread.current = 0
-          return
-        }
-        if (!window.localStorage.getItem(REVIEW_READ_KEY)) {
-          window.localStorage.setItem(REVIEW_READ_KEY, String(Date.now()))
-          setReviewUnread(0)
-          lastReviewUnread.current = 0
-          return
-        }
-        const readAt = Number(window.localStorage.getItem(REVIEW_READ_KEY)) || 0
-        const unread = rows.filter((row) => (Date.parse(row.review.createdAt) || 0) > readAt).length
         setReviewUnread(unread)
         if (unread > lastReviewUnread.current) setReviewNotice(unread)
         lastReviewUnread.current = unread
