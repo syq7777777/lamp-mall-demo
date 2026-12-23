@@ -132,7 +132,7 @@
           </view>
           <view class="media-item" wx:for="{{followUpVideoPreviews}}" wx:key="*this">
             <video class="media-thumb" src="{{item}}" />
-            <text class="media-del" bindtap="removeFollowUpVideo">×</text>
+            <text class="media-del" data-index="{{index}}" bindtap="removeFollowUpVideo">×</text>
           </view>
         </view>
         <button class="btn btn-primary btn-block" loading="{{followUpSubmitting}}" bindtap="submitFollowUp">{{lang === 'en' ? 'Publish follow-up' : '发布追评'}}</button>
