@@ -77,10 +77,10 @@ Page({
           idx: index,
           labelText: localizeSkuLabel(s.sku.label, this.data.lang),
           materialText: localizeMaterial(s.sku.spec && s.sku.spec.material, this.data.lang),
-          minPriceText: fmt.money(s.minPrice),
-          maxPriceText: fmt.money(s.maxPrice),
+          minPriceText: fmt.money(s.minPrice * rate),
+          maxPriceText: fmt.money(s.maxPrice * rate),
           offers: s.offers.map((o) =>
-            Object.assign({}, o, { priceText: fmt.money(o.price), validToText: fmt.dateOnly(o.validTo) }),
+            Object.assign({}, o, { priceText: fmt.money(o.price * rate), validToText: fmt.dateOnly(o.validTo) }),
           ),
         }),
       )

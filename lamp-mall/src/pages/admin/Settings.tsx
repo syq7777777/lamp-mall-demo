@@ -129,8 +129,20 @@ export const AdminSettings = () => {
           {bannerBlock('customerBanners', '顾客端轮播图')}
           {bannerBlock('merchantBanners', '商家端轮播图')}
           <section className="panel">
+            <h2 className="panel-title">利润率</h2>
+            <p className="tiny muted">顾客端最终价格 = 最低有效商家报价 × 利润率；商家端只展示自己的原始报价，不会看到利润率后的最终价。</p>
+            <input
+              className="input"
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={settings.profitRate}
+              onChange={(e) => setSettings((current) => ({ ...current, profitRate: Number(e.target.value) }))}
+            />
+          </section>
+          <section className="panel">
             <h2 className="panel-title">商品价格</h2>
-            <p className="tiny muted">顾客端按有效商家报价中的最低价格展示，商品详情、列表和到手价保持一致。</p>
+            <p className="tiny muted">顾客端只展示最终价格，商品详情、列表和到手价保持一致。</p>
           </section>
           <section className="panel">
             <h2 className="panel-title">客服微信</h2>

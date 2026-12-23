@@ -607,11 +607,12 @@ function buildCard(spu, offers, merchants, profitRate) {
   const colorTemps = skus.map((s) => s.colorTemp).filter((v, i, arr) => v && arr.indexOf(v) === i)
   const powers = skus.map((s) => s.power).filter((v, i, arr) => v && arr.indexOf(v) === i)
   const coverList = spu.miniImages && spu.miniImages.length ? spu.miniImages : spu.images
-  const minPrice = Math.min.apply(null, skus.map((s) => s.minPrice))
-  const maxPrice = Math.max.apply(null, skus.map((s) => s.maxPrice))
-  const initialPrice = Number(spu.initialPrice) || 0
+  const minOfferPrice = Math.min.apply(null, skus.map((s) => s.minPrice))
+  const maxOfferPrice = Math.max.apply(null, skus.map((s) => s.maxPrice))
   const rate = Number(profitRate) || 1.2
-  const platformPrice = initialPrice > 0 ? Math.round(initialPrice * rate * 100) / 100 : 0
+  const minPrice = Math.round(minOfferPrice * rate * 100) / 100
+  const maxPrice = Math.round(maxOfferPrice * rate * 100) / 100
+  const platformPrice = minPrice
   return {
     id: spu.id,
     title: spu.title,
