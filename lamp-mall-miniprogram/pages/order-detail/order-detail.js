@@ -25,6 +25,8 @@ Page({
     imagePreviews: [],
     videoPreviews: [],
     videoUploading: false,
+    videoUploadingFrom: 0,
+    followUpVideoUploadingFrom: 0,
     submitting: false,
     canEditAddress: false,
     addresses: [],
@@ -243,6 +245,7 @@ Page({
         this.setData({
           videoPreviews: this.data.videoPreviews.concat(paths),
           videoUploading: true,
+          videoUploadingFrom: this.data.videoPreviews.length,
         })
         try {
           const files = await this.uploadAll(paths, 'video')
@@ -335,6 +338,7 @@ Page({
         this.setData({
           followUpVideoPreviews: this.data.followUpVideoPreviews.concat(paths),
           videoUploading: true,
+          followUpVideoUploadingFrom: this.data.followUpVideoPreviews.length,
         })
         try {
           const uploaded = await this.uploadAll(paths, 'video')
