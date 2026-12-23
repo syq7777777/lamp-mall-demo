@@ -54,7 +54,7 @@ export const AdminProducts = () => {
       <header className="admin-head">
         <div>
           <h1>商品审核</h1>
-          <p>审核商品图文、灯具属性与分类；通过后商家才能提交报价并上架。</p>
+          <p>审核商品图文、灯具属性与分类；通过后商品自动上架，商家提交有效报价后展示。</p>
         </div>
         <button className="btn btn-ghost" onClick={load}>
           <Icon name="refresh" size={16} /> 刷新

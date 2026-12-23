@@ -1618,7 +1618,7 @@ export async function reviewProduct(id: string, pass: boolean, note: string): Pr
   if (spu.status !== 'pending') throw new ApiError('INVALID_STATE', '该商品没有待审核的提交')
   if (!pass) requireNote(note, '商品')
   const before = spu.status
-  spu.status = pass ? 'approved' : 'rejected'
+  spu.status = pass ? 'on_sale' : 'rejected'
   spu.reviewNote = note.trim() || '（平台审核通过，未填写意见）'
   spu.updatedAt = nowIso()
   const merchantName = db.merchants.find((m) => m.id === spu.merchantId)?.brand ?? '未知商家'
@@ -1628,7 +1628,7 @@ export async function reviewProduct(id: string, pass: boolean, note: string): Pr
     targetId: spu.id,
     targetLabel: `${spu.title}（${merchantName}）`,
     before: before === 'pending' ? '待审核' : before,
-    after: pass ? '已批准' : '已驳回',
+    after: pass ? '已上架' : '已驳回',
     note: spu.reviewNote,
   })
   writeDB(db)
