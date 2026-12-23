@@ -61,12 +61,14 @@
         <text class="section-title">{{lang === 'en' ? 'Shop by category' : '按品类逛'}}</text>
         <text class="section-note" bindtap="goSearchAll">{{lang === 'en' ? 'All ›' : '全部 ›'}}</text>
       </view>
-      <view class="cat-grid">
-        <view class="cat-chip" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="goCategory">
-          <view class="cat-dot"></view>
-          <text>{{item.name}}</text>
+      <scroll-view class="cat-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="cat-grid">
+          <view class="cat-chip" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="goCategory">
+            <view class="cat-dot"></view>
+            <text>{{item.name}}</text>
+          </view>
         </view>
-      </view>
+      </scroll-view>
     </view>
 
     <view class="section">

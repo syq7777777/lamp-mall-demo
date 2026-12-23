@@ -194,17 +194,27 @@
   color: rgba(247, 242, 232, 0.5);
 }
 
+.cat-scroll {
+  width: 100%;
+  height: 82rpx;
+  white-space: nowrap;
+}
+
 .cat-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  padding-right: 14rpx;
 }
 
 .cat-chip {
   display: flex;
   align-items: center;
-  width: 158rpx;
+  flex: none;
+  width: auto;
+  min-width: 0;
   height: 68rpx;
-  margin: 0 14rpx 14rpx 0;
+  padding-right: 14rpx;
+  margin: 0 14rpx 0 0;
   border-radius: 16rpx;
   background: #ffffff;
   border: 1rpx solid rgba(23, 25, 31, 0.08);
@@ -212,16 +222,12 @@
   color: #3c4049;
 }
 
-.cat-chip:nth-child(4n) {
-  margin-right: 0;
-}
-
 .cat-dot {
   width: 10rpx;
   height: 10rpx;
   border-radius: 50%;
   background: #e8a33d;
-  margin: 0 12rpx 0 20rpx;
+  margin: 0 8rpx 0 14rpx;
 }
 
 .space-scroll {
