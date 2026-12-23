@@ -1446,6 +1446,9 @@ export async function adminSaveProduct(input: {
   miniImages?: string[]
   description?: string
   features?: string[]
+  price?: number
+  stock?: number
+  unit?: '件' | '个'
   skus: AdminProductSkuInput[]
 }): Promise<Spu> {
   await latency()
@@ -1454,6 +1457,8 @@ export async function adminSaveProduct(input: {
   if (!input.categoryId) throw new ApiError('VALIDATION_ERROR', '请选择商品分类')
   if (!input.merchantId) throw new ApiError('VALIDATION_ERROR', '请选择商家')
   if (!input.skus.length) throw new ApiError('VALIDATION_ERROR', '至少添加一个规格')
+  if (input.price !== undefined && !(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '售价必须大于 0')
+  if (input.stock !== undefined && (!Number.isInteger(input.stock) || input.stock < 0)) throw new ApiError('VALIDATION_ERROR', '库存必须是非负整数')
   const db = readDB()
   const merchant = db.merchants.find((m) => m.id === input.merchantId)
   if (!merchant) throw new ApiError('NOT_FOUND', '商家不存在')
@@ -1492,6 +1497,8 @@ export async function adminSaveProduct(input: {
     return spu
   }
   const spuId = uid('spu')
+  if (!(Number(input.price) > 0)) throw new ApiError('VALIDATION_ERROR', '请填写售价')
+  if (!Number.isInteger(input.stock) || Number(input.stock) < 0) throw new ApiError('VALIDATION_ERROR', '请填写正确库存')
   const images = input.images?.length ? input.images : ['/img/pendant-globe.svg']
   const spu: Spu = {
     id: spuId,
@@ -1513,8 +1520,24 @@ export async function adminSaveProduct(input: {
     updatedAt: at,
     sales: 0,
     sort: 0,
+    initialPrice: Number(input.price),
   }
   db.spus.push(spu)
+  db.offers.push({
+    id: uid('offer'),
+    spuId,
+    skuId: normalizedSkus[0].id,
+    merchantId: input.merchantId,
+    price: Number(input.price),
+    stock: Number(input.stock),
+    unit: input.unit === '个' ? '个' : '件',
+    validFrom: at.slice(0, 10),
+    validTo: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
+    status: 'active',
+    reviewNote: null,
+    submittedAt: at,
+    reviewedAt: at,
+  })
   writeDB(db)
   return spu
 }
