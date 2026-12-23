@@ -34,6 +34,7 @@ export const AdminCatalog = () => {
 
   const load = async () => {
     setLoading(true)
+    setBoards({})
     try {
       const [catalog, cats, ms] = await Promise.all([
         api.listAdminCatalog(),
@@ -236,6 +237,7 @@ export const AdminCatalog = () => {
       })
       toast(editing ? '商品已更新' : '商品已添加', 'success')
       setModal(null)
+      setExpanded(null)
       await load()
     } catch (err) {
       toast(errorMessage(err), 'error')
