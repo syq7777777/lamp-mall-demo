@@ -52,6 +52,6 @@ Page({
   },
 
   goProduct(e) {
-    wx.navigateTo({ url: '/pages/product/product?id=' + e.currentTarget.dataset.id })
+    wx.navigateTo({ url: '/pages/product-preview/product-preview?id=' + e.currentTarget.dataset.id + '&readOnly=1' })
   },
 })

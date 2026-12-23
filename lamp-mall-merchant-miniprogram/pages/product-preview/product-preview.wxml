@@ -54,7 +54,7 @@
         </view>
         <view class="review-text">{{item.content}}</view>
         <view class="review-reply" wx:if="{{item.reply}}">商家回复：{{item.reply}}</view>
-        <view class="review-actions">
+        <view class="review-actions" wx:if="{{!readOnly}}">
           <text class="review-action" data-id="{{item._id}}" bindtap="replyReview">{{item.reply ? '修改回复' : '回复'}}</text>
         </view>
       </view>

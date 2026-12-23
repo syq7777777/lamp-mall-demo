@@ -16,10 +16,11 @@ Page({
     reviews: [],
     reviewCount: 0,
     ratingText: '—',
+    readOnly: false,
   },
 
   onLoad(options) {
-    this.setData({ id: options.id || '' })
+    this.setData({ id: options.id || '', readOnly: options.readOnly === '1' })
     this.load()
   },
 
@@ -28,8 +29,8 @@ Page({
   },
 
   load() {
-    api
-      .productDetail(this.data.id)
+    const fetcher = this.data.readOnly ? api.publicProduct : api.productDetail
+    fetcher(this.data.id)
       .then((data) => {
         const skus = (data.skus || []).map((entry, index) => {
           const offers = entry.offers || []
@@ -59,6 +60,10 @@ Page({
         })
       })
       .catch((e) => {
+        if (!this.data.readOnly) {
+          this.setData({ readOnly: true }, () => this.load())
+          return
+        }
         this.setData({ loading: false })
         wx.showToast({ title: e.message || '加载失败', icon: 'none' })
       })
@@ -69,6 +74,7 @@ Page({
   },
 
   replyReview(e) {
+    if (this.data.readOnly) return
     const id = e.currentTarget.dataset.id
     const target = (this.data.reviews || []).find((r) => (r._id || r.id) === id) || {}
     wx.showModal({

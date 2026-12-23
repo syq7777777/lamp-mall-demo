@@ -61,6 +61,10 @@ async function productDetail(id) {
   return cloud.call('merchantProductDetail', { id })
 }
 
+async function publicProduct(id) {
+  return cloud.call('product', { id })
+}
+
 async function saveProduct(payload) {
   return cloud.call('merchantSaveProduct', payload)
 }
@@ -139,6 +143,7 @@ module.exports = {
   getSettings,
   products,
   productDetail,
+  publicProduct,
   saveProduct,
   offerDetail,
   saveOffer,
