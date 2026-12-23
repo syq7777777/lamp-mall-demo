@@ -364,11 +364,6 @@ export const AdminCatalog = () => {
                 {merchants.map((m) => <option key={m.id} value={m.id}>{m.brand}</option>)}
               </select>
             </div>
-            <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
-              <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例如：699" /></div>
-              <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="例如：20" /></div>
-              <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}><option value="件">件</option><option value="个">个</option></select></div>
-            </div>
             <div className="row" style={{ gap: 10 }}>
               <div className="field" style={{ flex: 1 }}><label>空间</label><select className="input" value={form.space} onChange={(e) => setForm({ ...form, space: e.target.value })}>{SPACES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
               <div className="field" style={{ flex: 1 }}><label>风格</label><select className="input" value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })}>{STYLES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
@@ -390,6 +385,11 @@ export const AdminCatalog = () => {
             </div>
             <div className="field"><label>商品描述</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="材质、光效、适用场景" /></div>
             <div className="field"><label>卖点（每行一条）</label><textarea className="textarea" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="铝旋压一体成型" /></div>
+            <div className="row" style={{ gap: 10, alignItems: 'flex-end' }}>
+              <div className="field" style={{ flex: 1 }}><label>售价（元）</label><input className="input" type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="例如：699" /></div>
+              <div className="field" style={{ flex: 1 }}><label>库存</label><input className="input" type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} placeholder="例如：20" /></div>
+              <div className="field" style={{ width: 120 }}><label>库存单位</label><select className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}><option value="件">件</option><option value="个">个</option></select></div>
+            </div>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <strong>SKU 规格</strong>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSkus((current) => [...current, emptySku()])}>+ 新增 SKU</button>
