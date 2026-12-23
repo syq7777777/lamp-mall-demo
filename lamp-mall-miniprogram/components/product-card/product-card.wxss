@@ -76,3 +76,4 @@
   font-size: 19rpx;
   color: #8f949f;
 }
+.from { margin-left: 4rpx; font-family: -apple-system, sans-serif; font-size: 20rpx; color: #8f949f; }
