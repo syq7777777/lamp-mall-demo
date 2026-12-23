@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import * as api from '../../api'
 import type { AdminCatalogRow, SkuOfferBoardRow } from '../../api'
 import type { Category, Merchant } from '../../types'
@@ -9,10 +9,11 @@ import { errorMessage, useApp } from '../../state/AppContext'
 
 const SPACES = ['客厅', '卧室', '餐厅', '书房', '玄关', '其他']
 const STYLES = ['现代简约', '轻奢', '中古', '北欧', '日式', '工业']
+const mediaSrc = (src?: string) => src && src.indexOf('cloud://') === 0 ? `/api/media?fileId=${encodeURIComponent(src)}` : src
 const emptySku = () => ({ key: Math.random().toString(36).slice(2), id: '', label: '', power: '', color: '', colorTemp: '', size: '', material: '', image: '' })
 const emptyForm = (categories: Category[], merchants: Merchant[]) => ({
   title: '', subtitle: '', brand: '', categoryId: categories[0]?.id || '', merchantId: merchants[0]?.id || '',
-  space: '客厅', style: '现代简约', description: '', imagesText: '', featuresText: '',
+  space: '客厅', style: '现代简约', description: '', images: [] as string[], featuresText: '',
 })
 
 export const AdminCatalog = () => {
@@ -29,6 +30,7 @@ export const AdminCatalog = () => {
   const [form, setForm] = useState(emptyForm([], []))
   const [skus, setSkus] = useState<ReturnType<typeof emptySku>[]>([emptySku()])
   const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -94,7 +96,7 @@ export const AdminCatalog = () => {
       space: row.spu.space || '客厅',
       style: row.spu.style || '现代简约',
       description: row.spu.description || '',
-      imagesText: (row.spu.images || []).join('\n'),
+      images: row.spu.images || [],
       featuresText: (row.spu.features || []).join('\n'),
     })
     setSkus((row.spu.skus || []).map((sku, index) => ({
@@ -115,6 +117,56 @@ export const AdminCatalog = () => {
     setSkus((current) => current.map((sku, i) => i === index ? { ...sku, [field]: value } : sku))
   }
 
+  const uploadCloudFile = async (file: File): Promise<string> => {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('图片读取失败'))
+      reader.readAsDataURL(file)
+    })
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ dataUrl }),
+    })
+    const body = await res.json().catch(() => ({}))
+    const fileID = body && body.data && body.data.fileID
+    if (!res.ok || !fileID) throw new Error('图片上传失败，请重试')
+    return fileID
+  }
+
+  const uploadProductImages = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || [])
+    if (!files.length) return
+    if (form.images.length >= 6) return toast('商品图片最多 6 张', 'error')
+    setUploading(true)
+    try {
+      const uploaded: string[] = []
+      for (const file of files.slice(0, Math.max(0, 6 - form.images.length))) uploaded.push(await uploadCloudFile(file))
+      setForm((current) => ({ ...current, images: [...current.images, ...uploaded] }))
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      setUploading(false)
+      event.target.value = ''
+    }
+  }
+
+  const uploadSkuImage = async (event: ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    try {
+      const fileID = await uploadCloudFile(file)
+      setSkus((current) => current.map((sku, i) => i === index ? { ...sku, image: fileID } : sku))
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    } finally {
+      setUploading(false)
+      event.target.value = ''
+    }
+  }
+
   const saveProduct = async () => {
     if (!form.title.trim()) return toast('请填写商品名称', 'error')
     if (!form.categoryId) return toast('请选择商品分类', 'error')
@@ -133,7 +185,7 @@ export const AdminCatalog = () => {
         style: form.style,
         description: form.description,
         features: form.featuresText.split('\n').map((x) => x.trim()).filter(Boolean),
-        images: form.imagesText.split(/[\n,，]/).map((x) => x.trim()).filter(Boolean),
+        images: form.images,
         skus: skus.map((sku) => ({
           id: sku.id || undefined,
           label: sku.label,
@@ -205,7 +257,7 @@ export const AdminCatalog = () => {
                       </td>
                       <td className="tiny muted nowrap">{row.spu.id}</td>
                       <td>
-                        <img className="thumb-sm" src={row.spu.images[0]} alt={row.spu.title} />
+                        <img className="thumb-sm" src={mediaSrc(row.spu.images[0])} alt={row.spu.title} />
                       </td>
                       <td>
                         <strong>{row.spu.title}</strong>
@@ -308,7 +360,18 @@ export const AdminCatalog = () => {
               <div className="field" style={{ flex: 1 }}><label>空间</label><select className="input" value={form.space} onChange={(e) => setForm({ ...form, space: e.target.value })}>{SPACES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
               <div className="field" style={{ flex: 1 }}><label>风格</label><select className="input" value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })}>{STYLES.map((x) => <option key={x} value={x}>{x}</option>)}</select></div>
             </div>
-            <div className="field"><label>图片路径（每行一个）</label><textarea className="textarea" value={form.imagesText} onChange={(e) => setForm({ ...form, imagesText: e.target.value })} placeholder="图片地址，每行一个" /></div>
+            <div className="field">
+              <label>商品图片（最多 6 张）</label>
+              {form.images.length ? <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                {form.images.map((src, index) => (
+                  <div key={`${index}-${src.slice(-12)}`}>
+                    <img src={mediaSrc(src)} alt="商品图片预览" style={{ width: 84, height: 64, objectFit: 'cover', borderRadius: 6 }} />
+                    <button type="button" className="btn btn-quiet btn-sm" style={{ marginTop: 4 }} onClick={() => setForm((current) => ({ ...current, images: current.images.filter((_, i) => i !== index) }))}>删除</button>
+                  </div>
+                ))}
+              </div> : <p className="tiny muted">还没有商品图片。</p>}
+              <input type="file" accept="image/*" multiple disabled={uploading || form.images.length >= 6} onChange={(e) => void uploadProductImages(e)} />
+            </div>
             <div className="field"><label>商品描述</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="材质、光效、适用场景" /></div>
             <div className="field"><label>卖点（每行一条）</label><textarea className="textarea" value={form.featuresText} onChange={(e) => setForm({ ...form, featuresText: e.target.value })} placeholder="铝旋压一体成型" /></div>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -332,7 +395,14 @@ export const AdminCatalog = () => {
                 </div>
                 <div className="row" style={{ gap: 8 }}>
                   <div className="field" style={{ flex: 1 }}><label>材质</label><input className="input" value={sku.material} onChange={(e) => updateSku(index, 'material', e.target.value)} placeholder="铝合金" /></div>
-                  <div className="field" style={{ flex: 1 }}><label>SKU 图片地址</label><input className="input" value={sku.image} onChange={(e) => updateSku(index, 'image', e.target.value)} placeholder="/assets/products/pendant-cone.jpg" /></div>
+                  <div className="field" style={{ flex: 1 }}>
+                    <label>SKU 图片</label>
+                    {sku.image ? <div className="row" style={{ gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                      <img src={mediaSrc(sku.image)} alt="SKU 图片预览" style={{ width: 64, height: 48, objectFit: 'cover', borderRadius: 6 }} />
+                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => updateSku(index, 'image', '')}>删除图片</button>
+                    </div> : null}
+                    <input type="file" accept="image/*" disabled={uploading} onChange={(e) => void uploadSkuImage(e, index)} />
+                  </div>
                 </div>
               </div>
             ))}
