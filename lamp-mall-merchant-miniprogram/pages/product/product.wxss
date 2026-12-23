@@ -154,3 +154,8 @@
 .review-content { margin-top: 12rpx; font-size: 24rpx; line-height: 1.7; color: #3c4049; }
 .review-reply { margin-top: 12rpx; padding: 12rpx 14rpx; border-radius: 10rpx; background: #f7f1e6; color: #7a4a12; font-size: 23rpx; line-height: 1.6; }
 .review-btn { margin-top: 14rpx; height: 60rpx; line-height: 60rpx; font-size: 22rpx; }
+.load-error { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70vh; padding: 40rpx; text-align: center; background: #faf8f4; box-sizing: border-box; }
+.load-error-icon { width: 78rpx; height: 78rpx; line-height: 78rpx; border-radius: 50%; background: #f3e6d2; color: #c47c22; font-size: 44rpx; font-weight: 700; }
+.load-error-title { margin-top: 24rpx; color: #17191f; font-size: 30rpx; font-weight: 600; line-height: 1.5; }
+.load-error-text { margin-top: 14rpx; color: #8f949f; font-size: 24rpx; line-height: 1.7; }
+.load-error .btn { margin-top: 30rpx; min-width: 320rpx; border-radius: 999rpx; }

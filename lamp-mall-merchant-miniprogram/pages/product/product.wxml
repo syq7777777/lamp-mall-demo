@@ -1,3 +1,10 @@
+<view class="load-error" wx:if="{{!loading && !spu}}">
+  <view class="load-error-icon">!</view>
+  <view class="load-error-title">{{loadError || '商品加载失败'}}</view>
+  <view class="load-error-text">该商品可能已删除，或属于其他商家账号，请返回商品列表确认当前登录账号。</view>
+  <button class="btn btn-primary" bindtap="goProducts">返回商品列表</button>
+</view>
+
 <view class="detail-page" wx:if="{{!loading && spu}}">
   <swiper class="gallery" indicator-dots circular indicator-active-color="#e8a33d">
     <swiper-item wx:for="{{spu.imageUrls}}" wx:key="*this">

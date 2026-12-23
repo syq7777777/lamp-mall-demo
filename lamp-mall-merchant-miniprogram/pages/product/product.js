@@ -5,6 +5,7 @@ Page({
   data: {
     id: '',
     loading: true,
+    loadError: '',
     spu: null,
     skus: [],
     reviews: [],
@@ -87,12 +88,18 @@ Page({
           skus,
           reviews: data.reviews || [],
           loading: false,
+          loadError: '',
         })
       })
       .catch((e) => {
-        this.setData({ loading: false })
+        this.setData({ loading: false, loadError: e.message || '加载失败' })
         wx.showToast({ title: e.message || '加载失败', icon: 'none' })
       })
+  },
+
+  goProducts() {
+    if (getCurrentPages().length > 1) wx.navigateBack()
+    else wx.reLaunch({ url: '/pages/products/products' })
   },
 
   async resolveSkuImages(skus) {
