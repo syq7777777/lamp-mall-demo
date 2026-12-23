@@ -49,11 +49,15 @@ Page({
           priceText: p.minPrice === p.maxPrice ? fmt.money(p.minPrice) : `${fmt.money(p.minPrice)} - ${fmt.money(p.maxPrice)}`,
         }))
         const bannerProducts = products.slice(0, 6)
+        const configured = (settings && settings.merchantBanners) || []
+        const validConfigured = configured.filter((b) => b && b.id && b.image)
         this.setData({
           unread: offerUnread + orderUnread,
           recommendations: recs,
           categories,
-          banners: bannerProducts.map((p) => ({ id: p.id, image: p.image, title: p.title })),
+          banners: validConfigured.length
+            ? validConfigured.map((b) => ({ id: b.id, image: b.image, title: b.link || '精选' }))
+            : bannerProducts.map((p) => ({ id: p.id, image: p.image, title: p.title })),
         })
       })
       .catch((e) => {

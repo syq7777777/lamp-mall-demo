@@ -57,11 +57,25 @@ Page({
       for (let i = 0; i < productList.length; i += 1) {
         if (brands.indexOf(productList[i].brand) < 0) brands.push(productList[i].brand)
       }
-      const banners = productList.slice(0, 6).map((p) => ({
+      const configured = (settings && Array.isArray(settings.customerBanners)) ? settings.customerBanners : []
+      const validConfigured = configured.filter((b) => b && b.id && b.image)
+      const fallbackTitle = this.data.lang === 'en' ? 'Featured' : '精选'
+      const fallbackBanners = productList.slice(0, 6).map((p) => ({
         id: p.id,
         image: p.image,
         title: localizeTitle(p.title, this.data.lang) || p.title,
       }))
+      const banners = validConfigured.length
+        ? validConfigured.map((b) => {
+          const rawTitle = b.link || ''
+          const isUrl = /^https?:\/\//i.test(rawTitle)
+          return {
+            id: b.id,
+            image: b.image,
+            title: isUrl ? fallbackTitle : (localizeTitle(rawTitle, this.data.lang) || fallbackTitle),
+          }
+        })
+        : fallbackBanners
       this.setData({
         categories,
         products: productList,

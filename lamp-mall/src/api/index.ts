@@ -2287,7 +2287,7 @@ export async function savePlatformSettings(settings: PlatformSettings): Promise<
   if (settings.customerBanners.length > 6 || settings.merchantBanners.length > 6) {
     throw new ApiError('VALIDATION_ERROR', '轮播图最多 6 张')
   }
-  if (settings.qrCodes.length < 1 || settings.qrCodes.length > 6) {
+  if (settings.qrCodes.length > 6) {
     throw new ApiError('VALIDATION_ERROR', '客服二维码需要 1 到 6 个')
   }
   if (settings.qrCodes.some((q) => !q.image.trim() || !q.name.trim())) {
