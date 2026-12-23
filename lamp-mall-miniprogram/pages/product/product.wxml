@@ -17,8 +17,8 @@
         <view class="meta">{{product.spaceText || product.space}} · {{product.styleText || product.style}}</view>
       </view>
       <view class="price-row">
-        <view class="price-main"><text class="symbol">¥</text>{{platformPriceText || skus[skuIndex].minPriceText}}<text class="from" wx:if="{{!platformPriceText && skus[skuIndex].maxPrice > skus[skuIndex].minPrice}}"> – {{skus[skuIndex].maxPriceText}}</text></view>
-        <view class="stock">{{lang === 'en' ? 'Stock' : '库存'}} {{skus[skuIndex].totalStock}} {{lang === 'en' ? 'pcs' : '件'}} · {{skus[skuIndex].offers.length}} {{lang === 'en' ? 'quotes' : '家报价'}}</view>
+        <view class="price-main"><text class="symbol">¥</text>{{offers[offerIndex] ? offers[offerIndex].priceText : skus[skuIndex].minPriceText}}</view>
+        <view class="stock">{{lang === 'en' ? 'Stock' : '库存'}} {{skus[skuIndex].totalStock}} {{lang === 'en' ? 'pcs' : '件'}}</view>
       </view>
     </view>
 
@@ -47,20 +47,6 @@
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Color temp' : '色温'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.colorTemp}}</text></view>
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Size' : '尺寸'}}</text><text class="spec-val">{{skus[skuIndex].sku.spec.size}}</text></view>
         <view class="spec"><text class="spec-key">{{lang === 'en' ? 'Material' : '材质'}}</text><text class="spec-val">{{skus[skuIndex].materialText || skus[skuIndex].sku.spec.material}}</text></view>
-      </view>
-    </view>
-
-    <view class="card section-card">
-      <view class="card-title">{{lang === 'en' ? 'Merchant quotes' : '商家报价'}} <text class="card-note">{{lang === 'en' ? 'Switch quote in the same spec' : '同规格可切换报价下单'}}</text></view>
-      <view class="offer {{offerIndex === index ? 'on' : ''}}" wx:for="{{offers}}" wx:key="offerId" data-index="{{index}}" bindtap="pickOffer">
-        <view class="radio"><view class="dot" wx:if="{{offerIndex === index}}"></view></view>
-        <view class="offer-main">
-          <view class="offer-merchant">{{item.merchantName}}</view>
-          <view class="offer-meta">{{lang === 'en' ? 'Stock' : '库存'}} {{item.stock}} {{lang === 'en' ? 'pcs' : '件'}}</view>
-          <view class="offer-note" wx:if="{{item.note}}">{{item.note}}</view>
-        </view>
-        <image class="offer-image" wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" data-src="{{item.image}}" bindtap="previewOfferImage" />
-        <view class="offer-price">¥{{item.priceText}}</view>
       </view>
     </view>
 

@@ -363,7 +363,8 @@ Page({
           lines.forEach((text, i) => ctx.fillText(text, 32, 610 + i * 42))
           ctx.fillStyle = '#c47c22'
           ctx.font = 'bold 44px sans-serif'
-          ctx.fillText('¥' + (this.data.platformPriceText || this.data.skus[this.data.skuIndex].minPriceText || ''), 32, 710)
+          const selectedOffer = this.data.offers[this.data.offerIndex]
+          ctx.fillText('¥' + ((selectedOffer && selectedOffer.priceText) || this.data.skus[this.data.skuIndex].minPriceText || ''), 32, 710)
           ctx.fillStyle = '#8f8478'
           ctx.font = '22px sans-serif'
           ctx.fillText(this.data.lang === 'en' ? 'LUMINA Lighting Mall' : '灯具商城 · 品质灯具精选', 32, 775)
