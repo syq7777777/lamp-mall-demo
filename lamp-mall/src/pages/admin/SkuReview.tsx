@@ -97,7 +97,7 @@ export const AdminSkuReview = () => {
                     <td>{row.offer.image ? <a href={mediaSrc(row.offer.image)} target="_blank" rel="noreferrer"><img src={mediaSrc(row.offer.image)} alt="报价图" style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 4 }} /></a> : '—'}</td>
                     <td className="tiny">{row.merchantName}</td>
                     <td className="num">{money(row.offer.price)}</td>
-                    <td className="num">{row.offer.stock}</td>
+                    <td className="num">{row.offer.stock} {row.offer.unit === '个' ? '个' : '件'}</td>
                     <td><StatusBadge status={row.offer.status} kind="offer" /></td>
                     <td>
                       <div className="row-actions">

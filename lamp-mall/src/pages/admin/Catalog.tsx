@@ -212,7 +212,7 @@ export const AdminCatalog = () => {
                                         <span className="mini-offer-merchant">{offer.merchantName}</span>
                                         <span className="mini-offer-price">¥{money(offer.price)}</span>
                                         <span className="tiny muted">
-                                          库存 {offer.stock} · 至 {dateOnly(offer.validTo)}
+                                          库存 {offer.stock} {offer.unit === '个' ? '个' : '件'} · 至 {dateOnly(offer.validTo)}
                                         </span>
                                       </div>
                                     ))

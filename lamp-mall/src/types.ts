@@ -149,6 +149,7 @@ export interface Offer {
   merchantId: string
   price: number
   stock: number
+  unit?: '件' | '个'
   validFrom: string
   validTo: string
   status: OfferStatus

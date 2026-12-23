@@ -104,7 +104,7 @@ export const AdminOffers = () => {
                   <td>{row.offer.image ? <a href={mediaSrc(row.offer.image)} target="_blank" rel="noreferrer"><img src={mediaSrc(row.offer.image)} alt="报价图" style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 4 }} /></a> : '—'}</td>
                   <td className="tiny">{row.merchantName}</td>
                   <td className="num">¥{money(row.offer.price)}</td>
-                  <td className="num">{row.offer.stock}</td>
+                  <td className="num">{row.offer.stock} {row.offer.unit === '个' ? '个' : '件'}</td>
                   <td className="tiny muted nowrap">{dateOnly(row.offer.validTo)}</td>
                   <td>
                     <StatusBadge kind="offer" status={row.offer.status} />
@@ -149,7 +149,7 @@ export const AdminOffers = () => {
             </div>
             <div>
               <span className="tiny muted">库存</span>
-              <strong>{active.offer.stock} 件</strong>
+              <strong>{active.offer.stock} {active.offer.unit === '个' ? '个' : '件'}</strong>
             </div>
             <div>
               <span className="tiny muted">有效期至</span>

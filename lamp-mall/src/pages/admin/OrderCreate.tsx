@@ -158,7 +158,7 @@ export const AdminOrderCreate = () => {
           <label>库存来源</label>
           <select className="input" value={selectedOffer?.id || ''} onChange={(e) => setForm({ ...form, offerId: e.target.value })}>
             <option value="">{applicableOffers.length ? '选择有效报价' : '该规格暂无可用报价'}</option>
-            {applicableOffers.map((offer) => <option key={offer.id} value={offer.id}>¥{offer.price} · 可用 {offer.stock} 件</option>)}
+            {applicableOffers.map((offer) => <option key={offer.id} value={offer.id}>¥{offer.price} · 可用 {offer.stock} {offer.unit === '个' ? '个' : '件'}</option>)}
           </select>
         </div>}
         <div className="row" style={{ gap: 10 }}>

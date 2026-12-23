@@ -971,6 +971,7 @@ export interface SkuOfferBoardRow {
     merchantId: string
     price: number
     stock: number
+    unit?: string
     status: Offer['status']
     sellable: boolean
     validTo: string
@@ -995,6 +996,7 @@ export async function getSpuOfferBoard(spuId: string): Promise<SkuOfferBoardRow[
         merchantName: db.merchants.find((m) => m.id === o.merchantId)?.brand ?? '未知商家',
         price: o.price,
         stock: o.stock,
+        unit: o.unit === '个' ? '个' : '件',
         status: o.status,
         sellable: isOfferSellable(o),
         validTo: o.validTo,
@@ -1360,6 +1362,7 @@ export async function getAdminOfferBoard(spuId: string): Promise<SkuOfferBoardRo
         merchantName: db.merchants.find((m) => m.id === o.merchantId)?.brand ?? '未知商家',
         price: o.price,
         stock: o.stock,
+        unit: o.unit === '个' ? '个' : '件',
         status: o.status,
         sellable: isOfferSellable(o),
         validTo: o.validTo,
