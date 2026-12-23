@@ -98,7 +98,15 @@ Page({
     this.setData({ nameDraft: e.detail.value, nameError: '' })
   },
 
-  async saveName() {
+  onNameConfirm() {
+    this.saveName(true)
+  },
+
+  onNameBlur() {
+    this.saveName(false)
+  },
+
+  async saveName(keepEditing) {
     if (!this.data.editingName || this.data.savingName) return
     const username = (this.data.nameDraft || '').trim()
     const user = this.data.user
@@ -107,7 +115,7 @@ Page({
       return
     }
     if (username.length < 2 || username.length > 16) {
-      this.setData({ nameError: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符' })
+      this.setData({ editingName: keepEditing ? true : false, nameError: this.data.lang === 'en' ? 'Username must be 2-16 characters' : '用户名需要 2-16 个字符' })
       return
     }
     this.setData({ savingName: true })
@@ -128,7 +136,7 @@ Page({
       const message = this.data.lang === 'en'
         ? (taken ? 'This username is already taken' : (raw || 'Save failed'))
         : (taken ? '该用户名已被占用' : (raw || '保存失败'))
-      this.setData({ nameError: message })
+      this.setData({ nameError: message, editingName: keepEditing ? true : false })
     } finally {
       this.setData({ savingName: false })
     }

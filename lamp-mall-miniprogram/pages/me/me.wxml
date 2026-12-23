@@ -9,7 +9,7 @@
       </view>
       <view class="profile-main">
         <view class="name" wx:if="{{!editingName}}" bindtap="startEditName">{{user ? displayName : (lang === 'en' ? 'Not signed in' : '未登录')}} <text class="edit-name" wx:if="{{user}}">✎</text></view>
-        <input wx:else class="name-input" value="{{nameDraft}}" focus="{{editingName}}" maxlength="16" bindinput="onNameInput" bindblur="saveName" bindconfirm="saveName" />
+        <input wx:else class="name-input" value="{{nameDraft}}" focus="{{editingName}}" maxlength="16" bindinput="onNameInput" bindblur="onNameBlur" bindconfirm="onNameConfirm" confirm-hold="{{true}}" />
         <view class="phone">{{user ? user.phone : (lang === 'en' ? 'Sign in to manage addresses and orders' : '登录后管理地址与订单')}}</view>
       </view>
       <view class="name-error" wx:if="{{nameError}}">{{nameError}}</view>
