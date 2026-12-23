@@ -50,12 +50,32 @@ Page({
       lang,
       sorts: lang === 'en' ? sortsEn : sorts,
     })
-    api.getCategories().then((raw) => this.setData({
-      categories: (raw || []).map((c) => Object.assign({}, c, {
-        name: lang === 'en' ? (c.en || c.name) : c.name,
-      })),
-    }))
+    this.refreshFilters(lang)
     this.search()
+  },
+
+  async refreshFilters(lang) {
+    try {
+      const [raw, all] = await Promise.all([api.getCategories(), api.search({})])
+      const products = all || []
+      const categoryIds = new Set(products.map((p) => p.categoryId))
+      const availableSpaces = new Set(products.map((p) => p.space))
+      const availableTemps = new Set()
+      products.forEach((p) => (p.colorTemps || []).forEach((t) => availableTemps.add(t)))
+      const patch = {
+        categories: (raw || []).filter((c) => categoryIds.has(c.id)).map((c) => Object.assign({}, c, {
+          name: lang === 'en' ? (c.en || c.name) : c.name,
+        })),
+        spaces: spaces.filter((s) => availableSpaces.has(s.value)),
+        colorTemps: colorTemps.filter((t) => availableTemps.has(t)),
+      }
+      if (this.data.categoryId && !categoryIds.has(this.data.categoryId)) patch.categoryId = ''
+      if (this.data.space && !availableSpaces.has(this.data.space)) patch.space = ''
+      if (this.data.colorTemp && !availableTemps.has(this.data.colorTemp)) patch.colorTemp = ''
+      this.setData(patch)
+    } catch (e) {
+      // keep the existing filter options if the catalog refresh fails
+    }
   },
 
   onShow() {
@@ -63,11 +83,7 @@ Page({
     const lang = wx.getStorageSync('lumina.lang') || 'zh'
     if (lang === this.data.lang) return
     this.setData({ lang, sorts: lang === 'en' ? sortsEn : sorts }, () => {
-      api.getCategories().then((raw) => this.setData({
-        categories: (raw || []).map((c) => Object.assign({}, c, {
-          name: lang === 'en' ? (c.en || c.name) : c.name,
-        })),
-      }))
+      this.refreshFilters(lang)
       this.search()
     })
   },
