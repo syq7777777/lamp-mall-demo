@@ -36,6 +36,22 @@ export const AdminLayout = () => {
   const navigate = useNavigate()
   const [quoteNotice, setQuoteNotice] = useState(0)
   const lastQuoteCount = useRef(0)
+  const [reviewUnread, setReviewUnread] = useState(0)
+  const [reviewNotice, setReviewNotice] = useState(0)
+  const lastReviewUnread = useRef(0)
+  const onReviewsRef = useRef(false)
+  const REVIEW_READ_KEY = 'lumina.admin.reviewsReadAt'
+
+  useEffect(() => {
+    const onReviews = location.pathname === '/reviews' || location.pathname.startsWith('/reviews/')
+    onReviewsRef.current = onReviews
+    if (onReviews) {
+      setReviewUnread(0)
+      setReviewNotice(0)
+      lastReviewUnread.current = 0
+      window.localStorage.setItem(REVIEW_READ_KEY, String(Date.now()))
+    }
+  }, [location.pathname])
 
   useEffect(() => {
     let cancelled = false
@@ -46,6 +62,25 @@ export const AdminLayout = () => {
         const pending = rows.filter((row) => row.offer.status === 'pending').length
         if (pending > lastQuoteCount.current) setQuoteNotice(pending)
         lastQuoteCount.current = pending
+      }).catch(() => {})
+      api.listAdminReviews().then((rows) => {
+        if (cancelled) return
+        if (onReviewsRef.current) {
+          setReviewUnread(0)
+          lastReviewUnread.current = 0
+          return
+        }
+        if (!window.localStorage.getItem(REVIEW_READ_KEY)) {
+          window.localStorage.setItem(REVIEW_READ_KEY, String(Date.now()))
+          setReviewUnread(0)
+          lastReviewUnread.current = 0
+          return
+        }
+        const readAt = Number(window.localStorage.getItem(REVIEW_READ_KEY)) || 0
+        const unread = rows.filter((row) => (Date.parse(row.review.createdAt) || 0) > readAt).length
+        setReviewUnread(unread)
+        if (unread > lastReviewUnread.current) setReviewNotice(unread)
+        lastReviewUnread.current = unread
       }).catch(() => {})
     }
     check()
@@ -95,6 +130,9 @@ export const AdminLayout = () => {
               >
                 <Icon name={link.icon} size={18} />
                 <span>{link.label}</span>
+                {link.to === '/reviews' && reviewUnread > 0 ? (
+                  <span className="nav-badge">{reviewUnread > 99 ? '99+' : reviewUnread}</span>
+                ) : null}
               </NavLink>
             )
           })}
@@ -157,6 +195,41 @@ export const AdminLayout = () => {
               去审核
             </button>
             <button className="btn btn-ghost btn-sm" onClick={() => setQuoteNotice(0)}>稍后</button>
+          </div>
+        ) : null}
+        {reviewNotice > 0 ? (
+          <div
+            role="status"
+            style={{
+              position: 'fixed',
+              top: quoteNotice > 0 ? 76 : 16,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 200,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '12px 16px',
+              borderRadius: 12,
+              border: '1px solid #8fc4e8',
+              background: '#eef7ff',
+              boxShadow: '0 12px 32px rgba(24, 66, 100, .16)',
+              color: '#24577b',
+              fontSize: 13,
+            }}
+          >
+            <Icon name="star" size={17} />
+            <strong>有 {reviewNotice} 条新评论未读</strong>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setReviewNotice(0)
+                navigate('/reviews')
+              }}
+            >
+              去查看
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={() => setReviewNotice(0)}>稍后</button>
           </div>
         ) : null}
         {user?.permissions?.length && moduleForPath(location.pathname) && !user.permissions.includes(moduleForPath(location.pathname)) ? (
