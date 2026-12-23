@@ -208,6 +208,10 @@ async function cancelOrder(id) {
   return call('cancelOrder', { id })
 }
 
+async function updateOrderAddress(orderId, addressId) {
+  return call('updateOrderAddress', { id: orderId, addressId })
+}
+
 async function confirmReceipt(id) {
   return call('confirmReceipt', { id })
 }
@@ -285,6 +289,7 @@ module.exports = {
   getOrder,
   payOrder,
   cancelOrder,
+  updateOrderAddress,
   confirmReceipt,
   submitReview,
   followUpReview,

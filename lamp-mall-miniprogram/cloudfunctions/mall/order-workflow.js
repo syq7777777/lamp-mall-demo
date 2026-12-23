@@ -65,6 +65,7 @@ function orderCommand(input) {
     skuId: str(input.skuId),
     offerId: str(input.offerId),
     customerId: str(input.customerId),
+    customerAddressId: str(input.customerAddressId),
     qty: input.qty,
     price: input.price,
     customerAddress: str(input.customerAddress),
@@ -133,6 +134,15 @@ function createOrderWorkflow(db, wrapped = false) {
         throw new OrderError(409, '客户不可用或未绑定有效手机号，请重新选择')
       }
 
+      let chosenAddress = null
+      if (command.customerAddressId) {
+        chosenAddress = await readDocument(tx, 'addresses', command.customerAddressId)
+        const ownerIds = [customer.id, customer._id, customerDocumentId, command.customerId, `phone-${customer.phone}`].filter(Boolean)
+        if (!chosenAddress || !ownerIds.includes(chosenAddress.customerId)) {
+          throw new OrderError(409, '请选择该顾客在顾客端保存的收货地址')
+        }
+      }
+
       const at = new Date(now).toISOString()
       const shipped = command.shippingStatus === 'shipped'
       const actor = admin.name
@@ -153,7 +163,9 @@ function createOrderWorkflow(db, wrapped = false) {
           unitPrice: command.price, qty: command.qty, reviewed: false,
         }],
         amount: Math.round(command.price * 100) * command.qty / 100,
-        address: { receiver: customer.name, phone: customer.phone, region: '', detail: command.customerAddress },
+        address: chosenAddress
+          ? { receiver: chosenAddress.receiver || customer.name, phone: chosenAddress.phone || customer.phone, region: chosenAddress.region || '', detail: chosenAddress.detail || '' }
+          : { receiver: customer.name, phone: customer.phone, region: '', detail: command.customerAddress },
         status: shipped ? 'shipped' : 'pending_confirm',
         timeline,
         ship: shipped ? { carrier: '平台代发', trackingNo: command.trackingNo, voucher: command.shippingVoucher, shippedAt: at } : null,

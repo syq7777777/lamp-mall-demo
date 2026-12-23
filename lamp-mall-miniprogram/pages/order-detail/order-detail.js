@@ -25,6 +25,11 @@ Page({
     imagePreviews: [],
     videoPreviews: [],
     submitting: false,
+    canEditAddress: false,
+    addresses: [],
+    selectedAddressId: '',
+    showAddressPicker: false,
+    addressSaving: false,
     lang: 'zh',
   },
 
@@ -40,8 +45,29 @@ Page({
 
   async load() {
     try {
-      const order = localizeOrder(await api.getOrder(this.data.id), this.data.lang)
+      let raw = await api.getOrder(this.data.id)
+      const pendingAddressId = wx.getStorageSync('lumina.order.pendingAddress')
+      if (pendingAddressId && ['pending_payment', 'pending_confirm', 'pending_ship'].includes(raw.status)) {
+        wx.removeStorageSync('lumina.order.pendingAddress')
+        try {
+          await api.updateOrderAddress(raw.id, pendingAddressId)
+          raw = await api.getOrder(this.data.id)
+        } catch (e) {
+          wx.showToast({ title: e.message || '地址修改失败', icon: 'none' })
+        }
+      }
+      const order = localizeOrder(raw, this.data.lang)
       order.address = order.address || { receiver: '—', phone: '', region: '', detail: '' }
+      const canEditAddress = ['pending_payment', 'pending_confirm', 'pending_ship'].includes(order.status)
+      let addresses = []
+      if (canEditAddress) {
+        try {
+          addresses = await api.listAddresses()
+        } catch (e) {
+          addresses = []
+        }
+      }
+      const selectedAddressId = (addresses.find((a) => a.receiver === order.address.receiver && a.phone === order.address.phone && a.region === order.address.region && a.detail === order.address.detail) || {}).id || ''
       order.items = order.items || []
       order.timeline = order.timeline || []
       if (order.ship && order.ship.voucher && order.ship.voucher.indexOf('cloud://') === 0 && wx.cloud && wx.cloud.getTempFileURL) {
@@ -54,7 +80,7 @@ Page({
       const reviewItem = order.items.find((i) => !i.reviewed) || null
       const myReview = (order.reviews || [])[0] || null
       const canFollowUp = Boolean(myReview && !myReview.followUp && Date.now() - new Date(myReview.createdAt).getTime() <= 15 * 24 * 60 * 60 * 1000)
-      this.setData({ order, reviewItem, myReview, canFollowUp, loading: false })
+      this.setData({ order, reviewItem, myReview, canFollowUp, loading: false, canEditAddress, addresses, selectedAddressId })
     } catch (e) {
       this.setData({ loading: false })
       wx.showToast({ title: this.data.lang === 'en' ? 'Failed to load order' : (e.message || '订单读取失败'), icon: 'none' })
@@ -97,6 +123,44 @@ Page({
         }
       },
     })
+  },
+
+  async openAddressPicker() {
+    try {
+      const addresses = await api.listAddresses()
+      const order = this.data.order || {}
+      const address = order.address || {}
+      const selectedAddressId = (addresses.find((a) => a.receiver === address.receiver && a.phone === address.phone && a.region === address.region && a.detail === address.detail) || {}).id || ''
+      this.setData({ addresses, selectedAddressId, showAddressPicker: true })
+    } catch (e) {
+      wx.showToast({ title: e.message || '地址加载失败', icon: 'none' })
+    }
+  },
+
+  closeAddressPicker() {
+    this.setData({ showAddressPicker: false })
+  },
+
+  async pickOrderAddress(e) {
+    if (this.data.addressSaving) return
+    const addressId = e.currentTarget.dataset.id
+    if (!addressId) return
+    this.setData({ addressSaving: true })
+    try {
+      await api.updateOrderAddress(this.data.order.id, addressId)
+      this.setData({ showAddressPicker: false })
+      wx.showToast({ title: '收货地址已修改', icon: 'success' })
+      await this.load()
+    } catch (err) {
+      wx.showToast({ title: err.message || '地址修改失败', icon: 'none' })
+    } finally {
+      this.setData({ addressSaving: false })
+    }
+  },
+
+  addOrderAddress() {
+    this.setData({ showAddressPicker: false })
+    wx.navigateTo({ url: '/pages/address-edit/address-edit?selectForOrder=1' })
   },
 
   pickStar(e) {

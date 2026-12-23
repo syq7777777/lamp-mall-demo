@@ -2013,6 +2013,7 @@ export interface CustomerRow {
   user: User
   orderCount: number
   addressCount: number
+  addresses: Address[]
   defaultAddress?: Address
 }
 
@@ -2036,11 +2037,15 @@ export async function findCustomerByOrderNo(orderNo: string): Promise<CustomerOr
     (u) => u.id === order.customerId || (u.role === 'customer' && u.phone && u.phone === order.customerPhone),
   )
   if (!customer) throw new ApiError('NOT_FOUND', '该订单未关联客户账号')
+  const addresses = db.addresses
+    .filter((a) => a.customerId === customer.id || a.customerId === `phone-${customer.phone}`)
+    .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)))
   const row: CustomerRow = {
     user: customer,
     orderCount: db.orders.filter((o) => o.customerId === customer.id || o.customerId === `phone-${customer.phone}`).length,
-    addressCount: db.addresses.filter((a) => a.customerId === customer.id).length,
-    defaultAddress: db.addresses.find((a) => a.customerId === customer.id && a.isDefault) || db.addresses.find((a) => a.customerId === customer.id),
+    addressCount: addresses.length,
+    addresses,
+    defaultAddress: addresses[0],
   }
   return { order, customer, row }
 }
@@ -2051,12 +2056,18 @@ export async function listCustomers(): Promise<CustomerRow[]> {
   const db = readDB()
   return db.users
     .filter((u) => u.role === 'customer' && !u.deleted)
-    .map((user) => ({
-      user,
-      orderCount: db.orders.filter((o) => o.customerId === user.id || o.customerId === `phone-${user.phone}`).length,
-      addressCount: db.addresses.filter((a) => a.customerId === user.id).length,
-      defaultAddress: db.addresses.find((a) => a.customerId === user.id && a.isDefault) || db.addresses.find((a) => a.customerId === user.id),
-    }))
+    .map((user) => {
+      const addresses = db.addresses
+        .filter((a) => a.customerId === user.id || a.customerId === `phone-${user.phone}`)
+        .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)))
+      return {
+        user,
+        orderCount: db.orders.filter((o) => o.customerId === user.id || o.customerId === `phone-${user.phone}`).length,
+        addressCount: addresses.length,
+        addresses,
+        defaultAddress: addresses[0],
+      }
+    })
 }
 
 export async function setCustomerDisabled(id: string, disabled: boolean): Promise<User> {
@@ -2343,6 +2354,7 @@ export interface AdminOrderInput {
   qty: number
   price: number
   customerId: string
+  customerAddressId: string
   customerAddress: string
   serviceName: string
   shippingStatus?: 'unshipped' | 'shipped'

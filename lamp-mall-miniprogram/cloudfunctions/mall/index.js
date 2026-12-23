@@ -998,6 +998,32 @@ async function handle(action, payload, openid, customerPhone, token) {
       }))
       return Object.assign({}, decorateOrder(order), { reviews: reviewViews })
     }
+    case 'updateOrderAddress': {
+      await ensureReady()
+      let order
+      try {
+        order = unwrapDoc((await db.collection('orders').doc(payload.id).get()).data)
+      } catch (e) {
+        order = null
+      }
+      if (!order) throw new Error('订单不存在')
+      if (order.customerId !== customerId) throw new Error('无权操作该订单')
+      if (!['pending_payment', 'pending_confirm', 'pending_ship'].includes(order.status)) {
+        throw new Error('订单已发货，不能修改收货地址')
+      }
+      let address
+      try {
+        address = unwrapDoc((await db.collection('addresses').doc(payload.addressId).get()).data)
+      } catch (e) {
+        address = null
+      }
+      if (!address || address.customerId !== customerId) throw new Error('请选择本人保存的收货地址')
+      const at = nowIso()
+      const nextAddress = { receiver: address.receiver, phone: address.phone, region: address.region, detail: address.detail }
+      const timeline = (order.timeline || []).concat([{ at, status: order.status, text: '顾客修改收货地址', operator: '顾客' }])
+      await db.collection('orders').doc(payload.id).update({ data: { address: _.set(nextAddress), updatedAt: at, timeline } })
+      return decorateOrder(Object.assign({}, order, { address: nextAddress, updatedAt: at, timeline }))
+    }
     case 'payOrder': {
       await ensureReady()
       let order

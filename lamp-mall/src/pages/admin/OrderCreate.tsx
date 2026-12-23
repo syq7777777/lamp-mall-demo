@@ -24,6 +24,7 @@ export const AdminOrderCreate = () => {
     qty: '1',
     price: '',
     customerId: '',
+    customerAddressId: '',
     serviceName: '',
     note: '',
     shippingStatus: 'unshipped' as ShippingStatus,
@@ -50,9 +51,18 @@ export const AdminOrderCreate = () => {
   const selectedOffer = applicableOffers.find((offer) => offer.id === form.offerId) ||
     (applicableOffers.length === 1 ? applicableOffers[0] : undefined)
   const customer = customers.find((c) => c.user.id === form.customerId)
-  const addressText = customer?.defaultAddress
-    ? [customer.defaultAddress.region, customer.defaultAddress.detail].filter(Boolean).join(' ')
-    : ''
+  const customerAddresses = customer?.addresses || []
+  const selectedAddress = customerAddresses.find((address) => address.id === form.customerAddressId)
+
+  const pickCustomer = (customerId: string) => {
+    const nextCustomer = customers.find((c) => c.user.id === customerId)
+    const defaultAddress = nextCustomer?.defaultAddress || nextCustomer?.addresses?.[0]
+    setForm((prev) => ({
+      ...prev,
+      customerId,
+      customerAddressId: defaultAddress?.id || '',
+    }))
+  }
 
   const onVoucherFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -81,6 +91,10 @@ export const AdminOrderCreate = () => {
       toast('请选择已有客户', 'error')
       return
     }
+    if (!selectedAddress) {
+      toast('请选择顾客在顾客端填写的收货地址', 'error')
+      return
+    }
     if (!selectedOffer) {
       toast('请选择一条有效且有库存的报价', 'error')
       return
@@ -100,7 +114,8 @@ export const AdminOrderCreate = () => {
         qty: Number(form.qty),
         price: Number(form.price),
         customerId: customer.user.id,
-        customerAddress: addressText,
+        customerAddressId: selectedAddress.id,
+        customerAddress: [selectedAddress.region, selectedAddress.detail].filter(Boolean).join(' '),
         serviceName: form.serviceName,
         note: form.note,
         shippingStatus: form.shippingStatus,
@@ -152,15 +167,32 @@ export const AdminOrderCreate = () => {
         </div>
         <div className="field">
           <label>客户名称</label>
-          <select className="input" value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
+          <select className="input" value={form.customerId} onChange={(e) => pickCustomer(e.target.value)}>
             <option value="">选择客户</option>
             {customers.map((c) => <option key={c.user.id} value={c.user.id}>{c.user.name}（{c.user.phone || '未绑定手机号'}）</option>)}
           </select>
-          <p className="tiny muted">
-            {customer
-              ? (addressText ? `默认收货地址：${addressText}` : '该客户还没有收货地址，订单地址将留空。')
-              : null}
-          </p>
+        </div>
+        <div className="field">
+          <label>收货地址</label>
+          {customer ? (
+            customerAddresses.length ? (
+              <select
+                className="input"
+                value={form.customerAddressId}
+                onChange={(e) => setForm({ ...form, customerAddressId: e.target.value })}
+              >
+                {customerAddresses.map((address) => (
+                  <option key={address.id} value={address.id}>
+                    {address.receiver} {address.phone} · {address.region} {address.detail}{address.isDefault ? '（默认）' : ''}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="tiny muted">该客户还没有在顾客端填写收货地址，请先让顾客在小程序里新增地址。</p>
+            )
+          ) : (
+            <p className="tiny muted">请先选择客户，再选择该客户在顾客端保存的收货地址。</p>
+          )}
         </div>
         <div className="field"><label>对接客服</label><input className="input" value={form.serviceName} onChange={(e) => setForm({ ...form, serviceName: e.target.value })} /></div>
         <div className="field"><label>订单备注</label><input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>

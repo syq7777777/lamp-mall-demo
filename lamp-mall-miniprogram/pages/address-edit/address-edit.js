@@ -10,11 +10,12 @@ Page({
     regionArray: [],
     detail: '',
     saving: false,
+    selectForOrder: false,
   },
 
   onLoad(options) {
     const id = options.id || ''
-    this.setData({ id, loading: !!id })
+    this.setData({ id, loading: !!id, selectForOrder: options.selectForOrder === '1' })
     if (id) this.load(id)
   },
 
@@ -83,7 +84,10 @@ Page({
     try {
       const payload = { receiver, phone, region, detail }
       if (this.data.id) payload.id = this.data.id
-      await api.saveAddress(payload)
+      const saved = await api.saveAddress(payload)
+      if (this.data.selectForOrder && saved && saved.id) {
+        wx.setStorageSync('lumina.order.pendingAddress', saved.id)
+      }
       wx.showToast({ title: '地址已保存', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 500)
     } catch (e) {
