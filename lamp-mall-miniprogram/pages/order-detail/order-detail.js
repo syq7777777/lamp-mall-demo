@@ -342,8 +342,8 @@ Page({
   async submitFollowUp() {
     if (this.data.followUpSubmitting) return
     const content = this.data.followUpContent.trim()
-    if (content.length < 5) {
-      wx.showToast({ title: this.data.lang === 'en' ? 'At least 5 characters' : '追评内容至少 5 个字', icon: 'none' })
+    if (!content) {
+      wx.showToast({ title: this.data.lang === 'en' ? 'Enter follow-up content' : '请填写追评内容', icon: 'none' })
       return
     }
     if (!this.data.myReview || !this.data.myReview.id) return

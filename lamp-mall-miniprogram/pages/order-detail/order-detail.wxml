@@ -67,7 +67,7 @@
         <text class="star {{rating >= item ? 'on' : ''}}" wx:for="{{stars}}" wx:key="*this" data-value="{{item}}" bindtap="pickStar">★</text>
         <text class="star-note">{{rating}} {{lang === 'en' ? 'stars' : '星'}}</text>
       </view>
-      <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share the light effect, installation and build quality (at least 5 characters)' : '说说实际的光效、安装与做工（至少 5 个字）'}}" placeholder-class="placeholder" value="{{content}}" bindinput="onContent" maxlength="300" />
+      <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share your experience with the light, installation and build quality' : '分享你的使用感受'}}" placeholder-class="placeholder" value="{{content}}" bindinput="onContent" maxlength="300" />
       <view class="media-actions">
         <button class="media-btn" bindtap="chooseImages">{{lang === 'en' ? 'Add images' : '添加图片'}}</button>
         <button class="media-btn" bindtap="chooseVideos">{{lang === 'en' ? 'Add video' : '添加视频'}}</button>
@@ -120,7 +120,7 @@
       </button>
 
       <view class="followup-form" wx:if="{{followUpOpen}}">
-        <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share more after use (at least 5 characters)' : '使用一段时间后，再补充一些感受（至少 5 个字）'}}" placeholder-class="placeholder" value="{{followUpContent}}" bindinput="onFollowUpContent" maxlength="300" />
+        <textarea class="textarea" placeholder="{{lang === 'en' ? 'Share more after use' : '使用一段时间后，再补充一些感受'}}" placeholder-class="placeholder" value="{{followUpContent}}" bindinput="onFollowUpContent" maxlength="300" />
         <view class="media-actions">
           <button class="media-btn" bindtap="chooseFollowUpImages">{{lang === 'en' ? 'Add images' : '添加图片'}}</button>
           <button class="media-btn" bindtap="chooseFollowUpVideos">{{lang === 'en' ? 'Add video' : '添加视频'}}</button>
