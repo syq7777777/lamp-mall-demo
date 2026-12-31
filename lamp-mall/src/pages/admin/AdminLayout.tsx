@@ -9,6 +9,7 @@ const moduleForPath = (path: string) => {
   if (!key) return ''
   if (key === 'permissions') return 'users'
   if (key === 'orders') return 'orders'
+  if (key === 'algorithm') return 'settings'
   return key
 }
 
@@ -27,6 +28,7 @@ const links: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/orders', label: '订单管理', icon: 'receipt' },
   { to: '/procurement', label: '采购管理', icon: 'truck' },
   { to: '/settings', label: '展示规则', icon: 'camera' },
+  { to: '/algorithm', label: '图搜算法', icon: 'search' },
   { to: '/audit', label: '审计日志', icon: 'file' },
 ]
 

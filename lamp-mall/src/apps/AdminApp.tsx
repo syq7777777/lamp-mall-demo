@@ -16,6 +16,7 @@ import { AdminReviews } from '../pages/admin/Reviews'
 import { AdminCustomers } from '../pages/admin/Customers'
 import { AdminPermissions } from '../pages/admin/Permissions'
 import { AdminSettings } from '../pages/admin/Settings'
+import { AdminAlgorithm } from '../pages/admin/Algorithm'
 import { AdminProcurement } from '../pages/admin/Procurement'
 import { AdminOrderCreate } from '../pages/admin/OrderCreate'
 import { AdminAudit } from '../pages/admin/Audit'
@@ -53,6 +54,7 @@ export const AdminApp = () => {
           <Route path="users" element={<Navigate to="/permissions" replace />} />
           <Route path="permissions" element={<AdminPermissions />} />
           <Route path="settings" element={<AdminSettings />} />
+          <Route path="algorithm" element={<AdminAlgorithm />} />
           <Route path="audit" element={<AdminAudit />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
